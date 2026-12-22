@@ -12,8 +12,6 @@ const elements = {
   genre: document.getElementById('genre'),
   seed: document.getElementById('seed'),
   era: document.getElementById('era'),
-  ensemble: document.getElementById('ensemble'),
-  ensembleLabel: document.getElementById('ensemble-label'),
   play: document.getElementById('play'),
   next: document.getElementById('next'),
   stop: document.getElementById('stop'),
@@ -108,9 +106,6 @@ function buildTrackList() {
 
 function playgroundOptions() {
   const options = { seed: Number(elements.seed.value) };
-  if (elements.genre.value === 'classical' && elements.ensemble.value) {
-    options.ensemble = elements.ensemble.value;
-  }
   if (elements.era.value === 'none') {
     options.era = null;
   } else if (elements.era.value !== 'default') {
@@ -204,10 +199,6 @@ function flashBeat({ beat }) {
   elements.beatDots.forEach((dot, index) => dot.classList.toggle('on', index === beatInBar));
 }
 
-function updateEnsembleVisibility() {
-  elements.ensembleLabel.hidden = elements.genre.value !== 'classical';
-}
-
 function fillSelect(select, values) {
   for (const value of values) {
     select.append(new Option(value, value));
@@ -220,12 +211,10 @@ fillSelect(
   listInstruments().filter(name => !TRANSITION_EFFECTS.includes(name))
 );
 elements.instrument.value = 'piano';
-updateEnsembleVisibility();
 buildTrackList();
 buildSfxButtons();
 buildKeyboard();
 
-elements.genre.addEventListener('change', updateEnsembleVisibility);
 elements.play.addEventListener('click', playPlayground);
 elements.next.addEventListener('click', () => {
   elements.seed.value = String(Math.floor(Math.random() * 100000));

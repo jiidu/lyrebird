@@ -8,13 +8,6 @@ export const DEMO_TRACKS = [
     description: 'Rally house: four-on-the-floor with a funk break underneath, organ stabs, funk guitar and brass hits.'
   },
   {
-    title: 'Showroom Floor',
-    genre: 'granTurismo',
-    options: { seed: 3 },
-    description:
-      'Jazz-fusion for a car showroom menu: rootless ninth chords, slap or finger bass and a key change for the last theme.'
-  },
-  {
     title: 'Night Stage',
     genre: 'liquidDnb',
     options: { seed: 5 },
@@ -44,13 +37,6 @@ export const DEMO_TRACKS = [
     genre: 'techno',
     options: { seed: 6 },
     description: 'Techno: distorted kick and rumble, polyrhythmic percussion and an acid line that keeps evolving.'
-  },
-  {
-    title: 'Garden Serenade',
-    genre: 'classical',
-    options: { seed: 2, ensemble: 'orchestra' },
-    description:
-      'A rondo for small orchestra: the theme passes from flute to oboe, clarinet and violins over harp and strings.'
   },
   {
     title: 'Pixel Quest',

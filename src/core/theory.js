@@ -74,19 +74,6 @@ export function createKey(tonic, mode = 'major') {
   return Object.freeze({ tonicPc, mode, intervals, name: `${NOTE_NAMES[tonicPc]} ${mode}` });
 }
 
-/** The relative key (A minor ↔ C major), used for contrasting sections. */
-export function relativeKey(key) {
-  if (key.mode === 'major') {
-    return createKey(key.tonicPc + 9, 'minor');
-  }
-  return createKey(key.tonicPc + 3, 'major');
-}
-
-/** The key a fifth up (C major → G major), the classic modulation of a contrasting section. */
-export function dominantKey(key) {
-  return createKey(key.tonicPc + 7, key.mode === 'major' ? 'major' : 'minor');
-}
-
 const MIDDLE_OCTAVE = 4;
 
 export function scaleIndexToMidi(key, index) {

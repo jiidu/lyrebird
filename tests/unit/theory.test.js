@@ -8,8 +8,7 @@ import {
   parseRoman,
   scaleIndexToMidi,
   midiToScaleIndex,
-  voiceChord,
-  relativeKey
+  voiceChord
 } from '../../src/core/theory.js';
 import { rootless } from '../../src/compose/harmony.js';
 
@@ -53,19 +52,13 @@ test('Roman numerals use the key scale, case for quality and suffixes for extens
   assert.throws(() => parseRoman('VIII', aMinor));
 });
 
-test('jazz extensions: elevenths, thirteenths and rootless voicings', () => {
+test('extended chords: elevenths, thirteenths and rootless voicings', () => {
   const cMajor = createKey('C', 'major');
   assert.deepEqual(parseRoman('ii11', cMajor).pitchClasses, [2, 5, 9, 0, 4, 7]);
   assert.deepEqual(parseRoman('V13', cMajor).pitchClasses, [7, 11, 2, 5, 9, 4]);
   // A rootless V13 keeps the third, seventh, ninth and thirteenth: B, F, A, E.
   assert.deepEqual(rootless(parseRoman('V13', cMajor)).intervals, [4, 10, 14, 21]);
   assert.deepEqual(rootless(parseRoman('I', cMajor)).intervals, [0, 4, 7], 'triads stay whole');
-});
-
-test('relative keys share their notes', () => {
-  const relative = relativeKey(createKey('C', 'major'));
-  assert.equal(relative.tonicPc, 9);
-  assert.equal(relative.mode, 'minor');
 });
 
 test('chord voicings stay in range, contain only chord tones and move smoothly', () => {

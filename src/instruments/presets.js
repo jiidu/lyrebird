@@ -204,75 +204,6 @@ const SYNTHS = {
     amp: { attack: 0.006, decay: 0.1, sustain: 1, release: 0.08 },
     velocity: 0.3,
     gain: 0.17
-  },
-  sax: {
-    category: 'synth',
-    engine: 'synth',
-    // A reed's buzzy, odd-heavy spectrum shaped by the formant hump of a saxophone body.
-    oscillators: [
-      { wave: 'sawtooth', gain: 0.7 },
-      { wave: 'square', gain: 0.4 }
-    ],
-    noise: {
-      gain: 0.05,
-      filterType: 'bandpass',
-      frequency: 2200,
-      q: 1,
-      attack: 0.03,
-      decay: 0.2,
-      sustain: 0.4,
-      release: 0.1
-    },
-    filter: {
-      frequency: 1500,
-      q: 1.2,
-      envelope: 1.2,
-      attack: 0.05,
-      decay: 0.3,
-      sustain: 0.5,
-      release: 0.15,
-      keyTrack: 0.6,
-      velocity: 1
-    },
-    amp: { attack: 0.04, decay: 0.2, sustain: 0.85, release: 0.12 },
-    pitch: { amount: -0.5, decay: 0.07 },
-    vibrato: { rate: 5.4, depth: 14, delay: 0.3, fadeIn: 0.25 },
-    glide: 0.06,
-    body: {
-      filters: [
-        { type: 'peaking', frequency: 1100, q: 1.3, gain: 5 },
-        { type: 'peaking', frequency: 2900, q: 2, gain: 3 }
-      ]
-    },
-    gain: 0.2
-  },
-  fretlessBass: {
-    category: 'bass',
-    engine: 'synth',
-    oscillators: [{ wave: 'sine' }, { wave: 'sawtooth', gain: 0.35 }],
-    filter: {
-      frequency: 500,
-      q: 1.5,
-      envelope: 1.4,
-      decay: 0.3,
-      sustain: 0.3,
-      release: 0.1,
-      keyTrack: 0.5,
-      velocity: 0.8
-    },
-    amp: { attack: 0.01, decay: 0.6, sustain: 0.6, release: 0.12 },
-    vibrato: { rate: 5, depth: 10, delay: 0.35 },
-    glide: 0.09,
-    body: { drive: 1.3 },
-    gain: 0.4
-  },
-  churchOrgan: {
-    category: 'keys',
-    engine: 'synth',
-    oscillators: [{ wave: [1, 0.8, 0.4, 0.6, 0.2, 0.3, 0.1, 0.35] }, { wave: 'sine', octave: -1, gain: 0.5 }],
-    amp: { attack: 0.05, decay: 0.1, sustain: 1, release: 0.3 },
-    velocity: 0.1,
-    gain: 0.13
   }
 };
 
@@ -296,111 +227,6 @@ const ORCHESTRA = {
     vibrato: { rate: 5.3, depth: 9, delay: 0.25, fadeIn: 0.4 },
     body: { filters: STRING_BODY },
     gain: 0.15
-  },
-  violin: {
-    category: 'orchestral',
-    engine: 'synth',
-    oscillators: [{ wave: 'sawtooth', unison: 2, spread: 6, width: 0.2 }],
-    noise: { gain: 0.03, filterType: 'bandpass', frequency: 3500, q: 1, attack: 0.05, sustain: 0.3, release: 0.2 },
-    filter: { frequency: 3000, q: 0.5, envelope: 0.5, attack: 0.1, decay: 0.6, sustain: 0.7, keyTrack: 0.5 },
-    amp: { attack: 0.09, decay: 0.3, sustain: 0.9, release: 0.3 },
-    vibrato: { rate: 5.6, depth: 15, delay: 0.18, fadeIn: 0.3 },
-    body: { filters: STRING_BODY },
-    gain: 0.2
-  },
-  cello: {
-    category: 'orchestral',
-    engine: 'synth',
-    oscillators: [{ wave: 'sawtooth', unison: 3, spread: 10, width: 0.3 }],
-    noise: { gain: 0.02, filterType: 'bandpass', frequency: 1800, q: 0.8, attack: 0.08, sustain: 0.3, release: 0.2 },
-    filter: { frequency: 1400, q: 0.6, envelope: 0.5, attack: 0.15, decay: 0.8, sustain: 0.6, keyTrack: 0.5 },
-    amp: { attack: 0.12, decay: 0.4, sustain: 0.9, release: 0.45 },
-    vibrato: { rate: 5, depth: 10, delay: 0.3, fadeIn: 0.4 },
-    body: { filters: [{ type: 'peaking', frequency: 200, q: 1, gain: 4 }, ...STRING_BODY.slice(1)] },
-    gain: 0.24
-  },
-  pizzicato: {
-    category: 'orchestral',
-    engine: 'rendered',
-    model: 'pluck',
-    brightness: 0.35,
-    decay: 0.55,
-    pickPosition: 0.2,
-    maxSeconds: 1.2,
-    body: {
-      filters: [
-        { type: 'peaking', frequency: 400, q: 1, gain: 4 },
-        { type: 'lowpass', frequency: 3200, q: 0.7 }
-      ]
-    },
-    gain: 0.55
-  },
-  harp: {
-    category: 'orchestral',
-    engine: 'rendered',
-    model: 'pluck',
-    brightness: 0.5,
-    decay: 4,
-    pickPosition: 0.3,
-    stereoSpread: 0.7,
-    body: { filters: [{ type: 'lowpass', frequency: 6000, q: 0.5 }] },
-    gain: 0.45
-  },
-  nylonGuitar: {
-    category: 'orchestral',
-    engine: 'rendered',
-    model: 'pluck',
-    brightness: 0.55,
-    decay: 3,
-    pickPosition: 0.15,
-    layers: 3,
-    body: {
-      filters: [
-        { type: 'peaking', frequency: 110, q: 1.2, gain: 3 },
-        { type: 'peaking', frequency: 2500, q: 1, gain: 2 }
-      ]
-    },
-    gain: 0.45
-  },
-  fingerBass: {
-    category: 'bass',
-    engine: 'rendered',
-    model: 'pluck',
-    brightness: 0.3,
-    decay: 2.2,
-    pickPosition: 0.25,
-    layers: 3,
-    damped: true,
-    release: 0.08,
-    stereoSpread: 0,
-    body: {
-      drive: 1.4,
-      filters: [
-        { type: 'peaking', frequency: 100, q: 1, gain: 4 },
-        { type: 'lowpass', frequency: 1800, q: 0.7 }
-      ]
-    },
-    gain: 0.6
-  },
-  slapBass: {
-    category: 'bass',
-    engine: 'rendered',
-    model: 'pluck',
-    brightness: 0.95,
-    decay: 1.4,
-    pickPosition: 0.08,
-    layers: 3,
-    damped: true,
-    release: 0.06,
-    stereoSpread: 0,
-    body: {
-      drive: 1.8,
-      filters: [
-        { type: 'peaking', frequency: 90, q: 1, gain: 3 },
-        { type: 'peaking', frequency: 2500, q: 1.2, gain: 4 }
-      ]
-    },
-    gain: 0.5
   },
   funkGuitar: {
     category: 'orchestral',
@@ -438,50 +264,6 @@ const ORCHESTRA = {
     amp: { attack: 0.06, decay: 0.2, sustain: 0.85, release: 0.15 },
     vibrato: { rate: 5, depth: 12, delay: 0.3, fadeIn: 0.3 },
     gain: 0.3
-  },
-  oboe: {
-    category: 'orchestral',
-    engine: 'synth',
-    oscillators: [{ wave: [0.5, 1, 0.8, 0.6, 0.45, 0.3, 0.2, 0.12, 0.08] }],
-    amp: { attack: 0.04, decay: 0.2, sustain: 0.85, release: 0.12 },
-    vibrato: { rate: 5.2, depth: 8, delay: 0.3 },
-    body: {
-      filters: [
-        { type: 'peaking', frequency: 1400, q: 1.2, gain: 4 },
-        { type: 'lowpass', frequency: 5000, q: 0.6 }
-      ]
-    },
-    gain: 0.2
-  },
-  clarinet: {
-    category: 'orchestral',
-    engine: 'synth',
-    // A clarinet's closed bore favours odd harmonics.
-    oscillators: [{ wave: [1, 0.05, 0.6, 0.04, 0.35, 0.03, 0.2, 0.02, 0.1] }],
-    amp: { attack: 0.04, decay: 0.2, sustain: 0.9, release: 0.12 },
-    vibrato: { rate: 4.5, depth: 5, delay: 0.4 },
-    gain: 0.26
-  },
-  horn: {
-    category: 'orchestral',
-    engine: 'synth',
-    oscillators: [{ wave: 'sawtooth', unison: 2, spread: 8 }],
-    filter: {
-      frequency: 700,
-      q: 0.7,
-      envelope: 1,
-      attack: 0.08,
-      decay: 0.4,
-      sustain: 0.5,
-      release: 0.3,
-      keyTrack: 0.5,
-      velocity: 0.8
-    },
-    amp: { attack: 0.08, decay: 0.3, sustain: 0.9, release: 0.3 },
-    pitch: { amount: -0.25, decay: 0.08 },
-    vibrato: { rate: 4.8, depth: 5, delay: 0.4 },
-    body: { filters: [{ type: 'lowpass', frequency: 2400, q: 0.5 }] },
-    gain: 0.26
   },
   brass: {
     category: 'orchestral',
@@ -615,19 +397,6 @@ const KEYS_AND_MALLETS = {
     layers: 3,
     gain: 0.42
   },
-  musicBox: {
-    category: 'mallets',
-    engine: 'rendered',
-    model: 'modal',
-    modes: [
-      { ratio: 1, amplitude: 1, decay: 2.5 },
-      { ratio: 3, amplitude: 0.25, decay: 0.8 },
-      { ratio: 5.2, amplitude: 0.15, decay: 0.4 },
-      { ratio: 8.1, amplitude: 0.06, decay: 0.2 }
-    ],
-    strike: { amplitude: 0.04, decay: 0.005, cutoffRatio: 8 },
-    gain: 0.34
-  },
   kalimba: {
     category: 'mallets',
     engine: 'rendered',
@@ -640,38 +409,6 @@ const KEYS_AND_MALLETS = {
     strike: { amplitude: 0.06, decay: 0.01, cutoffRatio: 4 },
     layers: 3,
     gain: 0.45
-  },
-  tubularBell: {
-    category: 'mallets',
-    engine: 'rendered',
-    model: 'modal',
-    // Church bell partials: hum, prime, tierce, quint, nominal and upper partials.
-    modes: [
-      { ratio: 0.5, amplitude: 0.5, decay: 6 },
-      { ratio: 1, amplitude: 1, decay: 5 },
-      { ratio: 1.19, amplitude: 0.6, decay: 4 },
-      { ratio: 1.56, amplitude: 0.4, decay: 3 },
-      { ratio: 2, amplitude: 0.5, decay: 3 },
-      { ratio: 2.51, amplitude: 0.3, decay: 2 },
-      { ratio: 3.01, amplitude: 0.2, decay: 1.5 }
-    ],
-    strike: { amplitude: 0.1, decay: 0.01, cutoffRatio: 8 },
-    gain: 0.3
-  },
-  timpani: {
-    category: 'orchestral',
-    engine: 'rendered',
-    model: 'modal',
-    modes: [
-      { ratio: 1, amplitude: 1, decay: 2.5 },
-      { ratio: 1.5, amplitude: 0.6, decay: 2 },
-      { ratio: 1.98, amplitude: 0.4, decay: 1.6 },
-      { ratio: 2.44, amplitude: 0.25, decay: 1.2 },
-      { ratio: 2.94, amplitude: 0.15, decay: 0.9 }
-    ],
-    strike: { amplitude: 0.4, decay: 0.08, cutoffRatio: 10 },
-    layers: 3,
-    gain: 0.6
   }
 };
 
@@ -877,31 +614,6 @@ const DRUMS = {
     noiseDecay: 0.17,
     noiseLevel: 0.95,
     gain: 0.6
-  },
-  jazzKick: {
-    category: 'drums',
-    engine: 'drum',
-    kind: 'kick',
-    startFrequency: 110,
-    endFrequency: 55,
-    pitchDecay: 0.03,
-    hold: 0.01,
-    decay: 0.35,
-    click: 0.12,
-    drive: 1.1,
-    gain: 0.75
-  },
-  jazzSnare: {
-    category: 'drums',
-    engine: 'drum',
-    kind: 'snare',
-    tone: 200,
-    toneDecay: 0.07,
-    toneLevel: 0.4,
-    noiseLowCut: 1200,
-    noiseDecay: 0.24,
-    noiseLevel: 0.6,
-    gain: 0.5
   },
   conga: { category: 'drums', engine: 'drum', kind: 'tom', midi: 62, pitchDrop: 1.15, decay: 0.25, gain: 0.5 },
   tambourine: {

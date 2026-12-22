@@ -1,6 +1,7 @@
 /*
  * Melody generator. Melodies are built the way composers build them, not as random notes:
- *  - Phrases follow a plan of motifs: 'A B A* half-cadence | A B C full-cadence' (a classical period).
+ *  - Phrases follow a plan of motifs: 'A B A* half-cadence | A B C full-cadence', the period form that
+ *    pop and dance tunes share with classical phrasing.
  *    Repeating a motif makes the tune memorable; the contrasting bars and cadences keep it from looping
  *    in the listener's head in an irritating way.
  *  - Notes on strong beats are chord tones, so the melody always fits the harmony; weak beats can pass
@@ -22,68 +23,6 @@ const SCALE_LENGTH = 7;
  * [offset in beats, duration in beats]. A bar's rhythm is a sequence of cells.
  */
 export const RHYTHM_STYLES = {
-  classical: {
-    legato: 0.92,
-    cells: [
-      { weight: 4, span: 1, notes: [[0, 1]] },
-      {
-        weight: 4,
-        span: 1,
-        notes: [
-          [0, 0.5],
-          [0.5, 0.5]
-        ]
-      },
-      {
-        weight: 2,
-        span: 2,
-        notes: [
-          [0, 1.5],
-          [1.5, 0.5]
-        ]
-      },
-      {
-        weight: 1.5,
-        span: 1,
-        notes: [
-          [0, 0.75],
-          [0.75, 0.25]
-        ]
-      },
-      {
-        weight: 1,
-        span: 1,
-        notes: [
-          [0, 0.25],
-          [0.25, 0.25],
-          [0.5, 0.5]
-        ]
-      },
-      { weight: 1.5, span: 2, notes: [[0, 2]] }
-    ],
-    cadences: [
-      [
-        [0, 1],
-        [1, 1],
-        [2, 2]
-      ],
-      [
-        [0, 0.5],
-        [0.5, 0.5],
-        [1, 1],
-        [2, 2]
-      ],
-      [
-        [0, 1.5],
-        [1.5, 0.5],
-        [2, 2]
-      ],
-      [
-        [0, 2],
-        [2, 2]
-      ]
-    ]
-  },
   trance: {
     legato: 0.9,
     cells: [
@@ -249,74 +188,6 @@ export const RHYTHM_STYLES = {
       ]
     ]
   },
-  /** Jazz-fusion: anticipations (notes pushed an eighth early), 16th runs and held notes to breathe. */
-  fusion: {
-    legato: 0.9,
-    cells: [
-      {
-        weight: 3,
-        span: 2,
-        notes: [
-          [0, 0.5],
-          [0.5, 1],
-          [1.5, 0.5]
-        ]
-      },
-      {
-        weight: 2,
-        span: 1,
-        notes: [
-          [0, 0.25],
-          [0.25, 0.25],
-          [0.5, 0.25],
-          [0.75, 0.25]
-        ]
-      },
-      {
-        weight: 2,
-        span: 2,
-        notes: [
-          [0, 1.5],
-          [1.5, 0.5]
-        ]
-      },
-      {
-        weight: 2,
-        span: 1,
-        notes: [
-          [0, 0.75],
-          [0.75, 0.25]
-        ]
-      },
-      { weight: 1.5, span: 2, notes: [[0.5, 1.5]] },
-      {
-        weight: 1.5,
-        span: 1,
-        notes: [
-          [0, 0.5],
-          [0.5, 0.5]
-        ]
-      },
-      { weight: 1, span: 2, notes: [[0, 2]] }
-    ],
-    cadences: [
-      [
-        [0, 0.5],
-        [0.5, 0.5],
-        [1, 0.5],
-        [1.5, 2.5]
-      ],
-      [
-        [0, 0.75],
-        [0.75, 0.75],
-        [1.5, 2.5]
-      ],
-      [
-        [0, 1],
-        [1, 3]
-      ]
-    ]
-  },
   /** Liquid drum & bass: long floating notes over the fast drums, with short 16th pickups into them. */
   liquid: {
     legato: 0.95,
@@ -432,20 +303,6 @@ export const RHYTHM_STYLES = {
   }
 };
 
-/** Cadence rhythms for bars of three beats (waltzes), shared by every style. */
-const TRIPLE_METER_CADENCES = [
-  [
-    [0, 1],
-    [1, 2]
-  ],
-  [
-    [0, 0.5],
-    [0.5, 0.5],
-    [1, 2]
-  ],
-  [[0, 3]]
-];
-
 /** Weighted melodic steps in scale degrees: mostly steps, some thirds, few larger leaps. */
 const STEP_WEIGHTS = { 0: 0.7, 1: 3, 2: 1.4, 3: 0.5, 4: 0.3, 5: 0.12 };
 const LEAP_SIZE = 3;
@@ -489,7 +346,7 @@ export function phrasePlan(bars) {
  */
 export function generateMelody(
   random,
-  { key, timeline, startBeat, bars, beatsPerBar = 4, style = 'classical', range, velocity = 0.75 }
+  { key, timeline, startBeat, bars, beatsPerBar = 4, style = 'trance', range, velocity = 0.75 }
 ) {
   const rhythmStyle = RHYTHM_STYLES[style];
   if (!rhythmStyle) {
@@ -747,7 +604,7 @@ function isTrill(history, candidate) {
 /** The final bar of a phrase: a stepwise approach to the cadence note on a long, strong beat. */
 function writeCadence(context, barStart, kind) {
   const { random, beatsPerBar } = context;
-  const options = beatsPerBar === 3 ? TRIPLE_METER_CADENCES : context.rhythmStyle.cadences;
+  const options = context.rhythmStyle.cadences;
   const rhythm = random.pick(
     options.filter(option => option.every(([offset, duration]) => offset + duration <= beatsPerBar + 1e-6))
   );

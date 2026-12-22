@@ -58,24 +58,7 @@ test('dance genres last several minutes and loop after the intro', () => {
 
 test('racing genres carry console era colouring that options can change or remove', () => {
   assert.equal(generateSong('rallyHouse', { seed: 1 }).era, 'ps1');
-  assert.equal(generateSong('granTurismo', { seed: 1 }).era, 'ps2');
+  assert.equal(generateSong('liquidDnb', { seed: 1 }).era, 'ps2');
   assert.equal(generateSong('liquidDnb', { seed: 1, era: null }).era, null);
   assert.equal(generateSong('trance', { seed: 1, era: 'ps1' }).era, 'ps1');
-});
-
-test('the showroom fusion piece modulates up a whole step for its last theme', () => {
-  const song = generateSong('granTurismo', { seed: 4 });
-  const theme3 = song.markers.find(marker => marker.name === 'theme3');
-  const theme = song.markers.find(marker => marker.name === 'theme');
-  const bassAt = beat => song.events.find(event => event.channel === 'bass' && Math.abs(event.beat - beat) < 0.05).midi;
-  assert.equal((bassAt(theme3.beat) - bassAt(theme.beat) + 12) % 12, 2);
-});
-
-test('classical pieces honour the ensemble and meter options', () => {
-  const waltz = generateSong('classical', { seed: 1, ensemble: 'piano', waltz: true });
-  assert.equal(waltz.beatsPerBar, 3);
-  const quartet = generateSong('classical', { seed: 1, ensemble: 'strings' });
-  assert.ok(quartet.channels.pizzicato);
-  assert.throws(() => generateSong('classical', { ensemble: 'kazoo' }));
-  assert.throws(() => generateSong('polka'));
 });
