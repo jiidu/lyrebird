@@ -16,6 +16,7 @@ export const DEFAULT_CHANNEL = {
   volume: 0,
   pan: 0,
   reverb: 0,
+  longReverb: 0,
   delay: 0,
   highpass: OPEN_HIGHPASS_HZ,
   lowpass: OPEN_LOWPASS_HZ,
@@ -36,8 +37,8 @@ function createFilter(context, type, frequency, gain = 0, q = 0.7) {
 
 /**
  * @param {AudioContext} context
- * @param {object} config See DEFAULT_CHANNEL. volume in dB, reverb/delay send levels 0–1, sidechain duck depth 0–1.
- * @param {{destination:AudioNode, reverbInput?:AudioNode, delayInput?:AudioNode}} buses
+ * @param {object} config See DEFAULT_CHANNEL. volume in dB, reverb/longReverb/delay send levels 0–1, sidechain duck depth 0–1.
+ * @param {{destination:AudioNode, reverbInput?:AudioNode, longReverbInput?:AudioNode, delayInput?:AudioNode}} buses
  */
 export function createChannel(context, config, buses) {
   const settings = { ...DEFAULT_CHANNEL, ...config, eq: { ...DEFAULT_CHANNEL.eq, ...config.eq } };
@@ -56,6 +57,8 @@ export function createChannel(context, config, buses) {
   panner.pan.value = settings.pan;
   const reverbSend = context.createGain();
   reverbSend.gain.value = settings.reverb;
+  const longReverbSend = context.createGain();
+  longReverbSend.gain.value = settings.longReverb;
   const delaySend = context.createGain();
   delaySend.gain.value = settings.delay;
 
@@ -69,6 +72,9 @@ export function createChannel(context, config, buses) {
   if (buses.reverbInput) {
     panner.connect(reverbSend).connect(buses.reverbInput);
   }
+  if (buses.longReverbInput) {
+    panner.connect(longReverbSend).connect(buses.longReverbInput);
+  }
   if (buses.delayInput) {
     panner.connect(delaySend).connect(buses.delayInput);
   }
@@ -79,6 +85,7 @@ export function createChannel(context, config, buses) {
     volume: { param: fader.gain, kind: 'decibels', last: settings.volume },
     pan: { param: panner.pan, kind: 'linear', last: settings.pan },
     reverb: { param: reverbSend.gain, kind: 'linear', last: settings.reverb },
+    longReverb: { param: longReverbSend.gain, kind: 'linear', last: settings.longReverb },
     delay: { param: delaySend.gain, kind: 'linear', last: settings.delay }
   };
 
@@ -98,7 +105,7 @@ export function createChannel(context, config, buses) {
 
     /**
      * Moves a parameter to value, reaching it rampSeconds after time. Frequencies ramp exponentially,
-     * which sounds like an even filter sweep. Params: cutoff, highpass, volume (dB), pan, reverb, delay.
+     * which sounds like an even filter sweep. Params: cutoff, highpass, volume (dB), pan, reverb, longReverb, delay.
      * Calls must come in time order: each ramp starts from the value the previous call left behind.
      */
     automate(name, time, value, rampSeconds = 0) {
@@ -151,6 +158,7 @@ export function createChannel(context, config, buses) {
         fader,
         panner,
         reverbSend,
+        longReverbSend,
         delaySend
       ];
       nodes.forEach(node => node.disconnect());

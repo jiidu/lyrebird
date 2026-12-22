@@ -156,6 +156,13 @@ export class Lyrebird {
     return this.master.getVolume(bus);
   }
 
+  /** An AnalyserNode on the final output, for spectrum displays and graphics that react to the sound. */
+  createAnalyser() {
+    const analyser = this.context.createAnalyser();
+    this.master.output.connect(analyser);
+    return analyser;
+  }
+
   /** Stops everything and releases the audio context. */
   async dispose() {
     this.music.stop({ fadeOut: 0 });

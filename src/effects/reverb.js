@@ -12,6 +12,7 @@ export const REVERB_PRESETS = {
   chamber: { rt60: 1.4, damping: 0.5, preDelay: 0.015, lowCut: 200, highCut: 8500, earlyReflections: 10 },
   plate: { rt60: 1.9, damping: 0.25, preDelay: 0.004, lowCut: 300, highCut: 11000, earlyReflections: 4 },
   hall: { rt60: 2.6, damping: 0.55, preDelay: 0.025, lowCut: 180, highCut: 7500, earlyReflections: 10 },
+  cavern: { rt60: 4, damping: 0.5, preDelay: 0.03, lowCut: 220, highCut: 7000, earlyReflections: 10 },
   cathedral: { rt60: 5.5, damping: 0.6, preDelay: 0.04, lowCut: 160, highCut: 6000, earlyReflections: 14 },
   ambient: { rt60: 8, damping: 0.45, preDelay: 0.05, lowCut: 200, highCut: 7000, earlyReflections: 6 }
 };

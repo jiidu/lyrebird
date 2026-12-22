@@ -7,7 +7,7 @@ import { INSERT_TYPES } from '../../src/effects/inserts.js';
 import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
-const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'delay'];
+const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'longReverb', 'delay'];
 
 for (const genre of Object.keys(GENRES)) {
   test(`${genre}: songs are valid, sorted and use known instruments and effects`, () => {

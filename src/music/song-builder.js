@@ -3,7 +3,7 @@
  * or sent over the network:
  * {
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
- *   reverb: 'hall', delay: { beats: 0.75, feedback: 0.35 },
+ *   reverb: 'hall', longReverb: 'cavern' (optional second reverb), delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
  *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch? }],
  *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
@@ -30,6 +30,7 @@ export class SongBuilder {
    * @param {number} [options.beatsPerBar]
    * @param {number} [options.swing] 0 straight … 1 triplet shuffle, applied to channels without straight: true.
    * @param {string|object} [options.reverb] Reverb preset for the song's reverb bus.
+   * @param {string|object|null} [options.longReverb] A second, longer reverb that channels send to with longReverb.
    * @param {{beats:number, feedback:number}} [options.delay] Tempo-synced delay bus.
    * @param {number|string} [options.seed] Seed for humanization.
    * @param {'ps1'|'ps2'|null} [options.era] Colours the whole mix like the console's sound chip (see music/tone.js).
@@ -40,6 +41,7 @@ export class SongBuilder {
     beatsPerBar = 4,
     swing = 0,
     reverb = 'hall',
+    longReverb = null,
     delay = { beats: 0.75, feedback: 0.35 },
     seed = 1,
     era = null
@@ -53,6 +55,7 @@ export class SongBuilder {
       beatsPerBar,
       swing,
       reverb,
+      longReverb,
       delay,
       era,
       channels: {},
@@ -119,7 +122,7 @@ export class SongBuilder {
     return this;
   }
 
-  /** Moves a channel parameter (cutoff, highpass, volume, pan, reverb, delay) to value over rampBeats. */
+  /** Moves a channel parameter (cutoff, highpass, volume, pan, reverb, longReverb, delay) to value over rampBeats. */
   automate(channel, beat, param, value, rampBeats = 0) {
     this.requireChannel(channel);
     this.song.automation.push({ beat, channel, param, value, rampBeats });

@@ -16,9 +16,8 @@ The project started from the author's own rally game, Sisu Rally, which needed e
   electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, and drum kits
   for house, techno and breaks.
 - **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, saturation, bit crushing,
-  tremolo, autopan,
-  reverb (room, chamber, plate, hall, cathedral, ambient) and tempo-synced ping-pong delay, into a glue compressor and
-  limiter.
+  tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and tempo-synced ping-pong delay,
+  into a glue compressor and limiter.
 - **Console era colouring**: `era: 'ps1'` or `'ps2'` gives the whole mix the band-limited, slightly grainy sound of
   late-90s and early-2000s console audio.
 - **22 sound effects**: coin, jump, laser, explosion, power-up, UI clicks and more, with random variation so repeats
@@ -86,6 +85,8 @@ sound.music.on('bar', ({ beat, bar }) => {}); // every bar
 sound.music.on('marker', ({ beat, name }) => {}); // a section starts: 'intro', 'drop', 'break', …
 sound.music.on('end', ({ title }) => {}); // a song without a loop finished
 sound.music.getPosition(); // { beat, bar, beatInBar }
+sound.music.schedulingMilliseconds; // total time spent on the page's own thread, for performance displays
+sound.createAnalyser(); // an AnalyserNode on the output, for spectrum displays and graphics that react to sound
 ```
 
 ### Genres
@@ -130,7 +131,10 @@ sound.playMusic(song);
 - **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
   (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
-- **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb` and `delay`.
+- **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`
+  and `delay`.
+- **Changing reverb length**: give the song a second, longer reverb (`longReverb: 'cavern'`) and automate a
+  channel's `longReverb` send to let its tail grow and shrink while the song plays.
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the
   resonance moves with it, as when a 303's cutoff knob is turned. `builder.note(channel, beat, note, duration, velocity,
 { cutoffScale: 2 })`.

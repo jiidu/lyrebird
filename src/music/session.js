@@ -25,6 +25,10 @@ export function createSession(context, song, destination) {
 
   const reverb = createReverb(context, song.reverb ?? 'hall');
   reverb.output.connect(output);
+  // A second, longer room next to the first: moving a channel's sends between them changes how long its
+  // reverb rings while the song plays, which a single convolver cannot do.
+  const longReverb = song.longReverb ? createReverb(context, song.longReverb) : null;
+  longReverb?.output.connect(output);
   const delaySettings = song.delay ?? { beats: 0.75, feedback: 0.35 };
   const delay = createPingPongDelay(context, {
     time: delaySettings.beats * secondsPerBeat,
@@ -41,6 +45,7 @@ export function createSession(context, song, destination) {
     const channel = createChannel(context, config, {
       destination: output,
       reverbInput: reverb.input,
+      longReverbInput: longReverb?.input,
       delayInput: delay.input
     });
     instrument.output.connect(channel.input);
@@ -202,6 +207,7 @@ export function createSession(context, song, destination) {
       track.channel.dispose();
     }
     reverb.dispose();
+    longReverb?.dispose();
     delay.dispose();
     delayToReverb.disconnect();
     output.disconnect();

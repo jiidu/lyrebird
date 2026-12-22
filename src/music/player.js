@@ -38,6 +38,8 @@ export class MusicPlayer {
     this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), end: new Set() };
     this.lastNotifiedBeat = -1;
     this.playToken = 0;
+    /** Total time spent scheduling notes on the page's own thread: the music's cost to a game's frame. */
+    this.schedulingMilliseconds = 0;
     if (typeof document !== 'undefined') {
       // Catch up immediately when a tab becomes visible again instead of waiting for the next tick.
       document.addEventListener('visibilitychange', () => this.tick());
@@ -139,6 +141,12 @@ export class MusicPlayer {
   }
 
   tick() {
+    const start = performance.now();
+    this.scheduleAhead();
+    this.schedulingMilliseconds += performance.now() - start;
+  }
+
+  scheduleAhead() {
     const lookahead = isPageHidden() ? HIDDEN_LOOKAHEAD_SECONDS : LOOKAHEAD_SECONDS;
     const until = this.context.currentTime + lookahead;
     for (const session of this.fading) {
