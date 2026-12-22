@@ -3,13 +3,13 @@
 A sound engine for browser games: electronic music and sound effects that are composed and synthesized live with the
 Web Audio API. There are no samples or recordings, and no runtime dependencies. One file to include.
 
-- **9 electronic genres**: trance, techno, house, ambient house, rally house, breakbeat, liquid drum & bass, ambient
-  and chiptune. Every seed composes a different, full-length song (1.5–5 min) that loops seamlessly.
+- **8 electronic genres**: trance, techno, house, ambient house, rally house, breakbeat, liquid drum & bass and
+  ambient. Every seed composes a different, full-length song (3–5 min) that loops seamlessly.
 - **Real song forms and music theory**: intro/build/breakdown/drop arrangements in 8-bar phrases, AABA forms,
   voice-led chords, extended and rootless voicings, melodies with motifs, sequences and answering phrases.
-- **57 instruments**: supersaws, acid, reese and sub basses, pads, a physically modelled piano, electric piano, organ,
-  a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, chip voices, and drum kits for house,
-  techno, breaks and 8-bit.
+- **50 instruments**: supersaws, a 303-style acid bass, reese and sub basses, pads, a physically modelled piano,
+  electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, and drum kits
+  for house, techno and breaks.
 - **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, saturation, bit crushing, tremolo, autopan,
   reverb (room, chamber, plate, hall, cathedral, ambient) and tempo-synced ping-pong delay, into a glue compressor and
   limiter.
@@ -20,8 +20,8 @@ Web Audio API. There are no samples or recordings, and no runtime dependencies. 
 - **Game-friendly playback**: adaptive intensity, crossfades, beat/bar/section callbacks, and a sample-accurate
   scheduler that keeps playing in background tabs.
 
-Open `demo/index.html` (see [Development](#development)) to hear the demo tracks and try every genre, sound effect and
-instrument.
+Open `dist/lyrebird-demo.html` after `npm run build` (one self-contained file that works straight from disk) to hear the
+demo tracks and try every genre, sound effect and instrument.
 
 ## Quick start
 
@@ -94,7 +94,6 @@ sound.music.getPosition(); // { beat, bar, beatInBar }
 | `breakbeat`    | 128–135 | Big beat: filtered break opening up, reese bass, a synth riff that mutates every 8 bars   | `ps1`       |
 | `liquidDnb`    | 172–175 | Rolling two-step breaks, minor 9th chords, gliding sub bass, a floating theme             | `ps2`       |
 | `ambient`      | 60–72   | Slow pads, bells and a sparse melody in a huge reverb                                     |             |
-| `chiptune`     | 140–160 | AABA form with pulse-wave lead, fast arpeggios, triangle bass and noise drums             |             |
 
 Pass `era: null` to remove a genre's default colouring, or `era: 'ps1'` / `'ps2'` to add it to any genre.
 
@@ -124,6 +123,9 @@ sound.playMusic(song);
   (`[{ type: 'chorus' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
 - **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb` and `delay`.
+- **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the
+  resonance moves with it, as when a 303's cutoff knob is turned. `builder.note(channel, beat, note, duration, velocity,
+{ cutoffScale: 2 })`.
 
 Song data is plain JSON, so songs can be saved, edited and loaded.
 
@@ -161,13 +163,14 @@ Any browser with the Web Audio API: current Chrome, Edge, Firefox and Safari. Au
 
 ```sh
 npm install
-npm run serve          # http://localhost:8317: the demo site, using src/ directly
+npm run serve          # http://localhost:8317: the demo page, using src/ directly
 npm test               # unit tests (node --test) and browser tests (Playwright, Chromium)
-npm run build          # dist/lyrebird.js, dist/lyrebird.global.js and the website in dist/site/
+npm run build          # dist/lyrebird.js, dist/lyrebird.global.js and dist/lyrebird-demo.html
 npm run format         # Prettier
 ```
 
-`dist/site/` is a self-contained static website with the demo tracks, ready to upload to any static host.
+`dist/lyrebird-demo.html` is the demo page as one file, with the engine, styles and script inlined: open it from disk,
+host it anywhere or send it as an attachment.
 
 The source is plain JavaScript (ES modules, JSDoc types):
 
