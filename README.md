@@ -47,6 +47,9 @@ one more step towards it.
    the same for long. The `techno` genre, which the demo page plays, takes this furthest.
 6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
 
+The algorithms that the demo page plays have names. The first one, **lyre-1**, is the endless one-minute form of `techno`:
+`playMusic('techno', { seed: 6, form: 'short', endless: true })`.
+
 ## What is in it
 
 - **10 electronic genres**, led by the sound of late-90s games: ambient drum & bass (atmospheric jungle), rally

@@ -212,6 +212,10 @@ function buildTrackList() {
     card.className = 'track';
     const title = document.createElement('h3');
     title.textContent = track.title;
+    const algorithm = document.createElement('span');
+    algorithm.className = 'algorithm';
+    algorithm.textContent = `Algorithm ${track.algorithm}`;
+    title.append(' ', algorithm);
     const button = document.createElement('button');
     button.className = 'primary';
     button.textContent = 'Play';

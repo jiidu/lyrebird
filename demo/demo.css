@@ -208,6 +208,14 @@ h1 {
   line-height: 1.25;
 }
 
+.algorithm {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+
 button {
   min-width: 96px;
   padding: 10px 22px;

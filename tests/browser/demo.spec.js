@@ -36,6 +36,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
     const cards = page.locator('.track');
     await expect(cards).toHaveCount(1);
+    await expect(cards.nth(0)).toContainText('Algorithm lyre-1');
 
     // The song starts by itself when the browser lets it.
     await expect(page.locator('#now-playing')).toContainText('demo-song');

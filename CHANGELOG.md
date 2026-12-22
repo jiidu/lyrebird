@@ -3,6 +3,12 @@
 ## Coming next
 
 - An export button.
+- Perhaps a lead synth.
+- Perhaps more algorithms, and a menu for changing between them.
+
+## 0.2.21
+
+- The algorithm behind demo-song has a name, lyre-1, which the demo page shows. Later algorithms get names of their own.
 
 ## 0.2.20
 
