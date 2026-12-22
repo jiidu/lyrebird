@@ -4,10 +4,11 @@ import { GENRES, generateSong } from '../../src/genres/index.js';
 import { validateSong } from '../../src/music/session.js';
 import { resolvePreset } from '../../src/instruments/index.js';
 import { INSERT_TYPES } from '../../src/effects/inserts.js';
+import { channelSetting } from '../../src/mix/channel.js';
 import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
-const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'longReverb', 'delay'];
+const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'longReverb', 'delay', 'flanger', 'phaser'];
 
 for (const genre of Object.keys(GENRES)) {
   test(`${genre}: songs are valid, sorted and use known instruments and effects`, () => {
@@ -82,10 +83,10 @@ test('techno has its bass from the first bar, and the growl opens up towards the
   assert.ok(openingAt(peak) > openingAt(0) * 2);
 });
 
-test('the short techno form is a 30-second loop with everything playing from the first bar', () => {
+test('the short techno form is a one-minute loop with everything playing from the first bar', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
   validateSong(song);
-  assert.equal((song.lengthBeats * 60) / song.bpm, 30);
+  assert.equal((song.lengthBeats * 60) / song.bpm, 60);
   assert.equal(song.loopStartBeat, 0);
   const firstBar = new Set(song.events.filter(event => event.beat < 4).map(event => event.channel));
   for (const channel of ['kick', 'openHat', 'crash', 'breakSnare', 'rumble', 'reese', 'acid']) {
@@ -106,31 +107,67 @@ test('the techno acid line varies its gate lengths and runs over an Amen-style b
   );
 });
 
-test('techno opens the long reverb towards the end of bars and shuts it on the downbeat', () => {
+test('techno turns the effects of its layers up bar by bar and back down on the downbeat', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
   assert.ok(REVERB_PRESETS[song.longReverb].rt60 > REVERB_PRESETS[song.reverb].rt60 * 2);
-  const swells = song.automation.filter(item => item.param === 'longReverb');
-  const opening = swells.filter(item => item.value > 0);
-  assert.ok(opening.length > 0);
-  assert.ok(opening.every(item => item.beat % 4 > 0 && item.rampBeats > 0));
-  assert.ok(swells.filter(item => item.value === 0).every(item => item.beat % 4 === 0));
+  for (const effect of ['flanger', 'phaser', 'longReverb', 'delay']) {
+    const moves = song.automation.filter(item => item.param === effect);
+    const own = item => channelSetting(song.channels[item.channel], effect);
+    assert.ok(
+      moves.some(item => item.value > own(item) && item.rampBeats > 0),
+      `${effect} is turned up`
+    );
+    const returns = moves.filter(item => item.value === own(item));
+    assert.ok(returns.length > 0 && returns.every(item => item.beat % 4 === 0), `${effect} returns on a downbeat`);
+  }
+  const [ambient, peak] = ['ambient', 'peak'].map(name => song.markers.find(marker => marker.name === name).beat);
+  const raisedInAmbient = song.automation
+    .filter(item => item.beat >= ambient && item.beat < peak && item.rampBeats > 0)
+    .map(item => item.channel);
+  assert.ok(raisedInAmbient.includes('pad'), 'the ambient pads get effect moves');
+  assert.ok(!raisedInAmbient.includes('openHat'), 'a silent layer gets none');
 });
 
-test('the second half of the short techno form is pads after a hiss of noise, until a rising snare roll ends it', () => {
+test('the ambient part of the short techno form is pads after a hiss of noise, until a rising snare roll ends it', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
-  const ambient = song.markers.find(marker => marker.name === 'ambient').beat;
-  assert.equal(ambient, song.lengthBeats / 2);
-  const rollStart = song.lengthBeats - 8;
+  const [ambient, peak] = ['ambient', 'peak'].map(name => song.markers.find(marker => marker.name === name).beat);
+  const rollStart = peak - 8;
   const channelsIn = (from, to) => [
     ...new Set(song.events.filter(event => event.beat >= from && event.beat < to).map(event => event.channel))
   ];
   assert.deepEqual(channelsIn(ambient, rollStart).sort(), ['hiss', 'pad']);
-  assert.deepEqual(channelsIn(rollStart, song.lengthBeats).sort(), ['pad', 'snare']);
-  const roll = song.events.filter(event => event.channel === 'snare' && event.beat >= rollStart);
+  assert.deepEqual(channelsIn(rollStart, peak).sort(), ['pad', 'snare']);
+  const roll = song.events.filter(event => event.channel === 'snare' && event.beat >= rollStart && event.beat < peak);
   for (let index = 1; index < roll.length; index++) {
     assert.ok(roll[index].pitch > roll[index - 1].pitch && roll[index].velocity > roll[index - 1].velocity);
   }
   assert.ok(roll.at(-1).duration < roll[0].duration, 'the roll gets denser');
+});
+
+test('the techno kick keeps the beat, sometimes hits twice and fills every eighth bar', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const peak = song.markers.find(marker => marker.name === 'peak').beat;
+  const hitsInBar = (channel, bar) =>
+    song.events
+      .filter(event => event.channel === channel && Math.floor((event.beat - peak) / 4) === bar)
+      .map(event => event.beat - peak - bar * 4);
+  const steady = [0, 1, 2, 3];
+  assert.deepEqual(hitsInBar('kick', 0), steady);
+  for (const bar of [3, 11]) {
+    const kicks = hitsInBar('kick', bar);
+    assert.ok(steady.every(beat => kicks.includes(beat)));
+    assert.equal(kicks.length, steady.length + 1, `bar ${bar} has one extra kick`);
+  }
+  // Outside the fills the kick and the open hat alternate.
+  for (const bar of [0, 1, 2, 3, 8, 9, 10, 11]) {
+    const hats = hitsInBar('openHat', bar);
+    assert.deepEqual(hats, [0.5, 1.5, 2.5, 3.5]);
+    assert.ok(!hitsInBar('kick', bar).some(beat => hats.includes(beat)), `kick and hat collide in bar ${bar}`);
+  }
+  for (const bar of [7, 15]) {
+    assert.notDeepEqual(hitsInBar('kick', bar), steady);
+    assert.ok(hitsInBar('tom', bar).length > hitsInBar('tom', bar - 1).length, 'toms join the fill');
+  }
 });
 
 test('the techno acid line slides through the flat second and the tritone of the chord', () => {

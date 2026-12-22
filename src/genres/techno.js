@@ -10,6 +10,7 @@
 import { PROGRESSIONS, chordAt, chordTimeline, voiceTimeline } from '../compose/harmony.js';
 import { addAcidLine } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
+import { addEffectMoves } from '../compose/effect-moves.js';
 import { createGateMotion } from '../compose/gate.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -47,17 +48,67 @@ const BREAK_SECTIONS = ['acid', 'peak'];
 const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
 /** Re-chopped every fourth bar and tuned up a little, as a sampled break sped up to the tempo would be. */
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 2 };
-/** Loud open hats between the kicks, with a skip at the end of every second bar that pushes into the next. */
-const OPEN_HATS = '..X...X...X...X. ..X...X...X..oXx';
-/** How far each channel opens into the long reverb by the end of a bar. */
-const REVERB_SWELLS = { acid: 0.45, stab: 0.7, breakSnare: 0.5, clap: 0.35 };
-const REVERB_SWELL_CHANCE = 0.6;
-/** The swell takes the bar's last beats and shuts on the next downbeat, leaving the tail to ring over a dry start. */
-const REVERB_SWELL_LENGTHS = [1, 2, 3];
+const STEADY_KICK = 'X...X...X...X...';
+/** The sections where the kick may leave its steady four; the intro and the outro stay mixable. */
+const KICK_VARIATION_SECTIONS = ['groove', 'acid', 'peak', 'groove2'];
+/** Bars where the kick hits twice in a row, clear of the open hats: every fourth bar, and now and then in between. */
+const DOUBLE_KICKS = [
+  'X..XX...X...X...',
+  'X...X...X..XX...',
+  'X...X...X...XX..',
+  'XX..X...X...X...',
+  'X...X..XX...X...'
+];
+const DOUBLE_KICK_BARS = 4;
+const DOUBLE_KICK_CHANCE = 0.3;
+/** Fills that end every eighth bar: the kick stumbles, doubles up or drops out before the downbeat. */
+const KICK_FILLS = ['X...X...X.......', 'X...X..X..X.X.xx', 'X..X..X.X..X..X.', 'X...X...x.x.xxxx'];
+const KICK_FILL_BARS = 8;
+/** Tom fills over the last beats of a phrase, as [16th step, MIDI note]: falling, tumbling and galloping. */
+const TOM_FILLS = [
+  [
+    [10, 52],
+    [11, 52],
+    [12, 48],
+    [13, 48],
+    [14, 43],
+    [15, 40]
+  ],
+  [
+    [8, 50],
+    [11, 47],
+    [12, 50],
+    [14, 45],
+    [15, 41]
+  ],
+  [
+    [8, 43],
+    [10, 43],
+    [11, 47],
+    [12, 43],
+    [14, 50],
+    [15, 52]
+  ]
+];
+/** The open hat answers every kick from halfway to the next one; the other hats leave that step free. */
+const OPEN_HATS = '..X...X...X...X.';
+/** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
+const EFFECT_MOVES = {
+  acid: { phaser: 0.75, delay: 0.5, longReverb: 0.45 },
+  breakSnare: { flanger: 0.75, longReverb: 0.5, delay: 0.4 },
+  openHat: { flanger: 0.6, delay: 0.2 },
+  clap: { longReverb: 0.4, delay: 0.5 },
+  rim: { delay: 0.7, longReverb: 0.5 },
+  stab: { delay: 0.85, longReverb: 0.7 },
+  pad: { phaser: 0.7, delay: 0.5 }
+};
+/** Silent until a move turns them up. */
+const FLANGER = { type: 'flanger', rate: 0.23, delay: 0.004, depth: 0.0035, feedback: 0.7, mix: 0 };
+const PHASER = { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 };
 /** The pad's low-pass at the start and the end of an ambient moment, in Hz. */
 const AMBIENT_PAD_CUTOFFS = [700, 6000];
 /** The sections that end in a rising snare roll, and how many bars it takes. */
-const RISING_ROLL_BARS = { acid: 1, ambient: 2, breakdown: 4 };
+const RISING_ROLL_BARS = { acid: 1, ambient: 2, breakdown: 4, peak: 1 };
 const CRASH_BARS = 4;
 /** The pushed crash lands an off-beat and a beat early, against the kick. */
 const CRASH_PUSH_BEATS = 1.5;
@@ -112,19 +163,32 @@ const FORM = [
   { name: 'outro', bars: 16 }
 ];
 
-/** 30 seconds at 128 bpm half at full force from the first bar, half ambient: for judging the sound, not the arrangement. */
+/** One minute at 128 bpm: full force from the first bar, ambient, then the peak. For judging the sound. */
 const SHORT_FORM = [
   { name: 'acid', bars: 8 },
-  { name: 'ambient', bars: 8 }
+  { name: 'ambient', bars: 8 },
+  { name: 'peak', bars: 16 }
 ];
 
-/** An open hat with body: it reaches down to 3.5 kHz, where the preset's thin top would drown under the kick. */
+/** An open hat with body: it reaches down to 4 kHz, where the preset's thin top would drown under the kick. */
 const SIZZLING_HAT = {
   ...INSTRUMENT_PRESETS.openHat,
-  frequency: 7000,
-  lowCut: 3500,
-  decay: 0.26,
-  noiseLevel: 0.6
+  frequency: 7500,
+  lowCut: 4000,
+  decay: 0.24,
+  noiseLevel: 0.7,
+  gain: 0.5
+};
+/** A snare that cracks: a strong, short drum-head tone up front and only a brief rattle behind it. */
+const SHARP_SNARE = {
+  ...INSTRUMENT_PRESETS.breakSnare,
+  tone: 235,
+  toneDecay: 0.05,
+  toneLevel: 1.2,
+  noiseLowCut: 2400,
+  noiseDecay: 0.07,
+  noiseLevel: 1,
+  gain: 0.75
 };
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
@@ -136,26 +200,27 @@ const NOISE_HISS = {
   amp: { attack: 0.005, decay: 0.1, sustain: 1, release: 0.2 },
   gain: 0.3
 };
-/** Overdrive and a few lost bits: the break should sound like it came off a worn sampler. */
-const BREAK_GRIT = [
-  { type: 'saturation', drive: 6, mix: 0.6 },
-  { type: 'crusher', bits: 6, mix: 0.3 }
-];
 
 const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
   rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
-  clap: { instrument: 'clap', volume: -10, reverb: 0.35 },
+  clap: { instrument: 'clap', volume: -11, reverb: 0.15 },
   closedHat: { instrument: 'closedHat', volume: -16, pan: 0.15 },
-  openHat: { instrument: SIZZLING_HAT, volume: 3, pan: -0.1, reverb: 0.08 },
+  openHat: { instrument: SIZZLING_HAT, volume: 6, pan: -0.1, reverb: 0.08, inserts: [FLANGER] },
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
   rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
   tom: { instrument: 'tom', volume: -14, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
   // Thinned out below, so the straight kick keeps the low end to itself.
   breakKick: { instrument: 'breakKick', volume: -9, highpass: 110 },
-  breakSnare: { instrument: 'breakSnare', volume: -6, highpass: 180, reverb: 0.12, inserts: BREAK_GRIT },
-  breakHat: { instrument: BREAK_HAT, volume: -9, pan: 0.15, lowpass: 9000 },
+  breakSnare: {
+    instrument: SHARP_SNARE,
+    volume: -5,
+    highpass: 160,
+    reverb: 0.06,
+    inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, FLANGER]
+  },
+  breakHat: { instrument: BREAK_HAT, volume: -15, pan: 0.15, lowpass: 9000 },
   acid: {
     instrument: SNARLING_ACID,
     volume: -7,
@@ -164,19 +229,26 @@ const CHANNELS = {
     sidechain: 0.2,
     highpass: 90,
     minIntensity: 0.4,
-    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }]
+    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, PHASER]
   },
   // Kept low and out of the kick's and the acid's way: it should be felt more than heard.
   reese: { instrument: GROWLING_REESE, volume: -15, sidechain: 0.85, highpass: 110, lowpass: 1400, minIntensity: 0.3 },
   stab: { instrument: 'stab', volume: -14, delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.5, highpass: 300 },
-  pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
+  pad: {
+    instrument: 'warmPad',
+    volume: -6,
+    reverb: 0.6,
+    highpass: 150,
+    inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
+  },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
-  snare: { instrument: 'snare', volume: -7, reverb: 0.3 },
+  snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
 
+const STAB_BEATS = 0.4;
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
 /** Besides the common options, form: 'short' composes a 16-bar version that loops as a whole. */
@@ -226,9 +298,12 @@ export function generateTechno(options = {}) {
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
-  addStabsAndPads(builder, sections, seventhTimeline, random.fork('stabs'));
-  addReverbSwells(builder, totalBars, random.fork('reverb'));
+  addStabsAndPads(builder, sections, seventhTimeline, {
+    random: random.fork('stabs'),
+    gateAt: createGateMotion(random.fork('stab gate'), totalBars)
+  });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), seventhTimeline);
+  addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
   addTransitions(builder, sections);
   return finish(isShort ? undefined : 'groove');
 }
@@ -236,6 +311,7 @@ export function generateTechno(options = {}) {
 const beatOf = bar => bar * BEATS_PER_BAR;
 
 function addDrums(builder, sections, random) {
+  const kickRandom = random.fork('kick');
   // Percussion loops of 3 and 5 sixteenths cross the 4/4 grid, so the groove keeps shifting against the kick.
   const rimPattern = random.pick(['x..x..x..x..x..x', 'x....x....x....x', '..x..x..x..x..x.']);
   const tomPattern = random.pick(['......x.......x.', '...x.......x..x.', '..........x..x..']);
@@ -246,7 +322,7 @@ function addDrums(builder, sections, random) {
     const start = beatOf(section.startBar);
     const bars = section.bars;
     if (section.name !== 'breakdown') {
-      builder.pattern('kick', start, 'X...X...X...X...', { bars });
+      addKick(builder, section, kickRandom);
     }
     if (section.name === 'intro') {
       const hatBars = bars / 2;
@@ -258,9 +334,9 @@ function addDrums(builder, sections, random) {
       builder.pattern('shaker', start, 'gogogogogogogogo', { bars: 8 });
       continue;
     }
-    builder.pattern('closedHat', start, 'gox.gox.gox.goxo', { bars });
+    builder.pattern('closedHat', start, 'go.ogo.ogo.ogo.o', { bars });
     builder.pattern('openHat', start, OPEN_HATS, { bars });
-    builder.pattern('shaker', start, 'gogogogogogogogo', { bars });
+    builder.pattern('shaker', start, 'go.ogo.ogo.ogo.o', { bars });
     const clapBars = section.name === 'outro' ? 8 : bars;
     builder.pattern('clap', start, '....x.......x...', { bars: clapBars });
     if (section.name !== 'outro') {
@@ -272,6 +348,23 @@ function addDrums(builder, sections, random) {
     if (section.name === 'peak') {
       builder.pattern('ride', start, 'x.o.x.o.x.o.x.o.', { bars });
     }
+  }
+}
+
+/** Four on the floor with double kicks here and there, and a kick and tom fill every eighth bar. */
+function addKick(builder, section, random) {
+  const varies = KICK_VARIATION_SECTIONS.includes(section.name);
+  for (let bar = 0; bar < section.bars; bar++) {
+    const beat = beatOf(section.startBar + bar);
+    if (varies && (bar + 1) % KICK_FILL_BARS === 0) {
+      builder.pattern('kick', beat, random.pick(KICK_FILLS));
+      for (const [step, midi] of random.pick(TOM_FILLS)) {
+        builder.note('tom', beat + step * STEP_BEATS, midi, STEP_BEATS, 0.95);
+      }
+      continue;
+    }
+    const isDouble = (bar + 1) % DOUBLE_KICK_BARS === 0 || (bar > 0 && random.chance(DOUBLE_KICK_CHANCE));
+    builder.pattern('kick', beat, varies && isDouble ? random.pick(DOUBLE_KICKS) : STEADY_KICK);
   }
 }
 
@@ -293,15 +386,17 @@ function addReese(builder, { sections, timeline, gateAt }) {
       REESE_HITS.forEach(([offset, duration, opening], index) => {
         const leans = endsPhrase && index === REESE_HITS.length - 1;
         const beat = beatOf(bar) + offset;
-        builder.note('reese', beat, leans ? root + 1 : root, duration * gateAt(beat), 0.85, {
-          cutoffScale: opening * openness
+        const gate = gateAt(beat);
+        builder.note('reese', beat, leans ? root + 1 : root, duration * gate, 0.85, {
+          cutoffScale: opening * openness,
+          gate
         });
       });
     }
   }
 }
 
-function addStabsAndPads(builder, sections, timeline, random) {
+function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
@@ -309,7 +404,11 @@ function addStabsAndPads(builder, sections, timeline, random) {
     for (let bar = startBar; bar < section.endBar; bar++) {
       const entry = voiced.find(item => item.beat <= beatOf(bar) && item.beat + item.duration > beatOf(bar));
       for (const hit of parsePattern(rhythm)) {
-        builder.chord('stab', beatOf(bar) + hit.step * STEP_BEATS, entry.notes, 0.3, 0.9 * hit.velocity);
+        const beat = beatOf(bar) + hit.step * STEP_BEATS;
+        const gate = gateAt(beat);
+        for (const midi of entry.notes) {
+          builder.note('stab', beat, midi, STAB_BEATS * gate, 0.9 * hit.velocity, { gate });
+        }
       }
     }
   }
@@ -321,22 +420,6 @@ function addStabsAndPads(builder, sections, timeline, random) {
       'pad',
       entry.notes.map(midi => ({ beat: entry.beat, duration: entry.duration, midi, velocity: 0.7 }))
     );
-  }
-}
-
-/** Bars that grow into a long reverb towards their end: the tail length keeps changing as the loop runs. */
-function addReverbSwells(builder, totalBars, random) {
-  for (let bar = 0; bar < totalBars; bar++) {
-    for (const [channel, level] of Object.entries(REVERB_SWELLS)) {
-      if (!random.chance(REVERB_SWELL_CHANCE)) {
-        continue;
-      }
-      const beats = random.pick(REVERB_SWELL_LENGTHS);
-      builder.automate(channel, beatOf(bar + 1) - beats, 'longReverb', level, beats * 0.9);
-      if (bar + 1 < totalBars) {
-        builder.automate(channel, beatOf(bar + 1), 'longReverb', 0);
-      }
-    }
   }
 }
 

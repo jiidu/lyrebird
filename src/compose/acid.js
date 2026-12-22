@@ -66,7 +66,7 @@ export function addAcidLine(
     random,
     mutationBars = DEFAULT_MUTATION_BARS,
     tension = 0,
-    gateAt = () => 1,
+    gateAt = null,
     playsAt = () => true
   }
 ) {
@@ -167,8 +167,13 @@ function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep,
         : scaleIndexToMidi(key, chord.degree + REGISTER_OFFSET) + step.semitones;
     const next = steps[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
-    const duration = STEP_BEATS * (step.slide && next?.plays ? SLIDE_GATE : NOTE_GATE * gateAt(beat));
+    const isTied = step.slide && next?.plays;
+    const gate = isTied || !gateAt ? 1 : gateAt(beat);
+    const duration = STEP_BEATS * (isTied ? SLIDE_GATE : NOTE_GATE * gate);
     const extra = { cutoffScale: sweep(beat) };
+    if (gateAt) {
+      extra.gate = gate;
+    }
     if (previousMidi !== null && steps[index - 1]?.slide) {
       extra.glideFrom = previousMidi;
     }

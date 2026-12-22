@@ -63,7 +63,7 @@ The package exports the unbundled sources in `src/`, so a bundler can tree-shake
 // Compose and play. The same genre and seed always give the same song.
 await sound.playMusic('liquidDnb', { seed: 7, fadeIn: 2 });
 
-// Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a 16-bar loop.
+// Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a one-minute loop.
 await sound.playMusic('house', { seed: 3, key: 'F', mode: 'minor', bpm: 122, era: 'ps2' });
 
 // Change songs with a crossfade, for example when the race starts.
