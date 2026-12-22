@@ -4,7 +4,7 @@
  *
  *   const sound = new Lyrebird();
  *   sound.unlockOnFirstGesture();             // browsers start audio only after a click or key press
- *   sound.playMusic('trance', { seed: 7 });
+ *   sound.playMusic('techno', { seed: 7 });
  *   sound.playSfx('coin');
  */
 

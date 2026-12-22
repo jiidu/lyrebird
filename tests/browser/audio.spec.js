@@ -51,7 +51,8 @@ function expectHealthy(name, result) {
 
 test('every instrument plays audibly and cleanly', async ({ page }) => {
   const results = await page.evaluate(async () => {
-    const { listInstruments, SongBuilder, renderSong, INSTRUMENT_PRESETS } = await import('/src/index.js');
+    const { listInstruments, renderSong, INSTRUMENT_PRESETS } = await import('/src/index.js');
+    const { SongBuilder } = await import('/src/music/song-builder.js');
     const output = {};
     for (const name of listInstruments()) {
       const preset = INSTRUMENT_PRESETS[name];

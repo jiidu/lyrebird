@@ -22,3 +22,9 @@ Every copy, modified version or work based on this program must preserve the aut
 
 A modified version must not present itself as the original Lyrebird; mark it as modified, for example
 "based on Lyrebird by JP Hakoluoto".
+
+Third-party material
+--------------------
+
+The word "Lyrebird" in the logo (demo/logo.svg) is drawn with outlines of the Yellowtail typeface by Astigmatic,
+licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0

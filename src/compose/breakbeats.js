@@ -1,34 +1,9 @@
 /*
- * Breakbeat drum patterns: the syncopated kick and snare shapes of funk breaks that big beat, nu-skool
- * breaks and drum & bass are built on, with ghost notes (g) between the backbeats. Each part is two bars
+ * Breakbeat drum patterns: the syncopated kick and snare shapes of a funk break, with ghost notes (g) between the backbeats. Each part is two bars
  * of 16ths in the pattern notation of music/notation.js.
  */
 
 export const BREAKBEATS = {
-  /** Big beat (Chemical Brothers era): heavy, straight-ahead, a dragging kick in the second bar. */
-  bigBeat: {
-    kick: 'X.....x...x..... X.x.......x.....',
-    snare: '....X..g.g..X... ....X..g....X..g',
-    hat: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.oo'
-  },
-  /** Nu-skool breaks: busier hats, kicks pushed off the beat. */
-  nuSkool: {
-    kick: 'X......x..x..... X.....x....x....',
-    snare: '....X.......X... ....X..g.g..X.g.',
-    hat: 'xoxoxoxoxoxoxoxo xoxoxoxoxoxoxoxo'
-  },
-  /** A funk break: kicks answering each other, ghost snares everywhere. */
-  funky: {
-    kick: 'X..x......X..x.. X.....x...X.....',
-    snare: '....X..g.g..X..g ..g.X..g....X...',
-    hat: 'x.x.x.x.x.x.x.x. x.x.x.x.x.x.xxx.'
-  },
-  /** Drum & bass two-step: kick on 1 and the "and" of 3, snare on 2 and 4. */
-  twoStep: {
-    kick: 'X.........X..... X.........X.....',
-    snare: '....X.......X... ....X.......X...',
-    hat: 'x.ox.ox.x.ox.ox. x.ox.ox.x.ox.oxo'
-  },
   /**
    * The Amen-style jungle break: a doubled kick, snares on 2 and 4 with ghost notes leaning into them,
    * and a kick that answers late in the first bar. Played under a ride-like hat line.
@@ -43,12 +18,6 @@ export const BREAKBEATS = {
     kick: 'X.X...X...X..... X.....X.X.......',
     snare: '....X..g.gX.X..g .g..X..gX.g.XgXg',
     hat: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.xoxo'
-  },
-  /** A rolling, Amen-flavoured variation of the two-step with doubled kicks and ghost snares. */
-  rolling: {
-    kick: 'X.X.......X..... X.........XX....',
-    snare: '....X..g.g..X..g .g..X..g.g..X...',
-    hat: 'x.ox.ox.x.ox.ox. x.ox.ox.x.ox.oxo'
   }
 };
 

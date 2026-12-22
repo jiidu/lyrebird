@@ -75,6 +75,8 @@ export function fillPolygon(context, points, color) {
   }
   context.fillStyle = cssColor(color);
   context.strokeStyle = context.fillStyle;
+  // Pointed joins would shoot out of the sharp corners of thin polygons.
+  context.lineJoin = 'round';
   context.beginPath();
   points.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
   context.closePath();

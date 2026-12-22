@@ -62,20 +62,16 @@ for (const genre of Object.keys(GENRES)) {
   });
 }
 
-test('dance genres last several minutes and loop after the intro', () => {
-  for (const genre of ['trance', 'techno', 'house']) {
-    const song = generateSong(genre, { seed: 1 });
-    const minutes = (song.lengthBeats * 60) / song.bpm / 60;
-    assert.ok(minutes > 3.5, `${genre} is ${minutes.toFixed(1)} minutes`);
-    assert.ok(song.loopStartBeat > 0);
-  }
+test('techno lasts several minutes and loops after the intro', () => {
+  const song = generateSong('techno', { seed: 1 });
+  const minutes = song.lengthBeats / song.bpm;
+  assert.ok(minutes > 3.5, `${minutes.toFixed(1)} minutes`);
+  assert.ok(song.loopStartBeat > 0);
 });
 
-test('racing genres carry console era colouring that options can change or remove', () => {
-  assert.equal(generateSong('rallyHouse', { seed: 1 }).era, 'ps1');
-  assert.equal(generateSong('liquidDnb', { seed: 1 }).era, 'ps2');
-  assert.equal(generateSong('liquidDnb', { seed: 1, era: null }).era, null);
-  assert.equal(generateSong('trance', { seed: 1, era: 'ps1' }).era, 'ps1');
+test('a song plays clean unless the options ask for the sound of a console', () => {
+  assert.equal(generateSong('techno', { seed: 1 }).era, null);
+  assert.equal(generateSong('techno', { seed: 1, era: 'ps1' }).era, 'ps1');
 });
 
 test('the techno acid line sweeps its filter open through the acid section', () => {
@@ -216,63 +212,9 @@ test('songs with an invalid filter sweep are rejected', () => {
 });
 
 test('songs with an invalid drum pitch are rejected', () => {
-  const song = generateSong('rallyTheme', { seed: 1 });
+  const song = generateSong('techno', { seed: 1 });
   const broken = { ...song, events: [...song.events, { ...song.events[0], pitch: Number.NaN }] };
   assert.throws(() => validateSong(broken), /pitch/);
-});
-
-test('the rally theme takes turns: phrases without drums, rests in the acid and a re-pitched break', () => {
-  const song = generateSong('rallyTheme', { seed: 1 });
-  const phraseBeats = 32;
-  const playsInPhrase = (channel, phrase) =>
-    song.events.some(
-      event =>
-        event.channel === channel && event.beat >= phrase * phraseBeats && event.beat < (phrase + 1) * phraseBeats
-    );
-  const phrases = song.lengthBeats / phraseBeats;
-  const phraseIndexes = Array.from({ length: phrases }, (_, index) => index);
-  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('snare', phrase) && playsInPhrase('pad', phrase)));
-  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('acid', phrase) && playsInPhrase('snare', phrase)));
-  const pitched = song.events.filter(event => event.pitch !== undefined);
-  assert.ok(pitched.length > 0);
-  assert.ok(pitched.every(event => event.channel === 'snare' || event.channel === 'closedHat'));
-});
-
-test('ambient drum & bass moves its harmony slowly and re-chops its break', () => {
-  const song = generateSong('ambientDnb', { seed: 1 });
-  const drop = song.markers.find(marker => marker.name === 'drop');
-  const subRoots = song.events
-    .filter(event => event.channel === 'sub' && event.beat >= drop.beat && event.beat < drop.beat + 16)
-    .map(event => event.midi % 12);
-  // One chord per four bars: the sub stays on the same root (and its fifth) through the first 16 beats.
-  assert.ok(new Set(subRoots).size <= 2);
-  const snareBar = bar =>
-    JSON.stringify(
-      song.events
-        .filter(
-          event =>
-            event.channel === 'snare' && event.beat >= drop.beat + bar * 4 && event.beat < drop.beat + bar * 4 + 4
-        )
-        .map(event => event.beat - drop.beat - bar * 4)
-    );
-  // The fourth bar is an edit, unlike the second bar of the same two-bar break.
-  assert.notEqual(snareBar(3), snareBar(1));
-});
-
-test('the rally theme rolls an acid loop over a breakbeat and opens it furthest in the second groove', () => {
-  const song = generateSong('rallyTheme', { seed: 1 });
-  const [groove, groove2] = ['groove', 'groove2'].map(name => song.markers.find(marker => marker.name === name).beat);
-  const kicks = song.events.filter(
-    event => event.channel === 'kick' && event.beat >= groove && event.beat < groove + 32
-  );
-  assert.ok(
-    kicks.some(event => event.beat % 1 !== 0),
-    'a breakbeat kick lands off the beat'
-  );
-  const acid = song.events.filter(event => event.channel === 'acid');
-  const maxIn = (from, to) =>
-    Math.max(...acid.filter(event => event.beat >= from && event.beat < to).map(event => event.cutoffScale));
-  assert.ok(maxIn(groove2, groove2 + 128) > maxIn(groove, groove2));
 });
 
 test('every techno round has new chords and a new melody over the same drums, and is the same each time it is composed', () => {

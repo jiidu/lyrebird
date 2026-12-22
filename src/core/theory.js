@@ -85,22 +85,6 @@ export function scaleIndexToMidi(key, index) {
   );
 }
 
-/** The highest scale index whose pitch is at or below midi. */
-export function midiToScaleIndex(key, midi) {
-  let index = Math.floor(((midi - 60) / SEMITONES_PER_OCTAVE) * key.intervals.length) - key.intervals.length;
-  while (scaleIndexToMidi(key, index + 1) <= midi) {
-    index++;
-  }
-  while (scaleIndexToMidi(key, index) > midi) {
-    index--;
-  }
-  return index;
-}
-
-export function isInKey(key, midi) {
-  return key.intervals.includes(mod(midi - key.tonicPc, SEMITONES_PER_OCTAVE));
-}
-
 const ROMAN_NUMERALS = ['vii', 'iii', 'vi', 'iv', 'ii', 'v', 'i'];
 const ROMAN_DEGREES = { i: 0, ii: 1, iii: 2, iv: 3, v: 4, vi: 5, vii: 6 };
 const TRIADS = { major: [0, 4, 7], minor: [0, 3, 7], diminished: [0, 3, 6], augmented: [0, 4, 8] };
@@ -179,26 +163,6 @@ function chordIntervals(quality, extension) {
 
 function unique(values) {
   return [...new Set(values)];
-}
-
-export function chordContains(chord, midi) {
-  return chord.pitchClasses.includes(mod(midi, SEMITONES_PER_OCTAVE));
-}
-
-/** The pitch of the chord root in the given octave (C4 = octave 4). */
-export function chordRootMidi(chord, octave) {
-  return (octave + 1) * SEMITONES_PER_OCTAVE + chord.rootPc;
-}
-
-/** All chord tones between low and high, ascending. */
-export function chordTonesInRange(chord, low, high) {
-  const tones = [];
-  for (let midi = low; midi <= high; midi++) {
-    if (chordContains(chord, midi)) {
-      tones.push(midi);
-    }
-  }
-  return tones;
 }
 
 /**

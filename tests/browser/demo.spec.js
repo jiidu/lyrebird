@@ -116,6 +116,45 @@ test('the rally road stays gravel in front of the camera through every bend', as
   expect(covered).toEqual([]);
 });
 
+test('the rally car stays whole and keeps its wheels through every bend and over every crest', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const broken = await page.evaluate(async () => {
+    const { createView } = await import('/demo/stage/projection.js');
+    const { drawCar } = await import('/demo/stage/car.js');
+    const { cameraAt, carPoseAt } = await import('/demo/stage/scenes/rally.js');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 427, height: 240 });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const places = [];
+    for (let z = 0; z < 1500; z += 5) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      drawCar(context, createView(canvas.width, canvas.height, cameraAt(z, 0)), carPoseAt(z, 0), 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      // For every row of pixels, the number of separate painted stretches.
+      const stretches = [];
+      for (let y = 0; y < canvas.height; y++) {
+        let count = 0;
+        for (let x = 1; x < canvas.width; x++) {
+          const isPainted = data[(y * canvas.width + x) * 4 + 3] > 127;
+          const wasPainted = data[(y * canvas.width + x - 1) * 4 + 3] > 127;
+          count += isPainted && !wasPainted ? 1 : 0;
+        }
+        if (count > 0) {
+          stretches.push(count);
+        }
+      }
+      // The body is one piece without holes, and under it there is a wheel on each side.
+      const wheelsFrom = stretches.findIndex(count => count !== 1);
+      const wheelRows = stretches.slice(wheelsFrom);
+      const isWhole = wheelsFrom > 35 && wheelRows.length >= 3 && wheelRows.slice(0, 3).every(count => count === 2);
+      if (!isWhole) {
+        places.push(`${z}: ${stretches.join('')}`);
+      }
+    }
+    return places;
+  });
+  expect(broken).toEqual([]);
+});
+
 test('the backdrop is drawn and keeps moving, but stands still for reduced motion', async ({ page }) => {
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
@@ -142,6 +181,12 @@ test('every visualizer draws its own moving picture, and full view hides the pla
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     const drawn = await snapshot();
     await expect.poll(snapshot).not.toBe(drawn);
+    // Settings left on the shared canvas would tear the next visualizer's polygons apart.
+    const settings = await page.locator('#stage').evaluate(canvas => {
+      const { lineWidth, lineCap, lineJoin, globalAlpha } = canvas.getContext('2d');
+      return { lineWidth, lineCap, lineJoin, globalAlpha };
+    });
+    expect(settings).toEqual({ lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', globalAlpha: 1 });
   }
   await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
 
@@ -159,9 +204,9 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
   const names = await page.evaluate(() => [
     typeof window.Lyrebird.Lyrebird,
     typeof window.Lyrebird.generateSong,
-    Object.keys(window.Lyrebird.GENRES).length
+    Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 10]);
+  expect(names).toEqual(['function', 'function', 'techno']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {

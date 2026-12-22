@@ -52,6 +52,8 @@ export function startStage(canvas, { getBeat, analyser }) {
     seconds += elapsed;
     const { width, height } = canvas;
     const beat = getBeat();
+    // The scenes share this canvas: whatever line widths and the like one sets must not reach the next.
+    context.save();
     scene.draw(context, {
       width,
       height,
@@ -62,6 +64,7 @@ export function startStage(canvas, { getBeat, analyser }) {
       pulse: beat === null ? 0 : beatPulse(beat),
       levels: readLevels()
     });
+    context.restore();
     ditherToFifteenBits(context, width, height);
   }
 

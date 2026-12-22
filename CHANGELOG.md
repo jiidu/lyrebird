@@ -7,6 +7,35 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.39
+
+- Only techno is left: the unfinished genres, the melody generator that only they used and the notation for writing songs
+  by hand are gone. New genres are added as their algorithms are ready. Techno sounds exactly the same as before.
+- The picture in the README shows the plasma visualizer.
+
+## 0.2.38
+
+- The README tells what Lyrebird does today and concentrates on techno. The other genres in the code are leftovers of
+  earlier experiments and not properly tested.
+
+## 0.2.37
+
+- The rally car's polygons no longer fly apart after another visualizer has been showing, as they did with Random.
+
+## 0.2.36
+
+- Instructions for contributors, a way to report security problems, and forms for bug reports and ideas.
+- `NOTICE` names the typeface of the logo.
+
+## 0.2.35
+
+- The rally car no longer breaks up in bends and over crests: it leans with the road, shows the right side, and has tail
+  lights and a spoiler that stay in place.
+
+## 0.2.34
+
+- Every pull request is tested automatically, and the demo page is published from `main` once the repository is public.
+
 ## 0.2.33
 
 - Share always gives the whole link, with the algorithm, the seed and the round in it, and the window is simpler.

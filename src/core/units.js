@@ -4,10 +4,6 @@ export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function lerp(from, to, amount) {
-  return from + (to - from) * amount;
-}
-
 /** Converts decibels to a linear gain factor (0 dB = 1). */
 export function dbToGain(db) {
   return Math.pow(10, db / 20);

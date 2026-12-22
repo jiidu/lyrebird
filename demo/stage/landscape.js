@@ -36,6 +36,11 @@ export function roadYaw(z) {
   return Math.atan((roadX(z + 1) - roadX(z - 1)) / 2);
 }
 
+/** The road's slope in radians, uphill positive. */
+export function roadPitch(z) {
+  return Math.atan((roadY(z + 1) - roadY(z - 1)) / 2);
+}
+
 export function drawSky(context, view) {
   const gradient = context.createLinearGradient(0, 0, 0, view.horizonY + 8);
   gradient.addColorStop(0, cssColor(SKY_TOP));
