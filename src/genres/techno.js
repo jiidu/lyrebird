@@ -7,29 +7,26 @@
  * through the delay.
  */
 
-import { PROGRESSIONS, chordTimeline, chordAt, voiceTimeline } from '../compose/harmony.js';
-import { scaleIndexToMidi } from '../core/theory.js';
+import { PROGRESSIONS, chordTimeline, voiceTimeline } from '../compose/harmony.js';
+import { addAcidLine } from '../compose/acid.js';
 import { parsePattern } from '../music/notation.js';
 import {
   startGenreSong,
   sectionsNamed,
-  rootInRange,
   addNotes,
   addSnareRoll,
-  INTRO_BASS_BAR
+  addRumble,
+  introBassPart
 } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
-const STEPS_PER_BAR = 16;
 const STEP_BEATS = 0.25;
-const ACID_PATTERN_BARS = 2;
-const ACID_MUTATION_BARS = 8;
 const RUMBLE_LOW = 31;
 /**
- * Acid filter sweeps per section, as multiples of the preset's cutoff: [start, end]. The sweep covers
- * the first three quarters of a section and holds; groove 2 closes the filter again towards the outro.
- * The acid line first enters in the second half of the groove, filter almost shut.
+ * Acid filter sweeps per section, as multiples of the preset's cutoff: [start, end]. Groove 2 closes the
+ * filter again towards the outro. The acid line first enters in the second half of the groove, filter
+ * almost shut.
  */
 const ACID_SWEEPS = {
   groove: [0.45, 0.9],
@@ -38,8 +35,7 @@ const ACID_SWEEPS = {
   peak: [0.9, 6],
   groove2: [3, 0.8]
 };
-const ACID_GROOVE_ENTRY_BAR = 16;
-const SWEEP_SHARE = 0.75;
+const ACID_ENTRY_BARS = { groove: 16 };
 
 const FORM = [
   { name: 'intro', bars: 16 },
@@ -80,8 +76,6 @@ const CHANNELS = {
 };
 
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
-/** Scale steps above the chord root an acid line likes: root, octave, third, fifth, seventh, and the flat second of Phrygian. */
-const ACID_DEGREES = [0, 0, 0, 7, 2, 4, 6, 1];
 
 export function generateTechno(options = {}) {
   const { random, key, sections, romans, timeline, builder, finish } = startGenreSong(options, {
@@ -107,8 +101,16 @@ export function generateTechno(options = {}) {
   );
 
   addDrums(builder, sections, random.fork('drums'));
-  addRumble(builder, sections, timeline);
-  addAcid(builder, sections, timeline, key, random.fork('acid'));
+  addRumble(builder, 'rumble', rumbleParts(sections), timeline, RUMBLE_LOW);
+  addAcidLine(builder, {
+    channel: 'acid',
+    sections: sectionsNamed(sections, ...Object.keys(ACID_SWEEPS)),
+    sweeps: ACID_SWEEPS,
+    entryBars: ACID_ENTRY_BARS,
+    timeline,
+    key,
+    random: random.fork('acid')
+  });
   addStabsAndPads(builder, sections, seventhTimeline, random.fork('stabs'));
   addTransitions(builder, sections);
   return finish('groove');
@@ -151,94 +153,13 @@ function addDrums(builder, sections, random) {
   }
 }
 
-/** The rumble: low sub notes on the off-16ths, ducked hard by the kick so it breathes around it. */
-function addRumble(builder, sections, timeline) {
-  for (const section of sectionsNamed(sections, 'intro', 'groove', 'acid', 'peak', 'groove2', 'outro')) {
-    const startBar = section.name === 'intro' ? section.startBar + INTRO_BASS_BAR : section.startBar;
-    const endBar = section.name === 'outro' ? section.startBar + 8 : section.endBar;
-    for (let beat = beatOf(startBar); beat < beatOf(endBar); beat++) {
-      const root = rootInRange(chordAt(timeline, beat), RUMBLE_LOW);
-      [0.25, 0.5, 0.75].forEach((offset, index) =>
-        builder.note('rumble', beat + offset, root, 0.24, [0.6, 0.8, 0.7][index])
-      );
+/** The rumble plays from the intro's fifth bar through the first half of the outro. */
+function rumbleParts(sections) {
+  return sectionsNamed(sections, 'intro', 'groove', 'acid', 'peak', 'groove2', 'outro').map(section => {
+    if (section.name === 'intro') {
+      return introBassPart(section);
     }
-  }
-}
-
-/**
- * A 2-bar acid pattern: notes, rests, accents and slides on a 16th grid. Every 8 bars a few steps
- * mutate, so the line evolves over minutes without ever turning into something else.
- */
-function createAcidPattern(random) {
-  return Array.from({ length: STEPS_PER_BAR * ACID_PATTERN_BARS }, (_, step) => createAcidStep(random, step));
-}
-
-function createAcidStep(random, step) {
-  const onBeat = step % 4 === 0;
-  return {
-    plays: random.chance(onBeat ? 0.8 : 0.55),
-    degree: random.pick(ACID_DEGREES),
-    accent: random.chance(0.25),
-    slide: random.chance(0.15)
-  };
-}
-
-function mutateAcidPattern(random, pattern) {
-  const mutated = pattern.map(step => ({ ...step }));
-  const changes = random.int(2, 4);
-  for (let change = 0; change < changes; change++) {
-    const step = random.int(0, mutated.length - 1);
-    mutated[step] = createAcidStep(random, step);
-  }
-  return mutated;
-}
-
-function addAcid(builder, sections, timeline, key, random) {
-  let pattern = createAcidPattern(random);
-  const acidSections = sectionsNamed(sections, ...Object.keys(ACID_SWEEPS));
-  for (const section of acidSections) {
-    const entryBar = section.name === 'groove' ? section.startBar + ACID_GROOVE_ENTRY_BAR : section.startBar;
-    const sweep = sweepFor(section, entryBar);
-    for (let bar = entryBar; bar < section.endBar; bar += ACID_PATTERN_BARS) {
-      if ((bar - entryBar) % ACID_MUTATION_BARS === 0 && bar !== acidSections[0].startBar + ACID_GROOVE_ENTRY_BAR) {
-        pattern = mutateAcidPattern(random, pattern);
-      }
-      addAcidBars(builder, pattern, beatOf(bar), timeline, key, sweep);
-    }
-  }
-}
-
-/** The filter knob over a section: an exponential turn from start to end, since cutoff is heard in octaves. */
-function sweepFor(section, entryBar) {
-  const [from, to] = ACID_SWEEPS[section.name];
-  const startBeat = beatOf(entryBar);
-  const sweepBeats = beatOf(section.endBar - entryBar) * SWEEP_SHARE;
-  return beat => {
-    const progress = Math.min(1, (beat - startBeat) / sweepBeats);
-    return from * Math.pow(to / from, progress);
-  };
-}
-
-function addAcidBars(builder, pattern, startBeat, timeline, key, sweep) {
-  let previousMidi = null;
-  pattern.forEach((step, index) => {
-    if (!step.plays) {
-      previousMidi = null;
-      return;
-    }
-    const beat = startBeat + index * STEP_BEATS;
-    const chord = chordAt(timeline, beat);
-    // Low register: the chord's root degree two octaves below middle, plus the step's scale degree.
-    const midi = scaleIndexToMidi(key, chord.degree + step.degree - 14);
-    const next = pattern[index + 1];
-    // A slide ties into the next note and glides to it, the signature 303 sound.
-    const duration = step.slide && next?.plays ? STEP_BEATS * 1.05 : STEP_BEATS * 0.55;
-    const extra = { cutoffScale: sweep(beat) };
-    if (previousMidi !== null && pattern[index - 1]?.slide) {
-      extra.glideFrom = previousMidi;
-    }
-    builder.note('acid', beat, midi, duration, step.accent ? 1 : 0.6, extra);
-    previousMidi = midi;
+    return section.name === 'outro' ? { ...section, endBar: section.startBar + 8 } : section;
   });
 }
 

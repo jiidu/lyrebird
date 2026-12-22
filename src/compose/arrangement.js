@@ -3,7 +3,7 @@
 import { createKey } from '../core/theory.js';
 import { createRandom } from '../core/random.js';
 import { mod } from '../core/units.js';
-import { voiceTimeline, chordTimeline } from './harmony.js';
+import { voiceTimeline, chordTimeline, chordAt } from './harmony.js';
 import { SongBuilder } from '../music/song-builder.js';
 
 /**
@@ -206,6 +206,29 @@ export const INTRO_BASS_BAR = 4;
 /** The part of an intro that the bass plays in. */
 export function introBassPart(intro) {
   return { ...intro, startBar: intro.startBar + INTRO_BASS_BAR, bars: intro.bars - INTRO_BASS_BAR };
+}
+
+/** Off-16th positions in a beat and their velocities for the techno rumble. */
+const RUMBLE_STEPS = [
+  [0.25, 0.6],
+  [0.5, 0.8],
+  [0.75, 0.7]
+];
+
+/**
+ * The techno rumble: short sub notes on the three 16ths after every kick, on the chord root. Ducked hard
+ * by the kick through the sidechain, it breathes around it.
+ * @param {Array<{startBar:number, endBar:number}>} parts The bar ranges to play in.
+ */
+export function addRumble(builder, channel, parts, timeline, low, beatsPerBar = 4) {
+  for (const part of parts) {
+    for (let beat = part.startBar * beatsPerBar; beat < part.endBar * beatsPerBar; beat++) {
+      const root = rootInRange(chordAt(timeline, beat), low);
+      for (const [offset, velocity] of RUMBLE_STEPS) {
+        builder.note(channel, beat + offset, root, 0.24, velocity);
+      }
+    }
+  }
 }
 
 /** The voiced chords that start inside a section. */
