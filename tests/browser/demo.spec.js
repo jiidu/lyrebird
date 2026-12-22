@@ -1,6 +1,8 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
 import { test, expect } from '@playwright/test';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 
 function collectErrors(page) {
   const errors = [];
@@ -13,27 +15,43 @@ function collectErrors(page) {
   return errors;
 }
 
-for (const path of ['/demo/index.html', '/dist/site/index.html']) {
-  test(`${path}: demo tracks play, switch and stop`, async ({ page }) => {
+/** The built single-file page, opened straight from disk as a user would by double-clicking it. */
+const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).href;
+
+for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
+  test(`${url}: demo tracks play at once, seek, switch and stop`, async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto(path);
+    await page.goto(url);
     const cards = page.locator('.track');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(2);
 
     await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Gravel Sprint', { timeout: 20000 });
+    await expect(page.locator('#now-playing')).toContainText('Horizon');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
+    await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     await page.waitForTimeout(1500);
     const second = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     expect(second).toBeGreaterThan(first + 1);
 
-    // Another track crossfades in and takes over the play state.
+    // Seeking to the middle restarts the song on the bar nearest the slider.
+    const lengthBeats = await page.evaluate(() => window.lyrebird.music.song.lengthBeats);
+    await page.locator('#seek').evaluate(slider => {
+      slider.value = '0.5';
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0))
+      .toBeGreaterThan(lengthBeats * 0.5 - 4);
+
+    // Another track takes over the play state at once.
     await cards.nth(1).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Night Stage', { timeout: 20000 });
+    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
     await cards.nth(1).getByRole('button').click();
     await expect(page.locator('#now-playing')).toHaveText('Press play on any track.');
+    expect(await page.evaluate(() => window.lyrebird.music.isPlaying)).toBe(false);
     expect(errors).toEqual([]);
   });
 }

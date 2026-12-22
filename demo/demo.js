@@ -9,6 +9,9 @@ sound.unlockOnFirstGesture();
 const elements = {
   tracks: document.getElementById('tracks'),
   nowPlaying: document.getElementById('now-playing'),
+  transport: document.getElementById('transport'),
+  seek: document.getElementById('seek'),
+  time: document.getElementById('time'),
   genre: document.getElementById('genre'),
   seed: document.getElementById('seed'),
   era: document.getElementById('era'),
@@ -32,11 +35,13 @@ const KEYBOARD_START_MIDI = 60;
 const PHRASE = [60, 64, 67, 72, 71, 67, 69, 65, 64, 62, 60];
 const PHRASE_STEP_SECONDS = 0.28;
 const EXPORT_SECONDS = 60;
-const CROSSFADE_SECONDS = 1.5;
+const SECONDS_PER_MINUTE = 60;
 const TRANSITION_EFFECTS = ['riser', 'downlifter', 'impact', 'reverseCymbal', 'pitchRiser'];
 
 /** What is playing: { song, label, button } or null. */
 let playing = null;
+/** True while the seek slider is being dragged, so the position display does not fight the hand. */
+let seeking = false;
 
 function describe(song) {
   const minutes = (song.lengthBeats * 60) / song.bpm / 60;
@@ -60,21 +65,57 @@ function markPlaying(button, isPlaying) {
   button.textContent = isPlaying ? 'Stop' : 'Play';
 }
 
-async function startSong(song, label, button) {
-  await sound.unlock();
+/** Starts a song at once: the page updates before the audio, and switching tracks cuts instead of crossfading. */
+async function startSong(song, label, button, startBeat = 0) {
   markPlaying(playing?.button, false);
-  elements.nowPlaying.textContent = `Composing ${label}…`;
-  await sound.music.play(song, { crossfade: sound.music.isPlaying ? CROSSFADE_SECONDS : 0 });
   playing = { song, label, button };
   markPlaying(button, true);
+  elements.transport.hidden = false;
   showStatus();
+  await sound.unlock();
+  await sound.music.play(song, { startBeat });
 }
 
 function stopSong() {
-  sound.stopMusic({ fadeOut: 1 });
+  sound.stopMusic({ fadeOut: 0 });
   markPlaying(playing?.button, false);
   playing = null;
+  elements.transport.hidden = true;
   showStatus();
+}
+
+function formatTime(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / SECONDS_PER_MINUTE)}:${String(whole % SECONDS_PER_MINUTE).padStart(2, '0')}`;
+}
+
+function showTime(beat) {
+  const secondsPerBeat = SECONDS_PER_MINUTE / playing.song.bpm;
+  elements.time.textContent = `${formatTime(beat * secondsPerBeat)} / ${formatTime(playing.song.lengthBeats * secondsPerBeat)}`;
+}
+
+function sliderBeat() {
+  return Number(elements.seek.value) * playing.song.lengthBeats;
+}
+
+/** Jumps to the bar the slider points at: starting on a bar line keeps the music in phrase. */
+function seekToSlider() {
+  seeking = false;
+  if (!playing) {
+    return;
+  }
+  const beatsPerBar = playing.song.beatsPerBar ?? 4;
+  const startBeat = Math.floor(sliderBeat() / beatsPerBar) * beatsPerBar;
+  startSong(playing.song, playing.label, playing.button, startBeat);
+}
+
+function updateTransport() {
+  const position = playing && !seeking ? sound.music.getPosition() : null;
+  if (position) {
+    elements.seek.value = String(position.beat / playing.song.lengthBeats);
+    showTime(position.beat);
+  }
+  requestAnimationFrame(updateTransport);
 }
 
 function buildTrackList() {
@@ -226,6 +267,14 @@ elements.intensity.addEventListener('input', () => sound.setIntensity(Number(ele
 elements.musicVolume.addEventListener('input', () => sound.setVolume('music', Number(elements.musicVolume.value)));
 elements.sfxVolume.addEventListener('input', () => sound.setVolume('sfx', Number(elements.sfxVolume.value)));
 elements.demoPhrase.addEventListener('click', playPhrase);
+elements.seek.addEventListener('input', () => {
+  seeking = true;
+  if (playing) {
+    showTime(sliderBeat());
+  }
+});
+elements.seek.addEventListener('change', seekToSlider);
+requestAnimationFrame(updateTransport);
 sound.music.on('beat', flashBeat);
 sound.music.on('marker', marker => showStatus(marker.name));
 

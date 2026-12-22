@@ -2,31 +2,6 @@
 
 export const DEMO_TRACKS = [
   {
-    title: 'Gravel Sprint',
-    genre: 'rallyHouse',
-    options: { seed: 7 },
-    description: 'Rally house: four-on-the-floor with a funk break underneath, organ stabs, funk guitar and brass hits.'
-  },
-  {
-    title: 'Night Stage',
-    genre: 'liquidDnb',
-    options: { seed: 5 },
-    description: 'Liquid drum & bass: a rolling two-step break under minor ninth chords and a floating theme.'
-  },
-  {
-    title: 'Service Park',
-    genre: 'ambientHouse',
-    options: { seed: 2 },
-    description:
-      'Ambient house for menus and loading screens: soft beat, chorused electric piano, bells in a long delay.'
-  },
-  {
-    title: 'Big Air',
-    genre: 'breakbeat',
-    options: { seed: 4 },
-    description: 'Big beat breakbeat: a filtered break opening up, a growling reese bass and a mutating synth riff.'
-  },
-  {
     title: 'Horizon',
     genre: 'trance',
     options: { seed: 1 },

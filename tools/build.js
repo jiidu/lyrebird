@@ -2,40 +2,47 @@
  * Builds the distributable files:
  *   dist/lyrebird.js         ES module:      import { Lyrebird } from './lyrebird.js'
  *   dist/lyrebird.global.js  classic script: <script src="lyrebird.global.js"></script> → window.Lyrebird
- *   dist/site/               the website with the demo tracks, self-contained for static hosting
+ *   dist/lyrebird-demo.html  the demo page as one self-contained file: open it straight from disk
  * Nothing is minified, so the files stay readable.
  */
 
 import { build } from 'esbuild';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const banner = `/* Lyrebird ${packageInfo.version} – sound engine for browser games. License: MIT. */`;
-const shared = {
+const shared = { bundle: true, target: 'es2020', banner: { js: banner }, logLevel: 'info' };
+
+await build({ ...shared, entryPoints: ['src/index.js'], format: 'esm', outfile: 'dist/lyrebird.js' });
+await build({
+  ...shared,
   entryPoints: ['src/index.js'],
-  bundle: true,
-  target: 'es2020',
-  banner: { js: banner },
-  logLevel: 'info'
-};
+  format: 'iife',
+  globalName: 'Lyrebird',
+  outfile: 'dist/lyrebird.global.js'
+});
+await buildDemoPage();
 
-await build({ ...shared, format: 'esm', outfile: 'dist/lyrebird.js' });
-await build({ ...shared, format: 'iife', globalName: 'Lyrebird', outfile: 'dist/lyrebird.global.js' });
-await buildSite();
-
-/** The demo imports the engine from src/ during development; the site version uses the bundle next to it. */
-async function buildSite() {
-  const SOURCE_IMPORT = "from '../src/index.js'";
-  const BUNDLE_IMPORT = "from './lyrebird.js'";
-  await mkdir('dist/site', { recursive: true });
-  const demoScript = await readFile('demo/demo.js', 'utf8');
-  if (!demoScript.includes(SOURCE_IMPORT)) {
-    throw new Error(`demo/demo.js no longer contains ${SOURCE_IMPORT}; update tools/build.js`);
+/**
+ * Browsers refuse ES modules on file:// pages, so the demo is bundled into one classic script and
+ * inlined with its stylesheet. The page then works from disk, from any static host or as an attachment.
+ */
+async function buildDemoPage() {
+  const STYLESHEET_TAG = '<link rel="stylesheet" href="demo.css" />';
+  const SCRIPT_TAG = '<script type="module" src="demo.js"></script>';
+  const html = await readFile('demo/index.html', 'utf8');
+  for (const tag of [STYLESHEET_TAG, SCRIPT_TAG]) {
+    if (!html.includes(tag)) {
+      throw new Error(`demo/index.html no longer contains ${tag}; update tools/build.js`);
+    }
   }
-  await writeFile('dist/site/demo.js', demoScript.replace(SOURCE_IMPORT, BUNDLE_IMPORT));
-  for (const file of ['index.html', 'demo.css', 'tracks.js']) {
-    await copyFile(`demo/${file}`, `dist/site/${file}`);
-  }
-  await copyFile('dist/lyrebird.js', 'dist/site/lyrebird.js');
-  console.log('  dist/site/ (website)');
+  const css = await readFile('demo/demo.css', 'utf8');
+  const bundle = await build({ ...shared, entryPoints: ['demo/demo.js'], format: 'iife', write: false });
+  // A literal "</script" inside the code would end the inline script element early.
+  const script = bundle.outputFiles[0].text.replaceAll('</script', '<\\/script');
+  const page = html
+    .replace(STYLESHEET_TAG, () => `<style>\n${css}</style>`)
+    .replace(SCRIPT_TAG, () => `<script>\n${script}</script>`);
+  await writeFile('dist/lyrebird-demo.html', page);
+  console.log('  dist/lyrebird-demo.html (self-contained demo page)');
 }
