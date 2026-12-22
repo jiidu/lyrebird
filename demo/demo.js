@@ -1,4 +1,4 @@
-/* The Lyrebird website: the demo track with play, stop and seeking, over a rally stage that follows the beat. */
+/* The Lyrebird website: the demo track with play, stop and seeking, over visualizers that follow the beat. */
 
 import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
 import { DEMO_TRACKS } from './tracks.js';
@@ -7,7 +7,7 @@ import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
 import { createPerformanceView } from './performance-view.js';
 import { createSpectrumView } from './spectrum-view.js';
-import { startStage } from './stage/stage.js';
+import { SCENES, startStage } from './stage/stage.js';
 
 const sound = new Lyrebird();
 sound.unlockOnFirstGesture();
@@ -141,9 +141,36 @@ function updateTransport(now) {
     showTime(position.beat);
   }
   spectrumView.update();
-  const beat = playing ? (sound.music.getPosition()?.beat ?? null) : null;
+  const beat = currentBeat();
   songViews.forEach(view => view.update(beat));
   requestAnimationFrame(updateTransport);
+}
+
+/** The song's position in beats, or null when nothing plays. */
+function currentBeat() {
+  return playing ? (sound.music.getPosition()?.beat ?? null) : null;
+}
+
+/** One button per visualizer; the pressed one is showing. */
+function buildScenePicker() {
+  const buttons = Object.entries(SCENES).map(([name, { label }], index) => {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(index === 0));
+    button.addEventListener('click', () => {
+      stage.show(name);
+      buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+    });
+    return button;
+  });
+  document.getElementById('scenes').append(...buttons);
+}
+
+/** Hides the player to show only the visualizer, and brings it back. */
+function toggleFullView({ currentTarget: button }) {
+  const isFull = document.body.classList.toggle('full-view');
+  button.setAttribute('aria-pressed', String(isFull));
 }
 
 function buildEffectLegend() {
@@ -188,7 +215,8 @@ buildTrackList();
 const firstSong = sound.generate(DEMO_TRACKS[0].genre, DEMO_TRACKS[0].options);
 showSong(firstSong);
 performanceView.measureAudioLoad(firstSong);
-startStage(elements.stage, () => (playing ? (sound.music.getPosition()?.beat ?? null) : null));
+const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
+buildScenePicker();
 
 elements.seek.addEventListener('input', () => {
   seeking = true;
@@ -197,6 +225,7 @@ elements.seek.addEventListener('input', () => {
   }
 });
 elements.seek.addEventListener('change', seekToSlider);
+document.getElementById('full-view').addEventListener('click', toggleFullView);
 requestAnimationFrame(updateTransport);
 sound.music.on('round', showNextRound);
 sound.music.on('marker', showSection);

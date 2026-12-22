@@ -97,6 +97,29 @@ test('the rally stage is drawn and keeps moving, but stands still for reduced mo
   expect(await snapshot()).toBe(still);
 });
 
+test('every visualizer draws its own moving picture, and full view hides the player', async ({ page }) => {
+  const errors = collectErrors(page);
+  const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
+  await page.goto('/demo/index.html');
+  await page.locator('.track button').click();
+  const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
+  await expect(buttons).toHaveCount(5);
+  for (const button of await buttons.all()) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const drawn = await snapshot();
+    await expect.poll(snapshot).not.toBe(drawn);
+  }
+  await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
+
+  const fullView = page.getByRole('button', { name: 'Full view' });
+  await fullView.click();
+  await expect(page.locator('.player')).toBeHidden();
+  await fullView.click();
+  await expect(page.locator('.player')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('the bundled global build exposes the engine to classic scripts', async ({ page }) => {
   await page.goto('/demo/index.html');
   await page.addScriptTag({ url: '/dist/lyrebird.global.js' });

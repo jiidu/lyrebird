@@ -1,55 +1,96 @@
 /*
- * The page's moving backdrop: a rally stage drawn at a console's resolution and frame rate and scaled up.
- * The car idles along until the music starts, then races, and its lights and suspension follow the kick.
+ * The page's moving backdrop: one of several visualizers, drawn at a console's resolution and frame rate
+ * and scaled up. Every scene gets the same frame: its size, the beat and how loud the music is per band.
  */
 
-import { createView } from './projection.js';
-import { drawGround, drawMountains, drawRoad, drawSky, roadX, roadY, roadYaw } from './landscape.js';
-import { drawCar, drawDust } from './car.js';
 import { ditherToFifteenBits } from './console-screen.js';
+import { createLevelMeter } from './levels.js';
+import { createDancerScene } from './scenes/dancer.js';
+import { createKaleidoscopeScene } from './scenes/kaleidoscope.js';
+import { createPlasmaScene } from './scenes/plasma.js';
+import { createRallyScene } from './scenes/rally.js';
+import { createTunnelScene } from './scenes/tunnel.js';
+
+/** The visualizers in the order the page offers them. */
+export const SCENES = {
+  rally: { label: 'Rally', create: createRallyScene },
+  dancer: { label: 'Dancer', create: createDancerScene },
+  tunnel: { label: 'Tunnel', create: createTunnelScene },
+  kaleidoscope: { label: 'Kaleidoscope', create: createKaleidoscopeScene },
+  plasma: { label: 'Plasma', create: createPlasmaScene }
+};
 
 /** The shorter side of the picture in pixels, as on a console. */
 const SHORT_SIDE = 240;
 const MAX_LONG_SIDE = 560;
 const FRAME_SECONDS = 1 / 30;
-const IDLE_KMH = 38;
-const RACING_KMH = 164;
-/** How quickly the car gets up to speed, as a share of the difference per second. */
-const ACCELERATION = 0.9;
-/** The scenery moves slower than the speed suggests, or the trees would only flicker past. */
-const METRES_PER_SECOND_PER_KMH = 0.17;
-const CAMERA_HEIGHT = 2.3;
-const CAR_DISTANCE = 7.6;
+/** A page left in the background returns with a huge gap: never jump more than a few frames. */
+const LONGEST_STEP_SECONDS = FRAME_SECONDS * 4;
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {() => number|null} getBeat The song's position in beats, or null when nothing plays.
+ * @param {object} options
+ * @param {() => number|null} options.getBeat The song's position in beats, or null when nothing plays.
+ * @param {AnalyserNode} options.analyser
+ * @returns {{show: (sceneName:string) => void}}
  */
-export function startStage(canvas, getBeat) {
+export function startStage(canvas, { getBeat, analyser }) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  const state = { z: 0, speed: IDLE_KMH, seconds: 0 };
-  const resize = () => {
+  const readLevels = createLevelMeter(analyser);
+  let scene = SCENES.rally.create();
+  let seconds = 0;
+
+  function drawFrame(elapsed) {
+    seconds += elapsed;
+    const { width, height } = canvas;
+    const beat = getBeat();
+    scene.draw(context, {
+      width,
+      height,
+      seconds,
+      elapsed,
+      beat: beat ?? 0,
+      isPlaying: beat !== null,
+      pulse: beat === null ? 0 : beatPulse(beat),
+      levels: readLevels()
+    });
+    ditherToFifteenBits(context, width, height);
+  }
+
+  function resize() {
     fitToWindow(canvas);
-    drawFrame(context, canvas, state, getBeat());
-  };
+    drawFrame(0);
+  }
+
   addEventListener('resize', resize);
   resize();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    runAtFrameRate(drawFrame);
   }
+  return {
+    show(sceneName) {
+      scene = SCENES[sceneName].create();
+      drawFrame(0);
+    }
+  };
+}
+
+function runAtFrameRate(drawFrame) {
   let previous = performance.now();
   const loop = now => {
     const elapsed = (now - previous) / 1000;
     if (elapsed >= FRAME_SECONDS) {
       previous = now;
-      const beat = getBeat();
-      // A page left in the background returns with a huge gap: never jump more than a few frames.
-      advance(state, Math.min(elapsed, FRAME_SECONDS * 4), beat !== null);
-      drawFrame(context, canvas, state, beat);
+      drawFrame(Math.min(elapsed, LONGEST_STEP_SECONDS));
     }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+}
+
+/** 1 on the kick, falling to 0 before the next one. */
+function beatPulse(beat) {
+  return (1 - (((beat % 1) + 1) % 1)) ** 2;
 }
 
 function fitToWindow(canvas) {
@@ -57,41 +98,4 @@ function fitToWindow(canvas) {
   const longSide = Math.min(MAX_LONG_SIDE, Math.round(SHORT_SIDE * Math.max(aspect, 1 / aspect)));
   canvas.width = aspect >= 1 ? longSide : SHORT_SIDE;
   canvas.height = aspect >= 1 ? SHORT_SIDE : longSide;
-}
-
-function advance(state, seconds, isRacing) {
-  const target = isRacing ? RACING_KMH + 14 * Math.sin(state.z * 0.02) : IDLE_KMH;
-  state.speed += (target - state.speed) * Math.min(1, ACCELERATION * seconds);
-  state.z += state.speed * METRES_PER_SECOND_PER_KMH * seconds;
-  state.seconds += seconds;
-}
-
-function drawFrame(context, canvas, state, beat) {
-  const { width, height } = canvas;
-  // 1 on the kick, falling to 0 before the next one.
-  const pulse = beat === null ? 0 : Math.pow(1 - (((beat % 1) + 1) % 1), 2);
-  const carZ = state.z + CAR_DISTANCE;
-  const camera = {
-    x: roadX(state.z),
-    y: roadY(state.z) + CAMERA_HEIGHT + pulse * 0.06,
-    z: state.z,
-    yaw: roadYaw(state.z + CAR_DISTANCE)
-  };
-  const view = createView(width, height, camera);
-  const slide = roadYaw(carZ + 14) - roadYaw(carZ);
-  const pose = {
-    x: roadX(carZ) + slide * 2.5,
-    y: roadY(carZ) + (1 - pulse) * 0.04,
-    z: carZ,
-    yaw: roadYaw(carZ) + slide * 0.9
-  };
-
-  drawSky(context, view);
-  drawMountains(context, view);
-  drawGround(context, view);
-  drawRoad(context, view, carZ, () => {
-    drawCar(context, view, pose, pulse);
-    drawDust(context, view, pose, state.seconds, state.speed / RACING_KMH);
-  });
-  ditherToFifteenBits(context, width, height);
 }

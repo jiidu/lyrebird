@@ -50,6 +50,20 @@ body {
   filter: brightness(0.32) saturate(0.6);
 }
 
+/* Full view: the visualizer in its own colours, without the player in front of it. */
+.full-view .stage {
+  filter: none;
+}
+
+.full-view .player,
+.full-view .tagline {
+  display: none;
+}
+
+.full-view .credits {
+  color: var(--text);
+}
+
 h1,
 h2,
 h3 {
@@ -70,6 +84,20 @@ h3 {
   margin: 0 0 8px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* The visualizer buttons fill the empty end of the logo's row. */
+.visualizers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 6px auto;
+}
+
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 h1 {
@@ -134,6 +162,27 @@ button {
 
 button:hover {
   background: #ffd970;
+}
+
+.chip {
+  min-width: 0;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line);
+  border-radius: 999px;
+}
+
+.chip:hover {
+  background: var(--panel);
+  border-color: var(--text);
+}
+
+.chip[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 button.playing {

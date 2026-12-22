@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+
+- The demo page has five visualizers to choose from, all moving to the music: the rally car, dancing ravers, a tunnel, a
+  kaleidoscope and plasma. Full view hides the player.
+
 ## 0.2.4
 
 - New `wobble` insert: a resonant low-pass moved by an LFO, in Hz or in beats.
