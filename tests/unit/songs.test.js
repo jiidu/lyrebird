@@ -73,6 +73,76 @@ test('the techno acid line sweeps its filter open through the acid section', () 
   assert.ok(Math.min(...laterBar.map(note => note.cutoffScale)) > Math.max(...firstBar.map(note => note.cutoffScale)));
 });
 
+test('techno has its bass from the first bar, and the growl opens up towards the peak', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const firstBar = song.events.filter(event => event.beat < 4).map(event => event.channel);
+  assert.ok(firstBar.includes('rumble') && firstBar.includes('reese'));
+  const peak = song.markers.find(marker => marker.name === 'peak').beat;
+  const openingAt = beat => song.events.find(event => event.channel === 'reese' && event.beat >= beat).cutoffScale;
+  assert.ok(openingAt(peak) > openingAt(0) * 2);
+});
+
+test('the short techno form is a 30-second loop with everything playing from the first bar', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  validateSong(song);
+  assert.equal((song.lengthBeats * 60) / song.bpm, 30);
+  assert.equal(song.loopStartBeat, 0);
+  const firstBar = new Set(song.events.filter(event => event.beat < 4).map(event => event.channel));
+  for (const channel of ['kick', 'openHat', 'crash', 'breakSnare', 'rumble', 'reese', 'acid']) {
+    assert.ok(firstBar.has(channel), `${channel} plays in the first bar`);
+  }
+});
+
+test('the techno acid line varies its gate lengths and runs over an Amen-style break', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const acid = song.events.filter(event => event.channel === 'acid');
+  const lengths = acid.map(event => event.duration);
+  assert.ok(Math.max(...lengths) > Math.min(...lengths) * 2.5);
+  const breakSnares = song.events.filter(event => event.channel === 'breakSnare');
+  assert.ok(breakSnares.length > 0);
+  assert.ok(
+    breakSnares.every(event => event.beat >= acid[0].beat),
+    'the break waits for the acid line'
+  );
+});
+
+test('techno opens the long reverb towards the end of bars and shuts it on the downbeat', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  assert.ok(REVERB_PRESETS[song.longReverb].rt60 > REVERB_PRESETS[song.reverb].rt60 * 2);
+  const swells = song.automation.filter(item => item.param === 'longReverb');
+  const opening = swells.filter(item => item.value > 0);
+  assert.ok(opening.length > 0);
+  assert.ok(opening.every(item => item.beat % 4 > 0 && item.rampBeats > 0));
+  assert.ok(swells.filter(item => item.value === 0).every(item => item.beat % 4 === 0));
+});
+
+test('the second half of the short techno form is pads after a hiss of noise, until a rising snare roll ends it', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const ambient = song.markers.find(marker => marker.name === 'ambient').beat;
+  assert.equal(ambient, song.lengthBeats / 2);
+  const rollStart = song.lengthBeats - 8;
+  const channelsIn = (from, to) => [
+    ...new Set(song.events.filter(event => event.beat >= from && event.beat < to).map(event => event.channel))
+  ];
+  assert.deepEqual(channelsIn(ambient, rollStart).sort(), ['hiss', 'pad']);
+  assert.deepEqual(channelsIn(rollStart, song.lengthBeats).sort(), ['pad', 'snare']);
+  const roll = song.events.filter(event => event.channel === 'snare' && event.beat >= rollStart);
+  for (let index = 1; index < roll.length; index++) {
+    assert.ok(roll[index].pitch > roll[index - 1].pitch && roll[index].velocity > roll[index - 1].velocity);
+  }
+  assert.ok(roll.at(-1).duration < roll[0].duration, 'the roll gets denser');
+});
+
+test('the techno acid line slides through the flat second and the tritone of the chord', () => {
+  const song = generateSong('techno', { seed: 6, key: 'A', mode: 'minor' });
+  const acidSection = song.markers.find(marker => marker.name === 'acid').beat;
+  const semitonesAboveA = song.events
+    .filter(event => event.channel === 'acid' && event.beat >= acidSection && event.beat < acidSection + 4)
+    .map(event => (event.midi - 45) % 12);
+  assert.ok(semitonesAboveA.includes(1), 'the flat second is played');
+  assert.ok(semitonesAboveA.includes(6), 'the tritone is played');
+});
+
 test('songs with an invalid filter sweep are rejected', () => {
   const song = generateSong('techno', { seed: 6 });
   const broken = { ...song, events: [...song.events, { ...song.events[0], cutoffScale: 0 }] };

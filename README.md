@@ -63,7 +63,7 @@ The package exports the unbundled sources in `src/`, so a bundler can tree-shake
 // Compose and play. The same genre and seed always give the same song.
 await sound.playMusic('liquidDnb', { seed: 7, fadeIn: 2 });
 
-// Options every genre takes: seed, key, mode, bpm, era.
+// Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a 16-bar loop.
 await sound.playMusic('house', { seed: 3, key: 'F', mode: 'minor', bpm: 122, era: 'ps2' });
 
 // Change songs with a crossfade, for example when the race starts.
@@ -96,7 +96,7 @@ sound.createAnalyser(); // an AnalyserNode on the output, for spectrum displays 
 | `ambientDnb`   | 168–172 | Atmospheric jungle: re-chopped Amen-style break, deep sub, slow minor-ninth chords, pads  | `ps1`       |
 | `rallyTheme`   | 128–132 | Late-90s rally game music: breakbeat, open hats, rolling acid bass loop, long pads        | `ps1`       |
 | `trance`       | 136–140 | Supersaw theme, piano breakdown, snare roll and riser into the drop                       |             |
-| `techno`       | 128–134 | Distorted kick and rumble, polyrhythmic percussion, evolving acid line                    |             |
+| `techno`       | 128–134 | Distorted kick, acid line, chopped Amen-style break, low reese, polyrhythmic percussion   |             |
 | `house`        | 120–125 | Deep house piano chords, rolling bass, an 8-bar hook that answers itself                  |             |
 | `ambientHouse` | 116–122 | Soft beat, congas, chorused electric piano, bells in a long delay, a beatless float       | `ps1`       |
 | `rallyHouse`   | 126–130 | Four-on-the-floor over a funk break, organ stabs, muted funk guitar, brass, supersaw hook | `ps1`       |

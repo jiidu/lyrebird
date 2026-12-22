@@ -32,6 +32,12 @@ const SLIDE_GATE = 1.05;
 /** Two octaves below the middle register, in scale steps: the acid bass range. */
 const REGISTER_OFFSET = -14;
 
+/** Semitones above the chord root that make a line sound threatening: the flat second and the tritone. */
+const FLAT_SECOND = 1;
+const TRITONE = 6;
+/** What each bent step becomes, in turn: the flat second grinds most, so it comes first and returns. */
+const TENSION_SEMITONES = [FLAT_SECOND, TRITONE, FLAT_SECOND + 12];
+
 /**
  * Writes an evolving acid line through the given sections.
  * @param {object} builder
@@ -44,6 +50,9 @@ const REGISTER_OFFSET = -14;
  * @param {number} [options.mutationBars] How often a few steps change.
  * @param {(bar:number) => boolean} [options.playsAt] Whether the line plays in a bar: an arrangement can
  *   rest it for a while without restarting its sweeps or its pattern.
+ * @param {number} [options.tension] How many off-beat steps per bar are bent to the flat second or the tritone,
+ *   accented and slid out of. 0 keeps the line inside the key.
+ * @param {(beat:number) => number} [options.gateAt] Scales the length of the notes at a beat; slides stay tied.
  */
 export function addAcidLine(
   builder,
@@ -56,10 +65,12 @@ export function addAcidLine(
     key,
     random,
     mutationBars = DEFAULT_MUTATION_BARS,
+    tension = 0,
+    gateAt = () => 1,
     playsAt = () => true
   }
 ) {
-  let pattern = createAcidPattern(random);
+  let pattern = addTension(createAcidPattern(random), tension, random.fork('tension'));
   let firstBar = true;
   for (const section of sections) {
     const entryBar = section.startBar + (entryBars[section.name] ?? 0);
@@ -72,7 +83,7 @@ export function addAcidLine(
       const steps = pattern.map((step, index) =>
         playsAt(bar + Math.floor(index / STEPS_PER_BAR)) ? step : { ...step, plays: false }
       );
-      addAcidBars(builder, { channel, steps, startBeat: bar * BEATS_PER_BAR, timeline, key, sweep });
+      addAcidBars(builder, { channel, steps, startBeat: bar * BEATS_PER_BAR, timeline, key, sweep, gateAt });
     }
   }
 }
@@ -93,6 +104,27 @@ function createAcidStep(random, step) {
     accent: random.chance(ACCENT_CHANCE),
     slide: random.chance(SLIDE_CHANCE)
   };
+}
+
+/**
+ * Bends off-beat steps to dissonant notes, the same steps in both bars so they belong to the loop. The
+ * beats keep their notes: the dissonance needs something steady to rub against.
+ */
+function addTension(pattern, count, random) {
+  const candidates = pattern
+    .slice(0, STEPS_PER_BAR - ANSWER_STEPS)
+    .map((step, index) => ({ step, index }))
+    .filter(({ step, index }) => step.plays && index % 4 !== 0)
+    .map(({ index }) => index);
+  const bent = new Map();
+  while (bent.size < count && candidates.length > 0) {
+    const [index] = candidates.splice(random.int(0, candidates.length - 1), 1);
+    bent.set(index, TENSION_SEMITONES[bent.size % TENSION_SEMITONES.length]);
+  }
+  return pattern.map((step, index) => {
+    const semitones = bent.get(index % STEPS_PER_BAR);
+    return semitones === undefined ? step : { ...step, semitones, accent: true, slide: true };
+  });
 }
 
 /** Moves one or two accents or slides: the notes stay, so the loop keeps its identity. */
@@ -120,7 +152,7 @@ function sweepFor(section, entryBar, [from, to]) {
   };
 }
 
-function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep }) {
+function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep, gateAt }) {
   let previousMidi = null;
   steps.forEach((step, index) => {
     if (!step.plays) {
@@ -129,10 +161,13 @@ function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep 
     }
     const beat = startBeat + index * STEP_BEATS;
     const chord = chordAt(timeline, beat);
-    const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET);
+    const midi =
+      step.semitones === undefined
+        ? scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET)
+        : scaleIndexToMidi(key, chord.degree + REGISTER_OFFSET) + step.semitones;
     const next = steps[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
-    const duration = STEP_BEATS * (step.slide && next?.plays ? SLIDE_GATE : NOTE_GATE);
+    const duration = STEP_BEATS * (step.slide && next?.plays ? SLIDE_GATE : NOTE_GATE * gateAt(beat));
     const extra = { cutoffScale: sweep(beat) };
     if (previousMidi !== null && steps[index - 1]?.slide) {
       extra.glideFrom = previousMidi;
