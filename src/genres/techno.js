@@ -96,6 +96,19 @@ const TOM_FILLS = [
 ];
 /** The open hat answers every kick from halfway to the next one; the other hats leave that step free. */
 const OPEN_HATS = '..X...X...X...X.';
+/** One beat of closed hats in 32nd notes, at three speeds. The open hat's step in the middle stays free. */
+const CLOSED_HAT_BEATS = { slow: 'X.......', rolling: 'g.o...o.', fast: 'xgog.gog' };
+const THIRTY_SECOND_BEATS = 0.125;
+/** The speeds of the four beats of a bar: steady, or speeding up towards the next bar. */
+const CLOSED_HAT_BARS = [
+  ['slow', 'slow', 'slow', 'slow'],
+  ['rolling', 'rolling', 'rolling', 'rolling'],
+  ['fast', 'fast', 'fast', 'fast'],
+  ['rolling', 'rolling', 'rolling', 'fast'],
+  ['slow', 'slow', 'rolling', 'fast']
+];
+/** The closed hats change speed this often. */
+const CLOSED_HAT_PHRASE_BARS = 2;
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
   acid: { phaser: 0.75, delay: 0.5, longReverb: 0.45 },
@@ -228,7 +241,7 @@ const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
   rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
   clap: { instrument: 'clap', volume: -11, reverb: 0.15 },
-  closedHat: { instrument: 'closedHat', volume: -16, pan: 0.15 },
+  closedHat: { instrument: 'closedHat', volume: -13, pan: 0.15 },
   openHat: { instrument: SIZZLING_HAT, volume: 6, pan: -0.1, reverb: 0.08, inserts: [FLANGER] },
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
@@ -358,6 +371,7 @@ const beatOf = bar => bar * BEATS_PER_BAR;
 
 function addDrums(builder, sections, random) {
   const kickRandom = random.fork('kick');
+  const closedHatRandom = random.fork('closed hats');
   // Percussion loops of 3 and 5 sixteenths cross the 4/4 grid, so the groove keeps shifting against the kick.
   const rimPattern = random.pick(['x..x..x..x..x..x', 'x....x....x....x', '..x..x..x..x..x.']);
   const tomPattern = random.pick(['......x.......x.', '...x.......x..x.', '..........x..x..']);
@@ -380,7 +394,7 @@ function addDrums(builder, sections, random) {
       builder.pattern('shaker', start, 'gogogogogogogogo', { bars: 8 });
       continue;
     }
-    builder.pattern('closedHat', start, 'go.ogo.ogo.ogo.o', { bars });
+    addClosedHats(builder, section, closedHatRandom);
     builder.pattern('openHat', start, OPEN_HATS, { bars });
     builder.pattern('shaker', start, 'go.ogo.ogo.ogo.o', { bars });
     const clapBars = section.name === 'outro' ? 8 : bars;
@@ -394,6 +408,23 @@ function addDrums(builder, sections, random) {
     if (section.name === 'peak') {
       builder.pattern('ride', start, 'x.o.x.o.x.o.x.o.', { bars });
     }
+  }
+}
+
+/** Closed hats that change speed every two bars, from one a beat to 32nd notes. */
+function addClosedHats(builder, section, random) {
+  let speeds = null;
+  for (let bar = section.startBar; bar < section.endBar; bar++) {
+    if ((bar - section.startBar) % CLOSED_HAT_PHRASE_BARS === 0) {
+      const previous = speeds;
+      speeds = random.pick(CLOSED_HAT_BARS.filter(candidate => candidate !== previous));
+    }
+    speeds.forEach((speed, beatInBar) => {
+      for (const { step, velocity } of parsePattern(CLOSED_HAT_BEATS[speed])) {
+        const beat = beatOf(bar) + beatInBar + step * THIRTY_SECOND_BEATS;
+        builder.note('closedHat', beat, 60, THIRTY_SECOND_BEATS, velocity);
+      }
+    });
   }
 }
 

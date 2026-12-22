@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+
+- Techno's closed hats change speed every two bars, from one a beat to very fast 32nd notes.
+
 ## 0.2.6
 
 - Techno stays in its key: the acid line plays notes of the chord under it instead of a flat second and a tritone, and

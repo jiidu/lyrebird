@@ -304,3 +304,19 @@ test('techno closes low-pass filters over a bar and opens them again on the down
   assert.ok(sweeps.some(item => item.value < own(item) && item.rampBeats > 0));
   assert.ok(sweeps.filter(item => item.value === own(item)).every(item => item.beat % 4 === 0));
 });
+
+test('the techno closed hats change speed, from one a beat to 32nd notes, and leave room for the open hat', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const hats = song.events.filter(event => event.channel === 'closedHat').map(event => event.beat);
+  const perBar = new Map();
+  for (const beat of hats) {
+    const bar = Math.floor(beat / 4);
+    perBar.set(bar, (perBar.get(bar) ?? 0) + 1);
+  }
+  assert.equal(Math.min(...perBar.values()), 4, 'one a beat at its slowest');
+  assert.ok(Math.max(...perBar.values()) >= 24, 'mostly 32nd notes at its fastest');
+  assert.ok(
+    hats.every(beat => beat % 1 !== 0.5),
+    'the off-beat belongs to the open hat'
+  );
+});
