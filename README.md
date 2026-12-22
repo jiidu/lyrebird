@@ -5,6 +5,8 @@ music and plays it live in the browser: it picks the chords, writes the melodies
 and synthesizes every sound with the Web Audio API. There are no recordings, no samples and no runtime dependencies. One
 file to include.
 
+**[Listen to it in your browser](https://jiidu.github.io/lyrebird/)**
+
 ![The demo page: a live spectrum, the notes, every track with its effects, and a visualizer behind them](docs/demo-page.png)
 
 Every seed gives a different song, and the same seed always gives the same one. An endless techno song goes further: each
@@ -89,8 +91,10 @@ may play the same code a little differently, because the algorithms keep changin
 - **Game-friendly playback**: adaptive intensity, crossfades, beat/bar/section callbacks, and a sample-accurate
   scheduler that keeps playing in background tabs.
 
-To hear it, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one self-contained file that
+To hear it on your own computer, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one self-contained file that
 works straight from disk.
+
+Lyrebird is young: until version 1.0 names and options may still change, and the changelog tells when they do.
 
 ## Quick start
 
@@ -106,6 +110,10 @@ sound.playSfx('coin');
 
 ## Adding Lyrebird to a project
 
+The library is one file. Build it with `npm install` and `npm run build`, or download the latest
+[lyrebird.js](https://jiidu.github.io/lyrebird/lyrebird.js) or
+[lyrebird.global.js](https://jiidu.github.io/lyrebird/lyrebird.global.js).
+
 **As an ES module**: copy `dist/lyrebird.js` into the project and import it as above.
 
 **With a script tag**: copy `dist/lyrebird.global.js`; it defines `window.Lyrebird`.
@@ -118,7 +126,7 @@ sound.playSfx('coin');
 </script>
 ```
 
-**With npm** (from the git repository): `npm install <repository url>`, then `import { Lyrebird } from 'lyrebird'`.
+**With npm** (from the git repository): `npm install github:jiidu/lyrebird`, then `import { Lyrebird } from 'lyrebird'`.
 The package exports the unbundled sources in `src/`, so a bundler can tree-shake what the game does not use.
 
 ## Music
@@ -256,7 +264,7 @@ npm run format         # Prettier
 npm run bump           # raises the last number of the version
 ```
 
-Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number. The
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number. The
 demo page shows that file as its patch notes; what is planned goes under "Coming next" at its top.
 
 `dist/lyrebird-demo.html` is the demo page as one file, with the engine, styles and script inlined: open it from disk,

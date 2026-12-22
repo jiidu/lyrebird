@@ -1,0 +1,32 @@
+name: Bug report
+description: Something sounds, looks or works wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+  - type: input
+    id: song
+    attributes:
+      label: Song code
+      description: From the demo page, if the bug is in the music
+      placeholder: lyre-1.6.3
+  - type: input
+    id: version
+    attributes:
+      label: Lyrebird version
+      placeholder: 0.2.36
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 140 on Android

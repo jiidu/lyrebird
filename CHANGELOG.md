@@ -7,6 +7,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.36
+
+- Instructions for contributors, a way to report security problems, and forms for bug reports and ideas.
+- `NOTICE` names the typeface of the logo.
+
 ## 0.2.35
 
 - The rally car no longer breaks up in bends and over crests: it leans with the road, shows the right side, and has tail

@@ -1,3 +1,3 @@
 /* Written by tools/sync-version.js: change the version with `npm run bump`. */
 
-export const VERSION = '0.2.35';
+export const VERSION = '0.2.36';
