@@ -1,6 +1,6 @@
 /* The rally stage: an endless gravel road through pines, computed from its distance along the road. */
 
-import { FAR, NEAR, fillPolygon, fogged, cssColor, mixColor } from './projection.js';
+import { FAR, fillPolygon, fogged, cssColor, mixColor } from './projection.js';
 
 export const HAZE = [178, 92, 58];
 const SKY_TOP = [22, 24, 44];
@@ -69,7 +69,8 @@ export function drawGround(context, view) {
 
 /** Draws the road and the trees from the haze towards the camera. drawCar(z) runs at the car's place in the order. */
 export function drawRoad(context, view, carZ, drawCar) {
-  const nearest = Math.floor(view.camera.z / SEGMENT_LENGTH);
+  // In a bend the ground beside the camera shows too, so the strips start one behind it.
+  const nearest = Math.floor(view.camera.z / SEGMENT_LENGTH) - 1;
   const farthest = nearest + Math.floor(FAR / SEGMENT_LENGTH);
   const carSegment = Math.floor(carZ / SEGMENT_LENGTH);
   for (let index = farthest; index >= nearest; index--) {
@@ -84,18 +85,14 @@ export function drawRoad(context, view, carZ, drawCar) {
 }
 
 function drawSegment(context, view, index) {
-  const to = (index + 1) * SEGMENT_LENGTH;
-  // The strip under the camera starts at the near plane: projecting points behind it would tear the road.
-  const from = Math.max(index * SEGMENT_LENGTH, view.camera.z + NEAR);
-  if (from >= to) {
-    return;
-  }
+  const from = index * SEGMENT_LENGTH;
+  const to = from + SEGMENT_LENGTH;
   const distance = from - view.camera.z;
   const shade = Math.abs(index) % 2;
   const strip = (left, right, color) => {
-    const corner = (z, offset) => view.project([roadX(z) + offset, roadY(z), z]);
-    const points = [corner(from, left), corner(from, right), corner(to, right), corner(to, left)];
-    fillPolygon(context, points, fogged(color, HAZE, distance));
+    const corner = (z, offset) => [roadX(z) + offset, roadY(z), z];
+    const corners = [corner(from, left), corner(from, right), corner(to, right), corner(to, left)];
+    fillPolygon(context, view.projectPolygon(corners), fogged(color, HAZE, distance));
   };
   const verge = ROAD_HALF_WIDTH + VERGE_WIDTH;
   strip(-GRASS_WIDTH, GRASS_WIDTH, GRASS[shade]);

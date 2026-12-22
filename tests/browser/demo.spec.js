@@ -84,7 +84,34 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
   });
 }
 
-test('the rally stage is drawn and keeps moving, but stands still for reduced motion', async ({ page }) => {
+test('the rally road stays gravel in front of the camera through every bend', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const covered = await page.evaluate(async () => {
+    const { createView } = await import('/demo/stage/projection.js');
+    const { drawGround, drawRoad, roadX, roadY, roadYaw } = await import('/demo/stage/landscape.js');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 427, height: 240 });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const places = [];
+    for (let z = 0; z < 1500; z += 5) {
+      const camera = { x: roadX(z), y: roadY(z) + 2.3, z, yaw: roadYaw(z + 7.6) };
+      const view = createView(canvas.width, canvas.height, camera);
+      drawGround(context, view);
+      drawRoad(context, view, z, () => {});
+      for (const distance of [5, 8, 12]) {
+        const [x, y] = view.project([roadX(z + distance), roadY(z + distance), z + distance]);
+        const [red, green] = context.getImageData(x, y, 1, 1).data;
+        // Gravel is clearly redder than it is green; grass is not.
+        if (red - green < 15) {
+          places.push(`${z}+${distance}`);
+        }
+      }
+    }
+    return places;
+  });
+  expect(covered).toEqual([]);
+});
+
+test('the backdrop is drawn and keeps moving, but stands still for reduced motion', async ({ page }) => {
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
   const first = await snapshot();
