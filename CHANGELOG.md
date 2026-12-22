@@ -12,8 +12,9 @@ First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attrib
   mallets and bells, drum kits and transition effects.
 - Composition: genre chord progressions, voice leading, rootless voicings, rule-based melodies with motifs and
   variations, and real song forms.
-- 8 electronic genres: trance, techno, house, ambient house, rally house, breakbeat, liquid drum & bass and ambient.
+- 10 electronic genres: ambient drum & bass, rally theme, trance, techno, house, ambient house, rally house, breakbeat,
+  liquid drum & bass and ambient.
 - 22 sound effects with random variation.
 - Offline rendering and WAV export.
-- A demo page with two demo tracks (with seeking), a composer playground, sound effects and an instrument keyboard,
+- A demo page with four demo tracks (with seeking), a composer playground, sound effects and an instrument keyboard,
   built into one self-contained HTML file.

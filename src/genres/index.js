@@ -7,9 +7,13 @@ import { generateAmbientHouse } from './ambient-house.js';
 import { generateRallyHouse } from './rally-house.js';
 import { generateBreakbeat } from './breakbeat.js';
 import { generateLiquidDnb } from './liquid-dnb.js';
+import { generateAmbientDnb } from './ambient-dnb.js';
+import { generateRallyTheme } from './rally-theme.js';
 import { generateAmbient } from './ambient.js';
 
 export const GENRES = {
+  ambientDnb: generateAmbientDnb,
+  rallyTheme: generateRallyTheme,
   trance: generateTrance,
   techno: generateTechno,
   house: generateHouse,

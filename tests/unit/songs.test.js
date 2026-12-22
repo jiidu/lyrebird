@@ -78,3 +78,38 @@ test('songs with an invalid filter sweep are rejected', () => {
   const broken = { ...song, events: [...song.events, { ...song.events[0], cutoffScale: 0 }] };
   assert.throws(() => validateSong(broken), /cutoffScale/);
 });
+
+test('ambient drum & bass moves its harmony slowly and re-chops its break', () => {
+  const song = generateSong('ambientDnb', { seed: 1 });
+  const drop = song.markers.find(marker => marker.name === 'drop');
+  const subRoots = song.events
+    .filter(event => event.channel === 'sub' && event.beat >= drop.beat && event.beat < drop.beat + 16)
+    .map(event => event.midi % 12);
+  // One chord per four bars: the sub stays on the same root (and its fifth) through the first 16 beats.
+  assert.ok(new Set(subRoots).size <= 2);
+  const snareBar = bar =>
+    JSON.stringify(
+      song.events
+        .filter(
+          event =>
+            event.channel === 'snare' && event.beat >= drop.beat + bar * 4 && event.beat < drop.beat + bar * 4 + 4
+        )
+        .map(event => event.beat - drop.beat - bar * 4)
+    );
+  // The fourth bar is an edit, unlike the second bar of the same two-bar break.
+  assert.notEqual(snareBar(3), snareBar(1));
+});
+
+test('the rally theme shares the techno acid line and sweeps it open into the second theme', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const acid = song.events.filter(event => event.channel === 'acid');
+  const [stage, theme2] = ['stage', 'theme2'].map(name => song.markers.find(marker => marker.name === name).beat);
+  assert.ok(acid.length > 0);
+  assert.ok(
+    acid.every(event => event.beat >= stage + 64),
+    'the acid waits half the stage section'
+  );
+  const late = acid.filter(event => event.beat >= theme2 + 64);
+  const early = acid.filter(event => event.beat < stage + 72);
+  assert.ok(Math.min(...late.map(event => event.cutoffScale)) > Math.max(...early.map(event => event.cutoffScale)));
+});

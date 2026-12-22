@@ -29,6 +29,21 @@ export const BREAKBEATS = {
     snare: '....X.......X... ....X.......X...',
     hat: 'x.ox.ox.x.ox.ox. x.ox.ox.x.ox.oxo'
   },
+  /**
+   * The Amen-style jungle break: a doubled kick, snares on 2 and 4 with ghost notes leaning into them,
+   * and a kick that answers late in the first bar. Played under a ride-like hat line.
+   */
+  amen: {
+    kick: 'X.X.......XX.... X.X.......X.....',
+    snare: '....X..g.g..X..g ....X..g.g....X.',
+    hat: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.x.oo'
+  },
+  /** A chopped edit of the Amen: kicks shuffled, snares stuttering into the next bar, for every fourth bar. */
+  amenEdit: {
+    kick: 'X.X...X...X..... X.....X.X.......',
+    snare: '....X..g.gX.X..g .g..X..gX.g.XgXg',
+    hat: 'x.o.x.o.x.o.x.o. x.o.x.o.x.o.xoxo'
+  },
   /** A rolling, Amen-flavoured variation of the two-step with doubled kicks and ghost snares. */
   rolling: {
     kick: 'X.X.......X..... X.........XX....',
@@ -53,17 +68,28 @@ const BEATS_PER_BAR = 4;
  * @param {{kick:string, snare:string, hat?:string}} channels Channel names; leave hat out to skip it.
  * @param {number} startBar
  * @param {number} bars
- * @param {{fillEvery?:number, hats?:boolean}} [options] fillEvery: a fill in the last bar of every n bars (0 for none).
+ * @param {{fillEvery?:number, variation?:object, variationEvery?:number}} [options]
+ *   fillEvery: a fill in the last bar of every n bars (0 for none). variation: another of BREAKBEATS played
+ *   in the last bar of every variationEvery bars, the way jungle producers re-chop a break between phrases.
  */
-export function addBreakbeat(builder, pattern, channels, startBar, bars, { fillEvery = 8 } = {}) {
+export function addBreakbeat(
+  builder,
+  pattern,
+  channels,
+  startBar,
+  bars,
+  { fillEvery = 8, variation = null, variationEvery = 4 } = {}
+) {
   for (let bar = 0; bar < bars; bar++) {
     const beat = (startBar + bar) * BEATS_PER_BAR;
     const isFill = fillEvery > 0 && (bar + 1) % fillEvery === 0;
+    const isVariation = variation !== null && (bar + 1) % variationEvery === 0;
+    const source = isVariation ? variation : pattern;
     const half = bar % BARS_PER_PATTERN;
-    builder.pattern(channels.kick, beat, isFill ? FILLS.kick : barOf(pattern.kick, half));
-    builder.pattern(channels.snare, beat, isFill ? FILLS.snare : barOf(pattern.snare, half));
+    builder.pattern(channels.kick, beat, isFill ? FILLS.kick : barOf(source.kick, half));
+    builder.pattern(channels.snare, beat, isFill ? FILLS.snare : barOf(source.snare, half));
     if (channels.hat) {
-      builder.pattern(channels.hat, beat, barOf(pattern.hat, half));
+      builder.pattern(channels.hat, beat, barOf(source.hat, half));
     }
   }
 }

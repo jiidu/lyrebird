@@ -58,6 +58,20 @@ export const PROGRESSIONS = {
     ['i', 'VII', 'VI', 'v'],
     ['i', 'i', 'iv', 'v']
   ],
+  /** Atmospheric jungle: slow minor-ninth and major-seventh movement, one chord every four bars. */
+  ambientDnb: [
+    ['i9', 'VImaj7', 'i9', 'VImaj7'],
+    ['i9', 'iv9', 'VImaj7', 'v7'],
+    ['i9', 'IIImaj7', 'VImaj7', 'iv9'],
+    ['iv9', 'i9', 'VImaj7', 'VII']
+  ],
+  /** Dark, driving minor loops for rally themes: no major turnarounds, the tension stays. */
+  rallyTheme: [
+    ['i', 'i', 'VI', 'VII'],
+    ['i', 'VI', 'iv', 'V'],
+    ['i', 'VII', 'VI', 'VII'],
+    ['i', 'iv', 'VI', 'v']
+  ],
   liquid: [
     ['i9', 'VImaj7', 'iv9', 'v7'],
     ['VImaj9', 'v7', 'i9', 'i9'],
