@@ -2,6 +2,13 @@
 
 export const DEMO_TRACKS = [
   {
+    title: 'Forest Stage',
+    genre: 'rallyTheme',
+    options: { seed: 1 },
+    description:
+      'Late-90s rally game music: a breakbeat on a heavy kick, open hats, a rolling acid bass loop and long pads.'
+  },
+  {
     title: 'Warehouse 303',
     genre: 'techno',
     options: { seed: 6 },

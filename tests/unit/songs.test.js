@@ -100,16 +100,18 @@ test('ambient drum & bass moves its harmony slowly and re-chops its break', () =
   assert.notEqual(snareBar(3), snareBar(1));
 });
 
-test('the rally theme shares the techno acid line and sweeps it open into the second theme', () => {
+test('the rally theme rolls an acid loop over a breakbeat and opens it furthest in the second groove', () => {
   const song = generateSong('rallyTheme', { seed: 1 });
-  const acid = song.events.filter(event => event.channel === 'acid');
-  const [stage, theme2] = ['stage', 'theme2'].map(name => song.markers.find(marker => marker.name === name).beat);
-  assert.ok(acid.length > 0);
-  assert.ok(
-    acid.every(event => event.beat >= stage + 64),
-    'the acid waits half the stage section'
+  const [groove, groove2] = ['groove', 'groove2'].map(name => song.markers.find(marker => marker.name === name).beat);
+  const kicks = song.events.filter(
+    event => event.channel === 'kick' && event.beat >= groove && event.beat < groove + 32
   );
-  const late = acid.filter(event => event.beat >= theme2 + 64);
-  const early = acid.filter(event => event.beat < stage + 72);
-  assert.ok(Math.min(...late.map(event => event.cutoffScale)) > Math.max(...early.map(event => event.cutoffScale)));
+  assert.ok(
+    kicks.some(event => event.beat % 1 !== 0),
+    'a breakbeat kick lands off the beat'
+  );
+  const acid = song.events.filter(event => event.channel === 'acid');
+  const maxIn = (from, to) =>
+    Math.max(...acid.filter(event => event.beat >= from && event.beat < to).map(event => event.cutoffScale));
+  assert.ok(maxIn(groove2, groove2 + 128) > maxIn(groove, groove2));
 });

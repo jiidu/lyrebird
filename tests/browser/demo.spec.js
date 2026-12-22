@@ -23,10 +23,10 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const errors = collectErrors(page);
     await page.goto(url);
     const cards = page.locator('.track');
-    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveCount(2);
 
     await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
+    await expect(page.locator('#now-playing')).toContainText('Forest Stage');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);

@@ -88,7 +88,7 @@ sound.music.getPosition(); // { beat, bar, beatInBar }
 | Genre          | Tempo   | Character                                                                                  | Era default |
 | -------------- | ------- | ------------------------------------------------------------------------------------------ | ----------- |
 | `ambientDnb`   | 168–172 | Atmospheric jungle: re-chopped Amen-style break, deep sub, slow minor-ninth chords, pads   | `ps1`       |
-| `rallyTheme`   | 126–132 | Late-90s rally theme: techno kick under a big-beat break, rumble, acid, dark strings, hook | `ps1`       |
+| `rallyTheme`   | 128–132 | Late-90s rally game music: breakbeat, open hats, rolling acid bass loop, long pads        | `ps1`       |
 | `trance`       | 136–140 | Supersaw theme, piano breakdown, snare roll and riser into the drop                        |             |
 | `techno`       | 128–134 | Distorted kick and rumble, polyrhythmic percussion, evolving acid line                     |             |
 | `house`        | 120–125 | Deep house piano chords, rolling bass, an 8-bar hook that answers itself                   |             |
