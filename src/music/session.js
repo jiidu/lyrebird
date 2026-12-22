@@ -119,7 +119,8 @@ export function createSession(context, song, destination) {
       duration: event.duration * secondsPerBeat,
       velocity: event.velocity,
       glideFrom: event.glideFrom,
-      cutoffScale: event.cutoffScale
+      cutoffScale: event.cutoffScale,
+      pitch: event.pitch
     });
     if (track.config.sidechainSource) {
       for (const ducked of duckedTracks) {
@@ -278,6 +279,10 @@ export function validateSong(song) {
   const badCutoff = song.events.find(event => event.cutoffScale !== undefined && !(event.cutoffScale > 0));
   if (badCutoff) {
     throw new Error(`cutoffScale must be a positive number (beat ${badCutoff.beat}, channel "${badCutoff.channel}")`);
+  }
+  const badPitch = song.events.find(event => event.pitch !== undefined && !Number.isFinite(event.pitch));
+  if (badPitch) {
+    throw new Error(`pitch must be a number of semitones (beat ${badPitch.beat}, channel "${badPitch.channel}")`);
   }
   if (song.loopStartBeat !== null && song.loopStartBeat !== undefined && song.loopStartBeat >= song.lengthBeats) {
     throw new Error('loopStartBeat must be before the end of the song');

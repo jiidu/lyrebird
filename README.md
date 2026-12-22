@@ -134,6 +134,8 @@ sound.playMusic(song);
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the
   resonance moves with it, as when a 303's cutoff knob is turned. `builder.note(channel, beat, note, duration, velocity,
 { cutoffScale: 2 })`.
+- **Re-pitched drums**: an event's `pitch` re-tunes a drum hit by semitones, higher and shorter or lower and longer, as a
+  sampler re-pitches a break. `addBreakbeat(..., { pitch: 2 })` re-tunes a whole break's snare and hats.
 
 Song data is plain JSON, so songs can be saved, edited and loaded.
 

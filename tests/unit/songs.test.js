@@ -79,6 +79,12 @@ test('songs with an invalid filter sweep are rejected', () => {
   assert.throws(() => validateSong(broken), /cutoffScale/);
 });
 
+test('songs with an invalid drum pitch are rejected', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const broken = { ...song, events: [...song.events, { ...song.events[0], pitch: Number.NaN }] };
+  assert.throws(() => validateSong(broken), /pitch/);
+});
+
 test('ambient drum & bass moves its harmony slowly and re-chops its break', () => {
   const song = generateSong('ambientDnb', { seed: 1 });
   const drop = song.markers.find(marker => marker.name === 'drop');

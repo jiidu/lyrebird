@@ -68,9 +68,11 @@ const BEATS_PER_BAR = 4;
  * @param {{kick:string, snare:string, hat?:string}} channels Channel names; leave hat out to skip it.
  * @param {number} startBar
  * @param {number} bars
- * @param {{fillEvery?:number, variation?:object, variationEvery?:number}} [options]
+ * @param {{fillEvery?:number, variation?:object, variationEvery?:number, pitch?:number}} [options]
  *   fillEvery: a fill in the last bar of every n bars (0 for none). variation: another of BREAKBEATS played
  *   in the last bar of every variationEvery bars, the way jungle producers re-chop a break between phrases.
+ *   pitch: semitones to re-tune the snare and hats by, as producers re-pitched a sampled break; the kick
+ *   keeps its tuning so the low end stays put.
  */
 export function addBreakbeat(
   builder,
@@ -78,8 +80,9 @@ export function addBreakbeat(
   channels,
   startBar,
   bars,
-  { fillEvery = 8, variation = null, variationEvery = 4 } = {}
+  { fillEvery = 8, variation = null, variationEvery = 4, pitch = 0 } = {}
 ) {
+  const tuned = pitch === 0 ? {} : { extra: { pitch } };
   for (let bar = 0; bar < bars; bar++) {
     const beat = (startBar + bar) * BEATS_PER_BAR;
     const isFill = fillEvery > 0 && (bar + 1) % fillEvery === 0;
@@ -87,9 +90,9 @@ export function addBreakbeat(
     const source = isVariation ? variation : pattern;
     const half = bar % BARS_PER_PATTERN;
     builder.pattern(channels.kick, beat, isFill ? FILLS.kick : barOf(source.kick, half));
-    builder.pattern(channels.snare, beat, isFill ? FILLS.snare : barOf(source.snare, half));
+    builder.pattern(channels.snare, beat, isFill ? FILLS.snare : barOf(source.snare, half), tuned);
     if (channels.hat) {
-      builder.pattern(channels.hat, beat, barOf(source.hat, half));
+      builder.pattern(channels.hat, beat, barOf(source.hat, half), tuned);
     }
   }
 }

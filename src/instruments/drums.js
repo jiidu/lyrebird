@@ -9,6 +9,21 @@ import { createNoiseSource, startNoise } from '../dsp/noise.js';
 import { createSaturator } from '../dsp/shaper.js';
 
 const STOP_MARGIN_SECONDS = 0.05;
+const SEMITONES_PER_OCTAVE = 12;
+/** Drum parameters that are frequencies: re-pitching a hit multiplies them by the playback rate. */
+const FREQUENCY_PARAMS = [
+  'startFrequency',
+  'endFrequency',
+  'tone',
+  'clickFrequency',
+  'frequency',
+  'tune',
+  'lowCut',
+  'noiseLowCut',
+  'sweepTo'
+];
+/** Drum parameters that are times: re-pitching a hit divides them by the playback rate, as a sampler does. */
+const TIME_PARAMS = ['pitchDecay', 'hold', 'decay', 'toneDecay', 'noiseDecay'];
 /** The six square-wave frequencies of the Roland TR-808 cymbal circuit, the classic metallic hi-hat. */
 const METALLIC_FREQUENCIES = [205.3, 304.4, 369.6, 522.7, 540, 800];
 
@@ -249,6 +264,26 @@ const DRUM_PLAYERS = {
   cowbell: playCowbell
 };
 
+/**
+ * The preset as a sampler would play it re-pitched by the given semitones: higher and shorter, or lower
+ * and longer. This is how 90s producers tuned a break up or down between sections.
+ */
+function repitch(preset, semitones) {
+  const rate = Math.pow(2, semitones / SEMITONES_PER_OCTAVE);
+  const params = { ...preset };
+  for (const name of FREQUENCY_PARAMS) {
+    if (typeof params[name] === 'number') {
+      params[name] *= rate;
+    }
+  }
+  for (const name of TIME_PARAMS) {
+    if (typeof params[name] === 'number') {
+      params[name] /= rate;
+    }
+  }
+  return params;
+}
+
 export function createDrum(context, preset) {
   const player = DRUM_PLAYERS[preset.kind];
   if (!player) {
@@ -260,7 +295,8 @@ export function createDrum(context, preset) {
     output,
     play(time, note) {
       const level = velocityToGain(note.velocity ?? 0.8, preset.velocity ?? 0.7);
-      player(context, output, time, level, preset, note);
+      const params = note.pitch ? repitch(preset, note.pitch) : preset;
+      player(context, output, time, level, params, note);
     },
     dispose() {
       output.disconnect();

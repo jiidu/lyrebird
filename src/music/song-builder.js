@@ -5,8 +5,9 @@
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
  *   reverb: 'hall', delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
- *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale? }],
+ *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch? }],
  *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
+ *     pitch re-tunes a drum hit by semitones, higher and shorter or lower and longer, like a sampled break.
  *   automation: [{ beat, channel, param, value, rampBeats }],
  *   markers: [{ beat, name }]
  * }
@@ -99,9 +100,10 @@ export class SongBuilder {
 
   /**
    * Adds a drum pattern string (one character per 16th, see parsePattern) starting at beat, repeated
-   * for the given number of bars. note sets the pitch for pitched drums such as toms.
+   * for the given number of bars. note sets the pitch for pitched drums such as toms; extra adds event
+   * fields to every hit, such as pitch for a re-tuned break.
    */
-  pattern(channel, beat, pattern, { bars = 1, note = 60, velocity = 1, duration = 0.25 } = {}) {
+  pattern(channel, beat, pattern, { bars = 1, note = 60, velocity = 1, duration = 0.25, extra = {} } = {}) {
     const hits = parsePattern(pattern);
     const steps = patternLength(pattern);
     const patternBeats = steps / PATTERN_STEPS_PER_BEAT;
@@ -110,7 +112,7 @@ export class SongBuilder {
       for (const hit of hits) {
         const hitBeat = offset + hit.step / PATTERN_STEPS_PER_BEAT;
         if (hitBeat < totalBeats - GRID_TOLERANCE) {
-          this.note(channel, beat + hitBeat, note, duration, hit.velocity * velocity);
+          this.note(channel, beat + hitBeat, note, duration, hit.velocity * velocity, extra);
         }
       }
     }
