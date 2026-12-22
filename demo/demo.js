@@ -36,7 +36,7 @@ const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
 const songViews = [createNotesView(elements.notes), createArrangementView(elements.arrangement)];
 
-/** What is playing: { song, track, button } or null. */
+/** What is playing: { song, track, button, section } or null. */
 let playing = null;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
 let seeking = false;
@@ -47,11 +47,12 @@ function describe(song) {
   return `${song.bpm} bpm · ${length} · round ${song.round + 1}${era}`;
 }
 
-function showStatus(section) {
+function showStatus() {
   if (!playing) {
     elements.nowPlaying.textContent = 'Press play.';
     return;
   }
+  const { section } = playing;
   elements.nowPlaying.textContent = `Now playing: ${playing.track.title} — ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
 }
 
@@ -88,6 +89,15 @@ function showNextRound({ song }) {
   }
   playing.song = song;
   showSong(song);
+  // The first section of the round may have been announced a moment before the round itself.
+  showStatus();
+}
+
+function showSection({ name }) {
+  if (playing) {
+    playing.section = name;
+    showStatus();
+  }
 }
 
 function stopSong() {
@@ -189,7 +199,7 @@ elements.seek.addEventListener('input', () => {
 elements.seek.addEventListener('change', seekToSlider);
 requestAnimationFrame(updateTransport);
 sound.music.on('round', showNextRound);
-sound.music.on('marker', marker => showStatus(marker.name));
+sound.music.on('marker', showSection);
 
 /* Exposed for the browser tests and for experimenting in the console. */
 window.lyrebird = sound;
