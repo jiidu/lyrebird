@@ -1,0 +1,71 @@
+/* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
+
+import { test, expect } from '@playwright/test';
+
+function collectErrors(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
+  return errors;
+}
+
+for (const path of ['/demo/index.html', '/dist/site/index.html']) {
+  test(`${path}: demo tracks play, switch and stop`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(path);
+    const cards = page.locator('.track');
+    await expect(cards).toHaveCount(9);
+
+    await cards.nth(0).getByRole('button').click();
+    await expect(page.locator('#now-playing')).toContainText('Gravel Sprint', { timeout: 20000 });
+    await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
+    const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
+    await page.waitForTimeout(1500);
+    const second = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
+    expect(second).toBeGreaterThan(first + 1);
+
+    // Another track crossfades in and takes over the play state.
+    await cards.nth(1).getByRole('button').click();
+    await expect(page.locator('#now-playing')).toContainText('Showroom Floor', { timeout: 20000 });
+    await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
+    await cards.nth(1).getByRole('button').click();
+    await expect(page.locator('#now-playing')).toHaveText('Press play on any track.');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the playground composes, plays effects and notes without errors', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html');
+  await page.selectOption('#genre', 'house');
+  await page.selectOption('#era', 'ps1');
+  await page.click('#play');
+  await expect(page.locator('#now-playing')).toContainText('PS1 colour', { timeout: 15000 });
+  await expect(page.locator('#beat span.on')).toHaveCount(1);
+
+  await page.click('#sfx button >> text=coin');
+  await page.click('#keyboard button >> nth=0');
+  await page.evaluate(() => window.lyrebird.setIntensity(0.2, 0.5));
+
+  await page.selectOption('#genre', 'classical');
+  await page.click('#play');
+  await expect(page.locator('#now-playing')).toContainText(/Piano piece|String quartet|Serenade/, { timeout: 15000 });
+  await page.click('#stop');
+  await expect(page.locator('#now-playing')).toHaveText('Press play on any track.');
+  expect(errors).toEqual([]);
+});
+
+test('the bundled global build exposes the engine to classic scripts', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  await page.addScriptTag({ url: '/dist/lyrebird.global.js' });
+  const names = await page.evaluate(() => [
+    typeof window.Lyrebird.Lyrebird,
+    typeof window.Lyrebird.generateSong,
+    Object.keys(window.Lyrebird.GENRES).length
+  ]);
+  expect(names).toEqual(['function', 'function', 11]);
+});
