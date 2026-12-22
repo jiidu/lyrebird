@@ -17,7 +17,8 @@ const HIDDEN_LOOKAHEAD_SECONDS = 1.6;
 /** A short gap before the first note, so it is never scheduled in the past. */
 const START_DELAY_SECONDS = 0.08;
 const QUICK_FADE_SECONDS = 0.05;
-const DISPOSE_MARGIN_SECONDS = 0.5;
+/** Two songs running side by side can overload the audio thread, so a faded one is taken down almost at once. */
+const DISPOSE_MARGIN_SECONDS = 0.05;
 
 function isPageHidden() {
   return typeof document !== 'undefined' && document.hidden;
@@ -62,8 +63,13 @@ export class MusicPlayer {
       session.dispose();
       return;
     }
-    const startTime = this.context.currentTime + START_DELAY_SECONDS;
-    this.retireCurrent(startTime, crossfade > 0 ? crossfade : QUICK_FADE_SECONDS);
+    const now = this.context.currentTime;
+    const startTime = now + START_DELAY_SECONDS;
+    if (crossfade > 0) {
+      this.retireCurrent(startTime, crossfade);
+    } else {
+      this.retireCurrent(now, QUICK_FADE_SECONDS);
+    }
     session.onMarker((marker, time) => this.notifyAt(time, 'marker', marker));
     session.onRound((nextSong, time) => this.notifyAt(time, 'round', { song: nextSong }));
     session.setIntensity(this.intensity, startTime, 0);

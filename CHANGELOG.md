@@ -6,6 +6,11 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 
+## 0.2.27
+
+- Seeking and changing songs no longer make the sound crackle: the old song is taken down before it can overload the
+  audio thread together with the new one.
+
 ## 0.2.26
 
 - Techno's acid line changes its sound every four bars: wave, filter decay, cutoff and octave. Its slides go from
