@@ -5,7 +5,7 @@
   --text: #f1f2f5;
   --muted: #a9adb8;
   --accent: #ffc93c;
-  --edge: clamp(14px, 2vw, 20px);
+  --edge: clamp(16px, 4vw, 40px);
   /* The arrangement's label column (see arrangement-view.js). */
   --label-column: 96px;
   color-scheme: dark;
@@ -27,13 +27,13 @@ body {
   padding: var(--edge);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
   font-family:
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
-  line-height: 1.4;
+  line-height: 1.5;
   background: var(--ink);
   color: var(--text);
 }
@@ -57,12 +57,18 @@ h3 {
   letter-spacing: -0.015em;
 }
 
-/* The whole page fits on a laptop screen: the logo and the tagline share a row. */
-.hero {
+/* The version and the author follow the logo, where they show without scrolling. */
+.masthead {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
+  align-items: flex-end;
+  gap: 4px 20px;
+}
+
+.credits {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 h1 {
@@ -70,16 +76,16 @@ h1 {
 }
 
 .logo {
-  width: 190px;
+  width: min(100%, 330px);
   height: auto;
 }
 
 .tagline {
-  margin: 0;
+  margin: 8px 0 0;
 }
 
 .player {
-  padding: 14px clamp(14px, 2vw, 22px);
+  padding: clamp(16px, 3vw, 28px);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -148,8 +154,8 @@ input:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px 20px;
-  margin: 10px 0 0;
-  padding: 6px 0;
+  margin: 18px 0 0;
+  padding: 12px 0;
   border-block: 1px solid var(--line);
 }
 
@@ -171,8 +177,8 @@ input:focus-visible {
 }
 
 h2 {
-  margin: 10px 0 4px;
-  font-size: 0.9rem;
+  margin: 20px 0 8px;
+  font-size: 0.95rem;
 }
 
 .player canvas {
@@ -184,7 +190,7 @@ h2 {
   display: grid;
   grid-template-columns: var(--label-column) 1fr;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 10px;
 }
 
 /* The slider ends where the lanes do: the track readout is 150 px wide (see arrangement-view.js). */
@@ -205,6 +211,12 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.status {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .tracks-heading {
   display: flex;
   flex-wrap: wrap;
@@ -219,17 +231,4 @@ h2 {
   padding: 0;
   list-style: none;
   font-size: 0.8rem;
-}
-
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 24px;
-  margin-top: auto;
-  font-size: 0.8rem;
-}
-
-footer p {
-  margin: 0;
 }

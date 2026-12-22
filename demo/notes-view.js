@@ -3,7 +3,7 @@
 import { INSTRUMENT_PRESETS, midiToNoteName } from '../src/index.js';
 import { prepareCanvas } from './canvas.js';
 
-const HEIGHT = 125;
+const HEIGHT = 190;
 const LEGEND_HEIGHT = 20;
 const LABEL_WIDTH = 34;
 const WINDOW_BARS = 4;
@@ -76,9 +76,9 @@ function pitchedParts(song) {
     .map((part, index) => ({ ...part, color: PART_COLORS[index % PART_COLORS.length] }));
 }
 
-/** A line and a name for every C and G. */
+/** A line and a name for every C, and a lighter line for every other octave landmark: the A the ear tunes to. */
 function drawGrid(context, { width, rowHeight, range, midiToY }) {
-  const LANDMARKS = { 0: 'C', 7: 'G' };
+  const LANDMARKS = { 0: 'C', 9: 'A', 4: 'E' };
   context.textAlign = 'left';
   for (let midi = range.lowest; midi <= range.highest; midi++) {
     if (LANDMARKS[midi % SEMITONES_PER_OCTAVE] === undefined) {

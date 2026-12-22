@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The demo page is back to its roomier layout, with the version and the author beside the logo.
+
 ## 0.2.0
 
 - demo-song, the one example song: a one-minute techno loop (`form: 'short'`) of a hard section, an ambient one and a

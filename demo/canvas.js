@@ -1,6 +1,6 @@
 /* Helpers shared by the page's canvas views. */
 
-export const CANVAS_FONT = '11px system-ui, "Segoe UI", sans-serif';
+export const CANVAS_FONT = '12px system-ui, "Segoe UI", sans-serif';
 
 /** Sizes a canvas for sharp drawing on the current screen and returns its context, cleared, in CSS pixels. */
 export function prepareCanvas(canvas, height) {

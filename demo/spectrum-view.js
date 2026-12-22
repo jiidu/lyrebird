@@ -2,7 +2,7 @@
 
 import { prepareCanvas } from './canvas.js';
 
-const HEIGHT = 125;
+const HEIGHT = 190;
 const AXIS_HEIGHT = 20;
 const LOWEST_HZ = 30;
 const HIGHEST_HZ = 16000;

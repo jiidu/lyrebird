@@ -14,7 +14,10 @@
     <canvas id="stage" class="stage" aria-hidden="true"></canvas>
 
     <header class="hero">
-      <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
+      <div class="masthead">
+        <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
+        <p class="credits"><span id="version"></span> by JP Hakoluoto · GPLv3</p>
+      </div>
       <p class="tagline">Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
     </header>
 
@@ -57,12 +60,8 @@
         <span id="time" class="time">0:00 / 0:00</span>
         <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
       </div>
-    </main>
-
-    <footer>
       <p class="status" id="now-playing" aria-live="polite">Press play.</p>
-      <p>Lyrebird <span id="version"></span> by JP Hakoluoto · GPLv3</p>
-    </footer>
+    </main>
 
     <script type="module" src="demo.js"></script>
   </body>

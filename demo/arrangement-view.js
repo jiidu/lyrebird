@@ -3,14 +3,14 @@
 import { prepareCanvas } from './canvas.js';
 import { EFFECTS, GATE, effectMoves, moveLevelAt } from './effects.js';
 
-const LANE_HEIGHT = 11;
+const LANE_HEIGHT = 14;
 /** Matches the label column of the transport below, so the playhead and the slider line up. */
 const LABEL_WIDTH = 96;
 /** What each track's effects are doing right now, right of the lanes; left out on narrow screens. */
 const READOUT_WIDTH = 150;
 const READOUT_MIN_CANVAS_WIDTH = 700;
 const GATE_COLUMN = 66;
-const NOTE_HEIGHT = 3;
+const NOTE_HEIGHT = 4;
 const LANE_PADDING = 2;
 const MIN_NOTE_WIDTH = 2;
 const COLORS = {
