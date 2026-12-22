@@ -11,6 +11,7 @@ import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, voiceTimeline }
 import { addAcidLine } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addGaps } from '../compose/gaps.js';
 import { createGateMotion } from '../compose/gate.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -109,6 +110,20 @@ const CLOSED_HAT_BARS = [
 ];
 /** The closed hats change speed this often. */
 const CLOSED_HAT_PHRASE_BARS = 2;
+/**
+ * Where the rhythm leaves something out (see compose/gaps.js): the acid line most often, the kick seldom. The
+ * open hat and the snares never do, because they hold the groove together.
+ */
+const RHYTHM_GAPS = {
+  acid: { chance: 0.6, gaps: ['notes', 'notes', 'beat', 'tail'] },
+  reese: { chance: 0.4, gaps: ['beat'] },
+  kick: { chance: 0.25, gaps: ['beat'], keepEveryFourth: true },
+  breakKick: { chance: 0.35, gaps: ['notes'] },
+  breakHat: { chance: 0.35, gaps: ['beat'] },
+  closedHat: { chance: 0.25, gaps: ['beat'] },
+  shaker: { chance: 0.35, gaps: ['beat', 'tail'] },
+  rim: { chance: 0.4, gaps: ['notes', 'beat'] }
+};
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
   acid: { phaser: 0.75, delay: 0.5, longReverb: 0.45 },
@@ -306,7 +321,7 @@ const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...'
 
 /**
  * Besides the common options, form: 'short' composes a one-minute version that loops as a whole, and round
- * (0, 1, 2...) gives the same song new chords, another acid line and another stab rhythm.
+ * (0, 1, 2...) gives the same song new chords, another acid line and stab rhythm, and other gaps.
  */
 export function generateTechno(options = {}) {
   const round = options.round ?? 0;
@@ -326,7 +341,7 @@ export function generateTechno(options = {}) {
     longReverb: 'cavern',
     delay: { beats: 0.75, feedback: 0.5 }
   });
-  const melodyRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
+  const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   // Dub stabs and pads are seventh chords.
   const seventhTimeline = diatonicSevenths(timeline, key);
 
@@ -339,7 +354,7 @@ export function generateTechno(options = {}) {
     entryBars: ACID_ENTRY_BARS,
     timeline,
     key,
-    random: melodyRandom('acid'),
+    random: roundRandom('acid'),
     tension: ACID_TENSION,
     gateAt: createGateMotion(random.fork('acid gate'), totalBars)
   });
@@ -352,10 +367,11 @@ export function generateTechno(options = {}) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
   addStabsAndPads(builder, sections, seventhTimeline, {
-    random: melodyRandom('stabs'),
+    random: roundRandom('stabs'),
     gateAt: createGateMotion(random.fork('stab gate'), totalBars)
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), { key, round, random: random.fork('ambient chords') });
+  addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
   addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
   addEffectMoves(builder, {
     moves: FILTER_MOVES,

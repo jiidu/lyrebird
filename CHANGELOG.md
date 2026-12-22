@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11
+
+- Techno's rhythm varies: the acid line, and now and then the kick, the bass, the hats and the percussion, leave out a
+  few notes, a beat or the end of a bar. The gaps are different every round.
+
 ## 0.2.10
 
 - A Random visualizer, now the default, changes into another one every four bars.

@@ -285,7 +285,7 @@ test('every techno round has new chords and a new melody over the same drums, an
   assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
   for (const song of rounds) {
     assert.equal(song.lengthBeats, rounds[0].lengthBeats);
-    for (const channel of ['kick', 'openHat', 'breakSnare']) {
+    for (const channel of ['openHat', 'breakSnare', 'clap', 'tom']) {
       assert.equal(notesOf(song, channel), notesOf(rounds[0], channel), `${channel} stays the same`);
     }
   }
@@ -313,10 +313,44 @@ test('the techno closed hats change speed, from one a beat to 32nd notes, and le
     const bar = Math.floor(beat / 4);
     perBar.set(bar, (perBar.get(bar) ?? 0) + 1);
   }
-  assert.equal(Math.min(...perBar.values()), 4, 'one a beat at its slowest');
+  assert.ok(Math.min(...perBar.values()) <= 4, 'at most one a beat at its slowest');
   assert.ok(Math.max(...perBar.values()) >= 24, 'mostly 32nd notes at its fastest');
   assert.ok(
     hats.every(beat => beat % 1 !== 0.5),
     'the off-beat belongs to the open hat'
   );
+});
+
+test('techno leaves gaps in its rhythm but always plays downbeats and the first bar of a phrase in full', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const sounding = song.markers.filter(marker => marker.name !== 'ambient').map(marker => marker.beat);
+  const beatsOf = (channel, start) =>
+    song.events.filter(event => event.channel === channel && event.beat >= start && event.beat < start + 4);
+  const barStarts = Array.from({ length: song.lengthBeats / 4 }, (_, bar) => bar * 4).filter(
+    start => start < 32 || start >= 64
+  );
+  assert.ok(
+    barStarts.every(start => beatsOf('kick', start).some(event => event.beat === start)),
+    'kick downbeats'
+  );
+  // Every eighth bar is a fill, which may have fewer kicks anyway.
+  const plainBars = barStarts.filter(start => (start / 4) % 8 !== 7);
+  const skipsBeat = round => {
+    const { events } = generateSong('techno', { seed: 6, form: 'short', round });
+    const kicksIn = start =>
+      events.filter(event => event.channel === 'kick' && event.beat >= start && event.beat < start + 4);
+    return plainBars.some(start => kicksIn(start).length < 4);
+  };
+  assert.ok([0, 1, 2, 3].some(skipsBeat), 'the kick skips a beat somewhere');
+  for (const start of sounding) {
+    assert.equal(beatsOf('kick', start).length, 4);
+  }
+  const acidCounts = barStarts.map(start => beatsOf('acid', start).length);
+  assert.ok(Math.min(...acidCounts) <= Math.max(...acidCounts) - 4, 'the acid line opens up');
+  const acid = song.events.filter(event => event.channel === 'acid').sort((a, b) => a.beat - b.beat);
+  acid.forEach((note, index) => {
+    if (note.glideFrom !== undefined) {
+      assert.equal(note.glideFrom, acid[index - 1].midi, 'a slide starts from the note before it');
+    }
+  });
 });
