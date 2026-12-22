@@ -6,6 +6,12 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 
+## 0.2.28
+
+- The demo page fits a phone: bigger buttons for fingers, visualizers in one row that scrolls sideways, and a play
+  button that stays in reach.
+- The first tap on a touch screen starts the sound more reliably.
+
 ## 0.2.27
 
 - Seeking and changing songs no longer make the sound crackle: the old song is taken down before it can overload the

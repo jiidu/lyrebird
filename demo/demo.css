@@ -25,7 +25,8 @@ body {
   min-height: 100dvh;
   max-width: 1080px;
   /* Little space above and below, so that the end of the player shows on a full HD screen. */
-  padding: 14px var(--edge);
+  padding: 14px max(var(--edge), env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(var(--edge), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -414,4 +415,121 @@ h2 {
   padding: 0;
   list-style: none;
   font-size: 0.8rem;
+}
+
+/* Fingers need bigger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 0.85rem;
+  }
+
+  .transport input {
+    height: 40px;
+  }
+}
+
+/* Phones: one column, with the visualizers in a row that scrolls sideways and the play button always in reach. */
+@media (max-width: 600px) {
+  .masthead {
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    width: 170px;
+  }
+
+  .credits {
+    margin: 0;
+    max-width: 130px;
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  .visualizers {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    margin: 6px 0 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .scenes {
+    flex-wrap: nowrap;
+  }
+
+  .chip {
+    flex: none;
+  }
+
+  .tagline {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .window-buttons {
+    margin-top: 4px;
+  }
+
+  .player {
+    padding-top: 0;
+  }
+
+  .launch {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    background: var(--ink);
+    border-bottom: 1px solid var(--line);
+    border-radius: 10px 10px 0 0;
+  }
+
+  .play {
+    width: 52px;
+    height: 52px;
+  }
+
+  .launch-text {
+    flex: 1 1 0;
+  }
+
+  .launch-text h2 {
+    font-size: 1.2rem;
+  }
+
+  .hint,
+  .status {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .algorithm {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 0.75rem;
+  }
+
+  /* iOS zooms the page into a menu whose text is smaller than 16 px. */
+  .algorithm select {
+    min-width: 96px;
+    padding: 6px 8px;
+    font-size: 16px;
+  }
+
+  .performance {
+    margin-top: 0;
+    border-top: 0;
+    grid-template-columns: 1fr 1fr;
+  }
 }

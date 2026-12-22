@@ -16,7 +16,8 @@ import { SFX_PRESETS, playSfxLayers } from './sfx/sfx.js';
 import { createInstrument } from './instruments/index.js';
 import { noteToMidi } from './core/theory.js';
 
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'];
+/** A mouse press counts as a gesture at once, but a touch only when the finger lifts. */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'];
 
 function createAudioContext() {
   const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -72,9 +73,12 @@ export class Lyrebird {
     if (!target || this.removeUnlockListeners) {
       return;
     }
-    const handler = () => {
-      this.unlock();
-      this.removeUnlockListeners();
+    const handler = async () => {
+      await this.unlock();
+      // A browser may refuse the first of a gesture's events, so keep listening until sound really runs.
+      if (this.isUnlocked) {
+        this.removeUnlockListeners();
+      }
     };
     UNLOCK_EVENTS.forEach(eventName => target.addEventListener(eventName, handler, { passive: true }));
     this.removeUnlockListeners = () => {

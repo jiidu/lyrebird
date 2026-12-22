@@ -31,3 +31,13 @@ for (const [name, press] of [
     await expect(button).toHaveAccessibleName('Stop');
   });
 }
+
+test('a tap as the first gesture starts the song on a touch screen', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 800 } });
+  const page = await context.newPage();
+  await page.goto('/demo/index.html');
+  expect(await isPlaying(page)).toBe(false);
+  await page.locator('.tagline p').tap();
+  await expect.poll(() => isPlaying(page)).toBe(true);
+  await context.close();
+});
