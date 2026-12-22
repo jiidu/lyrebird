@@ -7,6 +7,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.37
+
+- The rally car's polygons no longer fly apart after another visualizer has been showing, as they did with Random.
+
 ## 0.2.36
 
 - Instructions for contributors, a way to report security problems, and forms for bug reports and ideas.

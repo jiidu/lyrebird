@@ -181,6 +181,12 @@ test('every visualizer draws its own moving picture, and full view hides the pla
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     const drawn = await snapshot();
     await expect.poll(snapshot).not.toBe(drawn);
+    // Settings left on the shared canvas would tear the next visualizer's polygons apart.
+    const settings = await page.locator('#stage').evaluate(canvas => {
+      const { lineWidth, lineCap, lineJoin, globalAlpha } = canvas.getContext('2d');
+      return { lineWidth, lineCap, lineJoin, globalAlpha };
+    });
+    expect(settings).toEqual({ lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', globalAlpha: 1 });
   }
   await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
 
