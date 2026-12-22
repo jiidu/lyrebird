@@ -5,12 +5,8 @@
 
 import { test, expect } from '@playwright/test';
 
-/**
- * Loudest allowed sample. The master ceiling is 0.96, but the clipper's 4x oversampling filter can ring
- * slightly past its curve on noisy transients (a snare measured 0.975), so the hard requirement is staying
- * clearly below full scale.
- */
-const MAX_PEAK = 0.99;
+/** Loudest allowed sample: the master chain's safety clip holds the output at its 0.96 ceiling. */
+const MAX_PEAK = 0.97;
 /** RMS below this (about -50 dBFS) counts as silence. */
 const MIN_RMS = 0.003;
 const MAX_DC_OFFSET = 0.02;
