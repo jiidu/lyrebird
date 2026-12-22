@@ -7,6 +7,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.38
+
+- The README tells what Lyrebird does today and concentrates on techno. The other genres in the code are leftovers of
+  earlier experiments and not properly tested.
+
 ## 0.2.37
 
 - The rally car's polygons no longer fly apart after another visualizer has been showing, as they did with Random.

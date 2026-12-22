@@ -28,6 +28,7 @@ npm test
 
 ### What fits in
 
+- Lyrebird concentrates on techno for now. Please open an issue before working on another genre.
 - Everything is synthesized: no samples, recordings or copied melodies.
 - No runtime dependencies.
 - Readable code: descriptive names, named constants, short functions, and comments that tell why.
