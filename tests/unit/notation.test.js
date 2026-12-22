@@ -1,19 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNotes, parsePattern, patternLength } from '../../src/music/notation.js';
+import { parsePattern, patternLength } from '../../src/music/notation.js';
 import { SongBuilder } from '../../src/music/song-builder.js';
 import { createRandom } from '../../src/core/random.js';
-
-test('the note notation reads notes, rests, chords and repeated lengths', () => {
-  const events = parseNotes('C4/1 E4/0.5 G4 r/1 [C4,E4,G4]/2');
-  assert.deepEqual(events, [
-    { beat: 0, midis: [60], duration: 1 },
-    { beat: 1, midis: [64], duration: 0.5 },
-    { beat: 1.5, midis: [67], duration: 0.5 },
-    { beat: 3, midis: [60, 64, 67], duration: 2 }
-  ]);
-  assert.throws(() => parseNotes('C4/1 nonsense'));
-});
 
 test('drum patterns give velocities per symbol and ignore spacing', () => {
   assert.deepEqual(parsePattern('X... x.g.'), [

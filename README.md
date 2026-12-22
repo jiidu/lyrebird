@@ -76,23 +76,19 @@ may play the same code a little differently, because the algorithms keep changin
   stabs and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
-- **Song structure and music theory**: intros, builds, breakdowns and drops, voice-led chords, extended and rootless
-  voicings, and melodies built from motifs, where one phrase asks and the next one answers.
+- **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
+  every part in the same key and chord.
 - **Movement**: filter sweeps, changing gate lengths, an arpeggiator that changes speed, acid lines that glide between
   notes, and echoes and reverbs thrown on single hits.
-- **50 instruments**: supersaws, a 303-style acid bass, reese and sub basses, pads, a physically modelled piano,
-  electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, drums and
-  percussion.
 - **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation,
   distortion, bit crushing, tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and
   tempo-synced ping-pong delay, into a glue compressor and limiter.
-- **Console era colouring**: `era: 'ps1'` gives the whole mix the narrow, slightly grainy sound of late-90s console audio,
-  and `'ps2'` the softened top end of the early 2000s.
-- **22 sound effects**: coin, jump, laser, explosion, power-up, UI clicks and more, with random variation so repeats
-  don't sound identical.
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
-- **Rendering to WAV files**, faster than real time.
+
+The project is at the stage of building the algorithm and listening to how it sounds. New genres are added as their
+algorithms are ready. The engine also has sound effects and more instruments than techno uses, but nobody has tuned them
+by ear yet.
 
 To hear it on your own computer, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one
 self-contained file that works straight from disk.
@@ -108,7 +104,6 @@ const sound = new Lyrebird();
 sound.unlockOnFirstGesture(); // browsers only allow audio after a click or key press
 
 sound.playMusic('techno', { seed: 6, form: 'short', endless: true });
-sound.playSfx('coin');
 ```
 
 ## Adding Lyrebird to a project
@@ -160,88 +155,13 @@ sound.stopMusic({ fadeOut: 1.5 });
 ```js
 sound.music.on('beat', ({ beat, bar }) => {}); // every beat, when it is heard
 sound.music.on('bar', ({ beat, bar }) => {}); // every bar
-sound.music.on('marker', ({ beat, name }) => {}); // a section starts: 'intro', 'drop', 'break', …
+sound.music.on('marker', ({ beat, name }) => {}); // a section starts: 'groove', 'peak', 'ambient', …
 sound.music.on('round', ({ song }) => {}); // an endless song came around: song holds the new notes
 sound.music.on('end', ({ title }) => {}); // a song without a loop finished
 sound.music.getPosition(); // { beat, bar, beatInBar }
 sound.music.schedulingMilliseconds; // total time spent on the page's own thread, for performance displays
 sound.createAnalyser(); // an AnalyserNode on the output, for spectrum displays and graphics that react to sound
 ```
-
-### Console sound
-
-Techno plays clean by default. Pass `era: 'ps1'` or `era: 'ps2'` to colour the whole mix like a console of that age.
-
-### Other genres
-
-Lyrebird concentrates on techno for now. The code still has generators for other genres from earlier experiments. They
-are not properly tested or tuned by ear, and they may change or disappear, so do not build on them yet.
-
-### Writing songs by hand
-
-```js
-import { Lyrebird, SongBuilder } from './lyrebird.js';
-
-const song = new SongBuilder({ title: 'Title theme', bpm: 120, reverb: 'hall', delay: { beats: 0.75, feedback: 0.35 } })
-  .channel('kick', { instrument: 'kick', sidechainSource: true })
-  .channel('bass', { instrument: 'houseBass', volume: -6, sidechain: 0.4 })
-  .channel('lead', { instrument: 'supersawLead', lowpass: 6000, reverb: 0.3, delay: 0.2 })
-  .pattern('kick', 0, 'X...X...X...X...', { bars: 8 })
-  .sequence('bass', 0, 'A1/0.5 r/0.5 A2/0.5 r/0.5 G1/0.5 r/0.5 G2/0.5 r/0.5')
-  .sequence('lead', 16, 'E5/1 D5/0.5 C5/0.5 [A4,E5]/2')
-  .automate('lead', 0, 'cutoff', 400)
-  .automate('lead', 0, 'cutoff', 12000, 16) // a 16-beat filter sweep
-  .marker(16, 'theme')
-  .build({ lengthBeats: 32, loopStartBeat: 0 });
-
-sound.playMusic(song);
-```
-
-- **Notes**: `'C4/1'` is C4 for one beat, `r/0.5` a half-beat rest, `[C4,E4,G4]/2` a chord.
-- **Patterns**: 16 steps per bar. `X` full, `x` strong, `o` medium and `g` ghost hits; `.` is silence.
-- **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
-  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'wobble' | 'saturation' | 'distortion' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
-  `minIntensity`, `humanize` and `straight` (no swing).
-- **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`,
-  `delay`, and the type of an insert (`flanger`, `phaser`, `crusher`...) for its dry/wet mix.
-- **Tempo-synced LFOs**: an insert with an LFO takes `beats` instead of `rate`: `{ type: 'wobble', beats: 0.5 }` opens
-  and closes a resonant low-pass every half beat.
-- **Changing reverb length**: give the song a second, longer reverb (`longReverb: 'cavern'`) and automate a
-  channel's `longReverb` send to let its tail grow and shrink while the song plays.
-- **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the
-  resonance moves with it, as when a 303's cutoff knob is turned. `builder.note(channel, beat, note, duration, velocity,
-{ cutoffScale: 2 })`.
-- **A synth's knobs per note**: `glideFrom` (a MIDI note) and `glide` (seconds) slide into a note, `decayScale` multiplies
-  the filter's decay, and `wave` switches the first oscillator, for example from `sawtooth` to `square`.
-- **Re-pitched drums**: an event's `pitch` re-tunes a drum hit by semitones, higher and shorter or lower and longer, as a
-  sampler re-pitches a break. `addBreakbeat(..., { pitch: 2 })` re-tunes a whole break's snare and hats.
-
-Song data is plain JSON, so songs can be saved, edited and loaded.
-
-## Sound effects and instruments
-
-```js
-sound.playSfx('explosion');
-sound.playSfx('jump', { pitch: 3, pan: -0.5 }); // three semitones up, to the left
-sound.playNote('piano', 'C4', { duration: 1, velocity: 0.7 });
-sound.playNote('marimba', 64);
-
-sound.setVolume('music', 0.5); // 'master', 'music' or 'sfx', 0–1
-```
-
-`listInstruments()` and `Object.keys(SFX_PRESETS)` list the names. An instrument can also be given as
-`{ preset: 'piano', gain: 0.4 }`, which replaces top-level fields of a preset, or as a full synth description (see `src/instruments/presets.js`).
-
-## Rendering to audio files
-
-```js
-import { renderSong, renderSfx, encodeWav, generateSong } from './lyrebird.js';
-
-const buffer = await renderSong(generateSong('techno', { seed: 1 }), { seconds: 60 });
-const wavBytes = encodeWav(buffer); // an ArrayBuffer with a 16-bit stereo WAV file
-```
-
-Rendering runs faster than real time in an `OfflineAudioContext`.
 
 ## Browser support
 
@@ -275,9 +195,9 @@ The source is plain JavaScript (ES modules, JSDoc types):
 | `src/effects`     | Reverb, delay, insert effects                                                   |
 | `src/mix`         | Mixer channels and the master bus                                               |
 | `src/instruments` | Synth, FM, rendered (piano, plucks, mallets) and drum voices, and presets       |
-| `src/music`       | Song format, builder, notation, scheduler session and player                    |
-| `src/compose`     | Harmony, melody, arrangement, breakbeats, gates, arpeggios and effect moves     |
-| `src/genres`      | The techno generator, and the untested experiments                              |
+| `src/music`       | Song format, builder, drum patterns, scheduler session and player               |
+| `src/compose`     | Harmony, arrangement, acid lines, breaks, gates, arpeggios and effect moves     |
+| `src/genres`      | One generator per genre: techno for now                                         |
 | `src/sfx`         | Sound effect presets                                                            |
 
 ## License

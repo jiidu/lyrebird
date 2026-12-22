@@ -21,7 +21,7 @@
 import { noteToMidi } from '../core/theory.js';
 import { createRandom } from '../core/random.js';
 import { channelSetting } from '../mix/channel.js';
-import { parseNotes, parsePattern, PATTERN_STEPS_PER_BEAT, patternLength } from './notation.js';
+import { parsePattern, PATTERN_STEPS_PER_BEAT, patternLength } from './notation.js';
 
 /** Swing delays every second 16th note by up to a third of a 16th (full swing is a triplet feel). */
 const MAX_SWING_BEATS = 1 / PATTERN_STEPS_PER_BEAT / 3;
@@ -72,10 +72,6 @@ export class SongBuilder {
     this.random = createRandom(seed);
   }
 
-  barToBeat(bar) {
-    return bar * this.song.beatsPerBar;
-  }
-
   /** Adds a mixer channel. See mix/channel.js for the settings; humanize (beats) adds timing looseness. */
   channel(name, config) {
     if (!config?.instrument) {
@@ -94,16 +90,6 @@ export class SongBuilder {
   /** Several notes at once. strum (beats) spreads them out like a hand on a harp or guitar. */
   chord(channel, beat, notes, duration, velocity = 0.7, { strum = 0 } = {}) {
     notes.forEach((note, index) => this.note(channel, beat + index * strum, note, duration - index * strum, velocity));
-    return this;
-  }
-
-  /** Adds notes written in the text notation of music/notation.js, starting at beat. */
-  sequence(channel, beat, text, velocity = 0.8) {
-    for (const event of parseNotes(text)) {
-      for (const midi of event.midis) {
-        this.note(channel, beat + event.beat, midi, event.duration, velocity);
-      }
-    }
     return this;
   }
 

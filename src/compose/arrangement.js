@@ -1,9 +1,9 @@
-/* Arrangement helpers shared by the genre generators: sections, arpeggios, bass roots and drum rolls. */
+/* Arrangement helpers shared by the genre generators: sections, bass roots and drum rolls. */
 
 import { createKey } from '../core/theory.js';
 import { createRandom } from '../core/random.js';
 import { mod } from '../core/units.js';
-import { voiceTimeline, chordTimeline, chordAt } from './harmony.js';
+import { chordTimeline, chordAt } from './harmony.js';
 import { SongBuilder } from '../music/song-builder.js';
 
 /**
@@ -37,56 +37,6 @@ export function rootInRange(chord, low) {
   return low + mod(chord.rootPc - low, 12);
 }
 
-export const ARP_PATTERNS = {
-  up: [0, 1, 2, 3],
-  down: [3, 2, 1, 0],
-  upDown: [0, 1, 2, 3, 2, 1],
-  // Alberti bass: low, high, middle, high (Mozart's left hand).
-  alberti: [0, 2, 1, 2],
-  broken: [0, 2, 1, 3],
-  rolling: [0, 1, 2, 1, 3, 2, 1, 2]
-};
-
-/**
- * Arpeggiates a chord timeline: steps through the voiced chord tones in a pattern.
- * @returns {Array<{beat:number, duration:number, midi:number, velocity:number}>}
- */
-export function arpeggiate(
-  timeline,
-  {
-    low,
-    high,
-    voices = 3,
-    pattern = 'up',
-    stepBeats = 0.25,
-    gate = 0.85,
-    velocity = 0.7,
-    accentEvery = 4,
-    octaveUp = true
-  }
-) {
-  const steps = typeof pattern === 'string' ? ARP_PATTERNS[pattern] : pattern;
-  if (!steps) {
-    throw new Error(`Unknown arpeggio pattern: ${pattern}`);
-  }
-  const notes = [];
-  for (const entry of voiceTimeline(timeline, { low, high, voices })) {
-    const tones = octaveUp ? [...entry.notes, entry.notes[0] + 12] : entry.notes;
-    const count = Math.round(entry.duration / stepBeats);
-    for (let step = 0; step < count; step++) {
-      const tone = tones[steps[step % steps.length] % tones.length];
-      const accent = step % accentEvery === 0 ? 0.12 : 0;
-      notes.push({
-        beat: entry.beat + step * stepBeats,
-        duration: stepBeats * gate,
-        midi: tone,
-        velocity: Math.min(1, velocity + accent)
-      });
-    }
-  }
-  return notes;
-}
-
 /** Adds a list of notes to a builder channel. */
 export function addNotes(builder, channel, notes, { velocityScale = 1, octave = 0 } = {}) {
   for (const note of notes) {
@@ -98,26 +48,6 @@ export function addNotes(builder, channel, notes, { velocityScale = 1, octave = 
       Math.min(1, note.velocity * velocityScale),
       note.glideFrom !== undefined ? { glideFrom: note.glideFrom } : {}
     );
-  }
-}
-
-/** Only the notes that start inside [startBeat, endBeat). */
-export function notesBetween(notes, startBeat, endBeat) {
-  return notes.filter(note => note.beat >= startBeat && note.beat < endBeat);
-}
-
-/**
- * A snare build-up over the given bars: quarters, then eighths, then sixteenths, getting louder.
- * The classic tension before a drop.
- */
-export function addSnareRoll(builder, channel, startBeat, bars, beatsPerBar = 4) {
-  const quarterBars = Math.floor(bars / 2);
-  const eighthBars = Math.floor(bars / 4);
-  for (let bar = 0; bar < bars; bar++) {
-    const progress = bar / bars;
-    const pattern =
-      bar < quarterBars ? 'x...x...x...x...' : bar < quarterBars + eighthBars ? 'x.x.x.x.x.x.x.x.' : 'xxxxxxxxxxxxxxxx';
-    builder.pattern(channel, startBeat + bar * beatsPerBar, pattern, { velocity: 0.35 + 0.65 * progress });
   }
 }
 
@@ -178,7 +108,6 @@ export function resolveGenreOptions(options, defaults) {
  * @param {string} [spec.longReverb]
  * @param {object} [spec.delay]
  * @param {number} [spec.swing]
- * @param {'ps1'|'ps2'|null} [spec.era] Default era colouring; options.era overrides it (null turns it off).
  */
 export function startGenreSong(options, spec) {
   const { seed, random, key, bpm } = resolveGenreOptions(options, spec);
@@ -199,7 +128,7 @@ export function startGenreSong(options, spec) {
     reverb: spec.reverb ?? 'hall',
     longReverb: spec.longReverb ?? null,
     delay: spec.delay,
-    era: options.era !== undefined ? options.era : (spec.era ?? null)
+    era: options.era ?? null
   });
   const channels = typeof spec.channels === 'function' ? spec.channels(random) : spec.channels;
   for (const [name, config] of Object.entries(channels)) {
@@ -228,17 +157,6 @@ export function startGenreSong(options, spec) {
       return builder.build({ lengthBeats: totalBars * beatsPerBar, loopStartBeat });
     }
   };
-}
-
-/**
- * Bars of drums alone before the bass joins an intro: enough to set the tempo, short enough that the
- * groove arrives quickly.
- */
-export const INTRO_BASS_BAR = 4;
-
-/** The part of an intro that the bass plays in. */
-export function introBassPart(intro) {
-  return { ...intro, startBar: intro.startBar + INTRO_BASS_BAR, bars: intro.bars - INTRO_BASS_BAR };
 }
 
 /** Off-16th positions in a beat and their velocities for the techno rumble. */

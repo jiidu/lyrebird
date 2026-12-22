@@ -7,6 +7,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.39
+
+- Only techno is left: the unfinished genres, the melody generator that only they used and the notation for writing songs
+  by hand are gone. New genres are added as their algorithms are ready. Techno sounds exactly the same as before.
+- The picture in the README shows the plasma visualizer.
+
 ## 0.2.38
 
 - The README tells what Lyrebird does today and concentrates on techno. The other genres in the code are leftovers of

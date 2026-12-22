@@ -204,9 +204,9 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
   const names = await page.evaluate(() => [
     typeof window.Lyrebird.Lyrebird,
     typeof window.Lyrebird.generateSong,
-    Object.keys(window.Lyrebird.GENRES).length
+    Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 10]);
+  expect(names).toEqual(['function', 'function', 'techno']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {

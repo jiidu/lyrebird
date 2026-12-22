@@ -51,24 +51,6 @@ export function createRandom(seed = Date.now()) {
     return items[Math.floor(next() * items.length)];
   }
 
-  /** Picks from [{ value, weight }] or from parallel arrays (values, weights). */
-  function weighted(itemsOrValues, weights) {
-    const values = weights ? itemsOrValues : itemsOrValues.map(item => item.value);
-    const itemWeights = weights ?? itemsOrValues.map(item => item.weight);
-    const total = itemWeights.reduce((sum, weight) => sum + Math.max(0, weight), 0);
-    if (total <= 0) {
-      return pick(values);
-    }
-    let remaining = next() * total;
-    for (let index = 0; index < values.length; index++) {
-      remaining -= Math.max(0, itemWeights[index]);
-      if (remaining < 0) {
-        return values[index];
-      }
-    }
-    return values[values.length - 1];
-  }
-
   function shuffle(items) {
     const copy = [...items];
     for (let index = copy.length - 1; index > 0; index--) {
@@ -83,5 +65,5 @@ export function createRandom(seed = Date.now()) {
     return createRandom(toSeed(`${state}:${label}`));
   }
 
-  return { next, float, int, chance, pick, weighted, shuffle, fork };
+  return { next, float, int, chance, pick, shuffle, fork };
 }
