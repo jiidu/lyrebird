@@ -3,11 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Lyrebird – sound engine for browser games</title>
+    <title>Lyrebird – free procedural music generator and Web Audio engine for games</title>
     <meta
       name="description"
-      content="Synthesized electronic music for browser games, composed and played live in the browser."
+      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
     />
+    <meta name="author" content="JP Hakoluoto" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lyrebird" />
+    <meta property="og:title" content="Lyrebird – music composed live in your browser" />
+    <meta
+      property="og:description"
+      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
+    />
+    <meta property="og:image" content="https://raw.githubusercontent.com/jiidu/lyrebird/main/docs/demo-page.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Lyrebird",
+        "description": "Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any modern web browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": { "@type": "Person", "name": "JP Hakoluoto" },
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "sameAs": "https://github.com/jiidu/lyrebird"
+      }
+    </script>
     <link rel="stylesheet" href="demo.css" />
     <link id="changelog" rel="alternate" type="text/markdown" href="../CHANGELOG.md" />
   </head>
@@ -24,7 +48,9 @@
         </div>
       </div>
       <div class="tagline">
-        <p>Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
+        <p>
+          A free music generator for games: composed and synthesized live in your browser. No recordings, no samples.
+        </p>
         <div class="window-buttons">
           <button id="open-info" class="chip">Info</button>
           <button id="open-patch-notes" class="chip">Patch notes</button>

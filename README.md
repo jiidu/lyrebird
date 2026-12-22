@@ -1,8 +1,9 @@
-# Lyrebird
+# Lyrebird: a procedural music generator and Web Audio engine for games
 
-**A music algorithm for browser games.** Lyrebird composes electronic music and plays it live in the browser: it picks
-the chords, writes the melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio
-API. There are no recordings, no samples and no runtime dependencies. One file to include.
+**A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes electronic
+music and plays it live in the browser: it picks the chords, writes the melodies and the drums, arranges them into a song
+and synthesizes every sound with the Web Audio API. There are no recordings, no samples and no runtime dependencies. One
+file to include.
 
 ![The demo page: a live spectrum, the notes, every track with its effects, and a visualizer behind them](docs/demo-page.png)
 
@@ -35,6 +36,18 @@ Letting a program do the composing is not new here either. The author wrote thei
 
 Behind all of it is an idea that has always fascinated JP: machine music that is made by the machine itself. Lyrebird is
 one more step towards it.
+
+## Where it is going
+
+Lyrebird may one day grow into a full-blooded, free online DAW: a digital audio workstation that runs in the browser, with
+algorithms to compose with. For now it is a music engine and a demo page. What is coming next is told at the top of
+[the changelog](CHANGELOG.md).
+
+## Who it is for
+
+- **Game developers** who want background music and sound effects for an HTML5 or JavaScript game without audio files
+- **Musicians and tinkerers** interested in generative music, algorithmic composition, acid techno, drum & bass or trackers
+- **Web developers** looking for a Web Audio API synthesizer, drum machine, sequencer or effects to learn from
 
 ## How it composes
 

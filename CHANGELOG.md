@@ -5,6 +5,12 @@
 - An export button.
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
+- Perhaps, one day, a full free online DAW.
+
+## 0.2.30
+
+- The README and the demo page are easier to find with a search engine, and tell who Lyrebird is for and where it may be
+  going.
 
 ## 0.2.29
 

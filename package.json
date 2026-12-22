@@ -1,7 +1,7 @@
 {
   "name": "lyrebird",
-  "version": "0.2.29",
-  "description": "Sound engine for browser games: synthesized music in many genres and sound effects, built on the Web Audio API",
+  "version": "0.2.30",
+  "description": "Procedural music generator and Web Audio engine for browser games: composes and synthesizes electronic music and sound effects live, without samples",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
@@ -31,8 +31,22 @@
     "sound-effects",
     "synthesizer",
     "game-audio",
-    "procedural-music"
+    "procedural-music",
+    "music-generator",
+    "generative-music",
+    "algorithmic-composition",
+    "web-audio-api",
+    "html5-games",
+    "techno",
+    "acid",
+    "drum-machine",
+    "sequencer"
   ],
+  "homepage": "https://github.com/jiidu/lyrebird#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jiidu/lyrebird.git"
+  },
   "license": "GPL-3.0-only",
   "author": "JP Hakoluoto",
   "devDependencies": {
