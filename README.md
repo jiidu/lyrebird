@@ -15,7 +15,8 @@ The project started from the author's own rally game, Sisu Rally, which needed e
 - **50 instruments**: supersaws, a 303-style acid bass, reese and sub basses, pads, a physically modelled piano,
   electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, and drum kits
   for house, techno and breaks.
-- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, saturation, bit crushing, tremolo, autopan,
+- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, saturation, bit crushing,
+  tremolo, autopan,
   reverb (room, chamber, plate, hall, cathedral, ambient) and tempo-synced ping-pong delay, into a glue compressor and
   limiter.
 - **Console era colouring**: `era: 'ps1'` or `'ps2'` gives the whole mix the band-limited, slightly grainy sound of
@@ -127,7 +128,7 @@ sound.playMusic(song);
 - **Notes**: `'C4/1'` is C4 for one beat, `r/0.5` a half-beat rest, `[C4,E4,G4]/2` a chord.
 - **Patterns**: 16 steps per bar. `X` full, `x` strong, `o` medium and `g` ghost hits; `.` is silence.
 - **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
-  (`[{ type: 'chorus' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
+  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
 - **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb` and `delay`.
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the

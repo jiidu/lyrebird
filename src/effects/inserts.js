@@ -5,6 +5,12 @@
 
 import { createSaturator, getBitCrushCurve } from '../dsp/shaper.js';
 
+/** The phaser's sweep never dips below this, where an all-pass would stop shifting the phase audibly. */
+const MIN_PHASER_FREQUENCY = 60;
+const MAX_FLANGER_DELAY_SECONDS = 0.02;
+/** Feedback above this makes the flanger ring like a resonator instead of sweeping. */
+const MAX_FLANGER_FEEDBACK = 0.9;
+
 function createDryWet(context, mix) {
   const input = context.createGain();
   const output = context.createGain();
@@ -61,6 +67,43 @@ function createChorus(context, { rate = 0.5, depth = 0.003, delay = 0.018, mix =
   return finish(parts, [left, right, lfo.depthGain, inverted, merger, lfo.oscillator], [lfo.oscillator]);
 }
 
+/**
+ * Phaser: a chain of all-pass filters whose frequency an LFO sweeps. Mixed with the dry signal, their
+ * phase shift cuts moving notches into the spectrum: the swirling "whoosh" of 90s breakbeats and pads.
+ * The sweep is set as a range in Hz, centre ± depth, kept above zero.
+ */
+function createPhaser(context, { rate = 0.25, stages = 4, frequency = 900, depth = 700, q = 0.8, mix = 0.5 } = {}) {
+  const parts = createDryWet(context, mix);
+  const lfo = createLfo(context, rate, Math.min(depth, frequency - MIN_PHASER_FREQUENCY));
+  const filters = Array.from({ length: stages }, () => {
+    const filter = context.createBiquadFilter();
+    filter.type = 'allpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    lfo.depthGain.connect(filter.frequency);
+    return filter;
+  });
+  filters.reduce((previous, filter) => previous.connect(filter), parts.input).connect(parts.wet);
+  return finish(parts, [...filters, lfo.depthGain, lfo.oscillator], [lfo.oscillator]);
+}
+
+/**
+ * Flanger: a very short delay swept by an LFO and fed back into itself. Against the dry signal it makes
+ * a comb filter that rises and falls, the jet-plane sweep producers ran breakbeats through.
+ */
+function createFlanger(context, { rate = 0.12, delay = 0.003, depth = 0.0025, feedback = 0.5, mix = 0.5 } = {}) {
+  const parts = createDryWet(context, mix);
+  const line = context.createDelay(MAX_FLANGER_DELAY_SECONDS);
+  line.delayTime.value = delay;
+  const lfo = createLfo(context, rate, Math.min(depth, delay));
+  lfo.depthGain.connect(line.delayTime);
+  const loop = context.createGain();
+  loop.gain.value = Math.min(feedback, MAX_FLANGER_FEEDBACK);
+  parts.input.connect(line).connect(parts.wet);
+  line.connect(loop).connect(line);
+  return finish(parts, [line, loop, lfo.depthGain, lfo.oscillator], [lfo.oscillator]);
+}
+
 /** Tape-like saturation: adds harmonics so bass and drums carry on small speakers. */
 function createSaturation(context, { drive = 3, mix = 1, output = 0.9 } = {}) {
   const parts = createDryWet(context, mix);
@@ -103,6 +146,8 @@ function createAutoPan(context, { rate = 0.2, depth = 0.6 } = {}) {
 
 const INSERT_FACTORIES = {
   chorus: createChorus,
+  phaser: createPhaser,
+  flanger: createFlanger,
   saturation: createSaturation,
   crusher: createCrusher,
   tremolo: createTremolo,
