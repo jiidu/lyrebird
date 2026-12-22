@@ -1,0 +1,280 @@
+/*
+ * One playing song: its instruments, mixer channels and effect buses, and a cursor that schedules the
+ * song's events ahead of time. The same code drives real-time playback (MusicPlayer calls scheduleUntil
+ * a little ahead of the clock) and offline rendering (scheduleUntil the end in one go).
+ */
+
+import { createInstrument } from '../instruments/index.js';
+import { createChannel, DEFAULT_CHANNEL } from '../mix/channel.js';
+import { createReverb } from '../effects/reverb.js';
+import { createPingPongDelay } from '../effects/delay.js';
+import { createEraTone } from './tone.js';
+
+/** How much of the delay's echoes also go into the reverb: echoes that melt into the room. */
+const DELAY_TO_REVERB = 0.25;
+/** The sidechain recovers over this share of a beat: the classic pump of dance music. */
+const SIDECHAIN_RELEASE_BEATS = 0.55;
+const SECONDS_PER_MINUTE = 60;
+
+export function createSession(context, song, destination) {
+  validateSong(song);
+  const secondsPerBeat = SECONDS_PER_MINUTE / song.bpm;
+  const output = context.createGain();
+  const eraTone = song.era ? createEraTone(context, song.era, destination) : null;
+  output.connect(eraTone ? eraTone.input : destination);
+
+  const reverb = createReverb(context, song.reverb ?? 'hall');
+  reverb.output.connect(output);
+  const delaySettings = song.delay ?? { beats: 0.75, feedback: 0.35 };
+  const delay = createPingPongDelay(context, {
+    time: delaySettings.beats * secondsPerBeat,
+    feedback: delaySettings.feedback
+  });
+  delay.output.connect(output);
+  const delayToReverb = context.createGain();
+  delayToReverb.gain.value = DELAY_TO_REVERB;
+  delay.output.connect(delayToReverb).connect(reverb.input);
+
+  const tracks = new Map();
+  for (const [name, config] of Object.entries(song.channels)) {
+    const instrument = createInstrument(context, config.instrument);
+    const channel = createChannel(context, config, {
+      destination: output,
+      reverbInput: reverb.input,
+      delayInput: delay.input
+    });
+    instrument.output.connect(channel.input);
+    tracks.set(name, { instrument, channel, config });
+  }
+  const duckedTracks = [...tracks.values()].filter(track => (track.config.sidechain ?? 0) > 0);
+  const loopStartState = automationStateAt(song, song.loopStartBeat ?? 0);
+
+  const cursor = {
+    started: false,
+    startTime: 0,
+    startBeat: 0,
+    loopOffset: 0,
+    event: 0,
+    automation: 0,
+    marker: 0,
+    finished: false
+  };
+  const listeners = { marker: null };
+
+  function notesByChannel() {
+    const notes = new Map();
+    for (const event of song.events) {
+      if (!notes.has(event.channel)) {
+        notes.set(event.channel, []);
+      }
+      notes.get(event.channel).push({ midi: event.midi, velocity: event.velocity });
+    }
+    return notes;
+  }
+
+  /** Renders every pre-rendered note the song needs, yielding between channels to keep the page responsive. */
+  async function prepare({ yieldBetweenChannels = true } = {}) {
+    for (const [name, notes] of notesByChannel()) {
+      const instrument = tracks.get(name).instrument;
+      if (instrument.prepare) {
+        instrument.prepare(notes);
+        if (yieldBetweenChannels) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+    }
+  }
+
+  function beatToTime(absoluteBeat) {
+    return cursor.startTime + (absoluteBeat - cursor.startBeat) * secondsPerBeat;
+  }
+
+  function timeToBeat(time) {
+    return cursor.startBeat + (time - cursor.startTime) / secondsPerBeat;
+  }
+
+  function firstIndexAtOrAfter(list, beat) {
+    const index = list.findIndex(item => item.beat >= beat);
+    return index === -1 ? list.length : index;
+  }
+
+  function start(startTime, startBeat = 0) {
+    Object.assign(cursor, {
+      started: true,
+      startTime,
+      startBeat,
+      loopOffset: 0,
+      event: firstIndexAtOrAfter(song.events, startBeat),
+      automation: firstIndexAtOrAfter(song.automation, startBeat),
+      marker: firstIndexAtOrAfter(song.markers, startBeat),
+      finished: false
+    });
+    applyAutomationState(automationStateAt(song, startBeat), startTime);
+  }
+
+  function playEvent(event, time) {
+    const track = tracks.get(event.channel);
+    track.instrument.play(time, {
+      midi: event.midi,
+      duration: event.duration * secondsPerBeat,
+      velocity: event.velocity,
+      glideFrom: event.glideFrom
+    });
+    if (track.config.sidechainSource) {
+      for (const ducked of duckedTracks) {
+        ducked.channel.duck(time, SIDECHAIN_RELEASE_BEATS * secondsPerBeat);
+      }
+    }
+  }
+
+  function applyAutomation(item, time) {
+    tracks.get(item.channel).channel.automate(item.param, time, item.value, (item.rampBeats ?? 0) * secondsPerBeat);
+  }
+
+  function applyAutomationState(state, time) {
+    for (const [channelName, params] of Object.entries(state)) {
+      for (const [param, value] of Object.entries(params)) {
+        tracks.get(channelName).channel.automate(param, time, value, 0);
+      }
+    }
+  }
+
+  /** Schedules everything in [current position, untilTime). Returns false once a non-looping song has ended. */
+  function scheduleUntil(untilTime) {
+    if (!cursor.started || cursor.finished) {
+      return !cursor.finished;
+    }
+    const untilBeat = timeToBeat(untilTime);
+    for (;;) {
+      const segmentEnd = cursor.loopOffset + song.lengthBeats;
+      const limit = Math.min(untilBeat, segmentEnd);
+      drain(song.events, 'event', limit, playEvent);
+      drain(song.automation, 'automation', limit, applyAutomation);
+      drain(song.markers, 'marker', limit, (marker, time) => listeners.marker?.(marker, time));
+      if (untilBeat < segmentEnd) {
+        return true;
+      }
+      if (song.loopStartBeat === null || song.loopStartBeat === undefined) {
+        cursor.finished = true;
+        return false;
+      }
+      wrapToLoopStart(segmentEnd);
+    }
+  }
+
+  function drain(list, key, limitBeat, handle) {
+    while (cursor[key] < list.length) {
+      const item = list[cursor[key]];
+      const absoluteBeat = item.beat + cursor.loopOffset;
+      if (absoluteBeat >= limitBeat) {
+        break;
+      }
+      handle(item, beatToTime(absoluteBeat));
+      cursor[key]++;
+    }
+  }
+
+  function wrapToLoopStart(segmentEnd) {
+    cursor.loopOffset += song.lengthBeats - song.loopStartBeat;
+    cursor.event = firstIndexAtOrAfter(song.events, song.loopStartBeat);
+    cursor.automation = firstIndexAtOrAfter(song.automation, song.loopStartBeat);
+    cursor.marker = firstIndexAtOrAfter(song.markers, song.loopStartBeat);
+    // Filters and levels jump back to how they were at the loop point, so the loop sounds like the first pass.
+    applyAutomationState(loopStartState, beatToTime(segmentEnd));
+  }
+
+  function setIntensity(level, time, rampSeconds) {
+    for (const track of tracks.values()) {
+      track.channel.setIntensity(level, time, rampSeconds);
+    }
+  }
+
+  function fade(fromLevel, toLevel, time, seconds) {
+    output.gain.setValueAtTime(fromLevel, time);
+    output.gain.linearRampToValueAtTime(toLevel, time + Math.max(0.01, seconds));
+  }
+
+  function dispose() {
+    for (const track of tracks.values()) {
+      track.instrument.dispose();
+      track.channel.dispose();
+    }
+    reverb.dispose();
+    delay.dispose();
+    delayToReverb.disconnect();
+    output.disconnect();
+    eraTone?.dispose();
+  }
+
+  return {
+    song,
+    secondsPerBeat,
+    prepare,
+    start,
+    scheduleUntil,
+    timeToBeat,
+    beatToTime,
+    setIntensity,
+    fade,
+    dispose,
+    /** The playing position in song beats, folded back into the loop. */
+    positionAt(time) {
+      const absoluteBeat = timeToBeat(time);
+      if (absoluteBeat < song.lengthBeats || song.loopStartBeat === null || song.loopStartBeat === undefined) {
+        return absoluteBeat;
+      }
+      const loopLength = song.lengthBeats - song.loopStartBeat;
+      return song.loopStartBeat + ((absoluteBeat - song.lengthBeats) % loopLength);
+    },
+    onMarker(callback) {
+      listeners.marker = callback;
+    }
+  };
+}
+
+/** The value of every automated parameter at the given beat (the last automation that has finished by then). */
+function automationStateAt(song, beat) {
+  const state = {};
+  for (const item of song.automation) {
+    if (item.beat >= beat) {
+      break;
+    }
+    state[item.channel] ??= {};
+    state[item.channel][item.param] = item.value;
+  }
+  // Parameters automated only later in the song start from the channel's own setting.
+  for (const item of song.automation) {
+    const config = song.channels[item.channel];
+    state[item.channel] ??= {};
+    if (state[item.channel][item.param] === undefined) {
+      state[item.channel][item.param] = initialValue(config, item.param);
+    }
+  }
+  return state;
+}
+
+function initialValue(config, param) {
+  const settings = { ...DEFAULT_CHANNEL, ...config };
+  // The automatable 'cutoff' is the channel's lowpass setting; the other names match their settings.
+  return param === 'cutoff' ? settings.lowpass : settings[param];
+}
+
+/** Catches the mistakes that would otherwise fail silently in the middle of playback. */
+export function validateSong(song) {
+  if (!song || !(song.bpm > 0) || !(song.lengthBeats > 0)) {
+    throw new Error('A song needs bpm and lengthBeats (build it with SongBuilder.build)');
+  }
+  for (const list of ['events', 'automation', 'markers']) {
+    if (!Array.isArray(song[list])) {
+      throw new Error(`A song needs a ${list} array`);
+    }
+  }
+  for (const item of [...song.events, ...song.automation]) {
+    if (!song.channels[item.channel]) {
+      throw new Error(`The song uses channel "${item.channel}" but does not define it`);
+    }
+  }
+  if (song.loopStartBeat !== null && song.loopStartBeat !== undefined && song.loopStartBeat >= song.lengthBeats) {
+    throw new Error('loopStartBeat must be before the end of the song');
+  }
+}
