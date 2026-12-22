@@ -1,7 +1,7 @@
 /*
- * 303-style acid lines: a 2-bar pattern of notes, rests, accents and slides on a 16th grid that follows
- * the chords. Every few bars some steps mutate, so the line evolves over minutes without turning into
- * something else, while the synth's own resonant filter sweeps open and closed section by section.
+ * 303-style acid lines: a rolling loop of 16ths on the chord root that follows the chords. The notes stay
+ * put like a programmed loop, so the line locks into the groove; what evolves is the accents and slides,
+ * a few at a time, and the synth's own resonant filter sweeping open and closed section by section.
  */
 
 import { chordAt } from './harmony.js';
@@ -11,11 +11,24 @@ const BEATS_PER_BAR = 4;
 const STEPS_PER_BAR = 16;
 const STEP_BEATS = 0.25;
 const PATTERN_BARS = 2;
+/** The second bar repeats the first except for its last beat, which answers it: a loop, not a riff. */
+const ANSWER_STEPS = 4;
 const DEFAULT_MUTATION_BARS = 8;
 /** The sweep turns over the first three quarters of a section and then holds. */
 const SWEEP_SHARE = 0.75;
-/** Scale steps above the chord root an acid line likes: root, octave, third, fifth, seventh, and the flat second of Phrygian. */
-const ACID_DEGREES = [0, 0, 0, 7, 2, 4, 6, 1];
+/**
+ * Scale steps above the chord root, weighted towards the root: root, octave and fifth hold the line
+ * together, an occasional third colours it. Wider choices made the line sound scattered.
+ */
+const ACID_DEGREES = [0, 0, 0, 0, 0, 7, 7, 4, 4, 2];
+/** How likely a step plays: every beat always plays, and a 16th between beats usually does, so the line rolls. */
+const ON_BEAT_CHANCE = 1;
+const OFF_BEAT_CHANCE = 0.8;
+const ACCENT_CHANCE = 0.3;
+const SLIDE_CHANCE = 0.25;
+/** Gate lengths in steps: a played note is held most of its step, a slide ties over into the next. */
+const NOTE_GATE = 0.8;
+const SLIDE_GATE = 1.05;
 /** Two octaves below the middle register, in scale steps: the acid bass range. */
 const REGISTER_OFFSET = -14;
 
@@ -50,25 +63,34 @@ export function addAcidLine(
 }
 
 function createAcidPattern(random) {
-  return Array.from({ length: STEPS_PER_BAR * PATTERN_BARS }, (_, step) => createAcidStep(random, step));
+  const bar = Array.from({ length: STEPS_PER_BAR }, (_, step) => createAcidStep(random, step));
+  const answer = bar.map((step, index) =>
+    index < STEPS_PER_BAR - ANSWER_STEPS ? { ...step } : createAcidStep(random, index)
+  );
+  return [...bar, ...answer];
 }
 
 function createAcidStep(random, step) {
   const onBeat = step % 4 === 0;
   return {
-    plays: random.chance(onBeat ? 0.8 : 0.55),
+    plays: random.chance(onBeat ? ON_BEAT_CHANCE : OFF_BEAT_CHANCE),
     degree: random.pick(ACID_DEGREES),
-    accent: random.chance(0.25),
-    slide: random.chance(0.15)
+    accent: random.chance(ACCENT_CHANCE),
+    slide: random.chance(SLIDE_CHANCE)
   };
 }
 
+/** Moves one or two accents or slides: the notes stay, so the loop keeps its identity. */
 function mutateAcidPattern(random, pattern) {
   const mutated = pattern.map(step => ({ ...step }));
-  const changes = random.int(2, 4);
+  const changes = random.int(1, 2);
   for (let change = 0; change < changes; change++) {
-    const step = random.int(0, mutated.length - 1);
-    mutated[step] = createAcidStep(random, step);
+    const step = mutated[random.int(0, mutated.length - 1)];
+    if (random.chance(0.5)) {
+      step.accent = !step.accent;
+    } else {
+      step.slide = !step.slide;
+    }
   }
   return mutated;
 }
@@ -95,7 +117,7 @@ function addAcidBars(builder, { channel, pattern, startBeat, timeline, key, swee
     const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET);
     const next = pattern[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
-    const duration = step.slide && next?.plays ? STEP_BEATS * 1.05 : STEP_BEATS * 0.55;
+    const duration = STEP_BEATS * (step.slide && next?.plays ? SLIDE_GATE : NOTE_GATE);
     const extra = { cutoffScale: sweep(beat) };
     if (previousMidi !== null && pattern[index - 1]?.slide) {
       extra.glideFrom = previousMidi;
