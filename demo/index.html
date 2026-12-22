@@ -25,7 +25,10 @@
       </div>
       <div class="tagline">
         <p>Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
-        <button id="open-patch-notes" class="chip">Patch notes</button>
+        <div class="window-buttons">
+          <button id="open-info" class="chip">Info</button>
+          <button id="open-patch-notes" class="chip">Patch notes</button>
+        </div>
       </div>
     </header>
 
@@ -72,12 +75,33 @@
       <p class="status" id="now-playing" aria-live="polite">Press play.</p>
     </main>
 
-    <dialog id="patch-notes" class="patch-notes" aria-labelledby="patch-notes-title">
-      <form method="dialog" class="patch-notes-heading">
+    <dialog id="patch-notes" class="window" aria-labelledby="patch-notes-title">
+      <form method="dialog" class="window-heading">
         <h2 id="patch-notes-title">Patch notes</h2>
         <button class="chip">Close</button>
       </form>
-      <div id="patch-notes-content" class="patch-notes-content" tabindex="0">Loading…</div>
+      <div id="patch-notes-content" class="window-content patch-notes" tabindex="0">Loading…</div>
+    </dialog>
+
+    <dialog id="info" class="window" aria-labelledby="info-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="info-title">Info</h2>
+        <button class="chip">Close</button>
+      </form>
+      <dl class="window-content info">
+        <dt>Engine size</dt>
+        <dd id="engine-size">Measured when the page is built</dd>
+        <dt>Engine</dt>
+        <dd>JavaScript (ES modules) and the Web Audio API, no runtime dependencies</dd>
+        <dt>Graphics</dt>
+        <dd>Canvas 2D, HTML and CSS</dd>
+        <dt>Build</dt>
+        <dd>esbuild</dd>
+        <dt>Tests</dt>
+        <dd>Node.js test runner and Playwright</dd>
+        <dt>Code style</dt>
+        <dd>Prettier</dd>
+      </dl>
     </dialog>
 
     <script type="module" src="demo.js"></script>

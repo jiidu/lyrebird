@@ -178,3 +178,13 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('the info window of the built page tells the size of the engine and its technology', async ({ page }) => {
+  await page.goto(BUILT_PAGE_FILE_URL);
+  await page.getByRole('button', { name: 'Info' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Info' });
+  await expect(dialog.locator('#engine-size')).toHaveText(/^\d+ KB, \d+ KB compressed \(gzip\)$/);
+  await expect(dialog).toContainText('Web Audio API');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+});

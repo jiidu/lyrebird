@@ -6,6 +6,10 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms, and a menu for changing between them.
 
+## 0.2.22
+
+- The demo page has an info window with the size of the engine and the technology it is made with.
+
 ## 0.2.21
 
 - The algorithm behind demo-song has a name, lyre-1, which the demo page shows. Later algorithms get names of their own.

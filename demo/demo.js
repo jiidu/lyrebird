@@ -254,6 +254,7 @@ elements.seek.addEventListener('input', () => {
   }
 });
 elements.seek.addEventListener('change', seekToSlider);
+document.getElementById('open-info').addEventListener('click', () => document.getElementById('info').showModal());
 document.getElementById('full-view').addEventListener('click', toggleFullView);
 requestAnimationFrame(updateTransport);
 for (const eventName of ['pointerdown', 'keydown']) {
