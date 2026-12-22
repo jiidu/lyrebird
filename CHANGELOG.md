@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8
+
+- The demo page no longer describes the song under its name.
+
 ## 0.2.7
 
 - Techno's closed hats change speed every two bars, from one a beat to very fast 32nd notes.

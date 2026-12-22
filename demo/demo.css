@@ -124,28 +124,13 @@ h1 {
 .track {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 2px 20px;
+  gap: 20px;
   align-items: center;
 }
 
 .track h3 {
   font-size: 1.4rem;
   line-height: 1.25;
-}
-
-.track p {
-  margin: 0;
-  grid-column: 1;
-  color: var(--muted);
-}
-
-/* The genre is already part of what the description says. */
-.track .genre {
-  display: none;
-}
-
-.track button {
-  grid-area: 1 / 2 / span 2;
 }
 
 button {

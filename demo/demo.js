@@ -188,11 +188,6 @@ function buildTrackList() {
     card.className = 'track';
     const title = document.createElement('h3');
     title.textContent = track.title;
-    const genre = document.createElement('p');
-    genre.className = 'genre';
-    genre.textContent = track.genre;
-    const description = document.createElement('p');
-    description.textContent = track.description;
     const button = document.createElement('button');
     button.className = 'primary';
     button.textContent = 'Play';
@@ -204,7 +199,7 @@ function buildTrackList() {
         startSong(sound.generate(track.genre, track.options), track, button);
       }
     });
-    card.append(title, genre, description, button);
+    card.append(title, button);
     elements.tracks.append(card);
   }
 }
