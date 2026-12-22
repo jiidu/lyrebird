@@ -6,6 +6,10 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 
+## 0.2.25
+
+- The effect texts beside the tracks no longer run over each other.
+
 ## 0.2.24
 
 - The top of the player is new: a round button with play and stop icons, and a menu for choosing the algorithm, which has

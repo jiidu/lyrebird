@@ -7,10 +7,12 @@ const LANE_HEIGHT = 14;
 /** Matches the label column of the transport below, so the playhead and the slider line up. */
 const LABEL_WIDTH = 96;
 /** What each track's effects are doing right now, right of the lanes; left out on narrow screens. */
-const READOUT_WIDTH = 260;
+const READOUT_WIDTH = 340;
 const READOUT_MIN_CANVAS_WIDTH = 700;
 const GATE_COLUMN = 66;
 const EFFECT_COLUMN = 84;
+/** A long text pushes the next one aside, so that they never overlap. */
+const READOUT_GAP = 10;
 const NOTE_HEIGHT = 4;
 const LANE_PADDING = 2;
 const MIN_NOTE_WIDTH = 2;
@@ -143,21 +145,26 @@ function drawMoves(context, moves, top, beatToX) {
 /** The effects being moved on this track, side by side, and the gate of its latest note. */
 function drawReadout(context, lane, y, x, beat) {
   const activeMoves = lane.moves.filter(({ from, to }) => beat >= from && beat < to);
-  const write = (move, column) => {
-    const { label, color } = EFFECTS[move.effect];
+  let nextFreeX = x;
+  const write = (text, color, column) => {
+    const start = Math.max(x + column, nextFreeX);
     context.fillStyle = color;
-    context.fillText(`${label} ${formatEffectValue(move.effect, moveValueAt(move, beat))}`, column, y);
+    context.fillText(text, start, y);
+    nextFreeX = start + context.measureText(text).width + READOUT_GAP;
   };
-  // Arpeggios have no gate, so their speed takes its place.
-  activeMoves.filter(({ effect }) => effect === 'arp').forEach(move => write(move, x));
-  activeMoves
-    .filter(({ effect }) => effect !== 'arp')
-    .forEach((move, index) => write(move, x + GATE_COLUMN + index * EFFECT_COLUMN));
+  const writeMove = (move, column) => {
+    const { label, color } = EFFECTS[move.effect];
+    write(`${label} ${formatEffectValue(move.effect, moveValueAt(move, beat))}`, color, column);
+  };
   const latest = lane.notes.findLast(note => note.beat <= beat);
   if (latest?.gate !== undefined && beat - latest.beat < 1) {
-    context.fillStyle = GATE.color;
-    context.fillText(`${GATE.label} ${toPercent(latest.gate)}`, x, y);
+    write(`${GATE.label} ${toPercent(latest.gate)}`, GATE.color, 0);
   }
+  // Arpeggios have no gate, so their speed takes its place.
+  activeMoves.filter(({ effect }) => effect === 'arp').forEach(move => writeMove(move, 0));
+  activeMoves
+    .filter(({ effect }) => effect !== 'arp')
+    .forEach((move, index) => writeMove(move, GATE_COLUMN + index * EFFECT_COLUMN));
 }
 
 /** Higher notes sit higher in the lane; a lane with a single pitch keeps them in the middle. */

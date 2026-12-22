@@ -375,10 +375,10 @@ h2 {
   margin-top: 10px;
 }
 
-/* The slider ends where the lanes do: the track readout is 260 px wide (see arrangement-view.js). */
+/* The slider ends where the lanes do: the track readout is 340 px wide (see arrangement-view.js). */
 @media (min-width: 790px) {
   .transport {
-    padding-right: 260px;
+    padding-right: 340px;
   }
 }
 
