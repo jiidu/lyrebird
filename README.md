@@ -3,6 +3,10 @@
 A sound engine for browser games: electronic music and sound effects that are composed and synthesized live with the
 Web Audio API. There are no samples or recordings, and no runtime dependencies. One file to include.
 
+**The idea:** to bring music in the style of the good old days of rally games into any game, as easily as possible:
+late-90s breakbeats, rolling acid bass and atmospheric pads, with no dependencies and no samples.
+The project started from the author's own rally game, Sisu Rally, which needed exactly that kind of music.
+
 - **10 electronic genres**, led by the sound of late-90s games: ambient drum & bass (atmospheric jungle), rally
   themes, techno, trance, house, ambient house, rally house, breakbeat, liquid drum & bass and ambient. Every seed
   composes a different, full-length song (3–5 min) that loops seamlessly.
@@ -85,18 +89,18 @@ sound.music.getPosition(); // { beat, bar, beatInBar }
 
 ### Genres
 
-| Genre          | Tempo   | Character                                                                                  | Era default |
-| -------------- | ------- | ------------------------------------------------------------------------------------------ | ----------- |
-| `ambientDnb`   | 168–172 | Atmospheric jungle: re-chopped Amen-style break, deep sub, slow minor-ninth chords, pads   | `ps1`       |
+| Genre          | Tempo   | Character                                                                                 | Era default |
+| -------------- | ------- | ----------------------------------------------------------------------------------------- | ----------- |
+| `ambientDnb`   | 168–172 | Atmospheric jungle: re-chopped Amen-style break, deep sub, slow minor-ninth chords, pads  | `ps1`       |
 | `rallyTheme`   | 128–132 | Late-90s rally game music: breakbeat, open hats, rolling acid bass loop, long pads        | `ps1`       |
-| `trance`       | 136–140 | Supersaw theme, piano breakdown, snare roll and riser into the drop                        |             |
-| `techno`       | 128–134 | Distorted kick and rumble, polyrhythmic percussion, evolving acid line                     |             |
-| `house`        | 120–125 | Deep house piano chords, rolling bass, an 8-bar hook that answers itself                   |             |
-| `ambientHouse` | 116–122 | Soft beat, congas, chorused electric piano, bells in a long delay, a beatless float        | `ps1`       |
-| `rallyHouse`   | 126–130 | Four-on-the-floor over a funk break, organ stabs, muted funk guitar, brass, supersaw hook  | `ps1`       |
-| `breakbeat`    | 128–135 | Big beat: filtered break opening up, reese bass, a synth riff that mutates every 8 bars    | `ps1`       |
-| `liquidDnb`    | 172–175 | Rolling two-step breaks, minor 9th chords, gliding sub bass, a floating theme              | `ps2`       |
-| `ambient`      | 60–72   | Slow pads, bells and a sparse melody in a huge reverb                                      |             |
+| `trance`       | 136–140 | Supersaw theme, piano breakdown, snare roll and riser into the drop                       |             |
+| `techno`       | 128–134 | Distorted kick and rumble, polyrhythmic percussion, evolving acid line                    |             |
+| `house`        | 120–125 | Deep house piano chords, rolling bass, an 8-bar hook that answers itself                  |             |
+| `ambientHouse` | 116–122 | Soft beat, congas, chorused electric piano, bells in a long delay, a beatless float       | `ps1`       |
+| `rallyHouse`   | 126–130 | Four-on-the-floor over a funk break, organ stabs, muted funk guitar, brass, supersaw hook | `ps1`       |
+| `breakbeat`    | 128–135 | Big beat: filtered break opening up, reese bass, a synth riff that mutates every 8 bars   | `ps1`       |
+| `liquidDnb`    | 172–175 | Rolling two-step breaks, minor 9th chords, gliding sub bass, a floating theme             | `ps2`       |
+| `ambient`      | 60–72   | Slow pads, bells and a sparse melody in a huge reverb                                     |             |
 
 Pass `era: null` to remove a genre's default colouring, or `era: 'ps1'` / `'ps2'` to add it to any genre.
 
