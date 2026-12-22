@@ -294,7 +294,6 @@ buildScenePicker();
 setUpSharing({
   button: document.getElementById('open-share'),
   dialog: document.getElementById('share'),
-  version: VERSION,
   getCode: () => elements.songCode.value
 });
 setUpPatchNotes({

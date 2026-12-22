@@ -7,6 +7,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.33
+
+- Share always gives the whole link, with the algorithm, the seed and the round in it, and the window is simpler.
+
 ## 0.2.32
 
 - A Share button opens a window that tells how to send the song to a friend and copies the link or the song code. On

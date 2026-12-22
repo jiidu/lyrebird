@@ -1,77 +1,41 @@
-/* The share window: tells how to send the round that is playing to somebody else, and helps to do it. */
+/* The share window: gives a link to the round that is playing and tells how to send it to somebody else. */
 
 import { addressWithCode } from './song-code.js';
 
+/** Where the demo page is going to be published: a page opened from disk has no address that others could open. */
+const PUBLIC_ADDRESS = 'https://jiidu.github.io/lyrebird/';
 /** How long the copy button tells that it has copied. */
 const COPIED_MILLISECONDS = 1500;
-const STEPS = {
-  link: ['Copy the link.', 'Send it to a friend in a message.', 'The friend opens it, and the song starts.'],
-  code: [
-    'Copy the song code.',
-    'Send it to a friend in a message.',
-    'The friend opens Lyrebird, types the code in the Song code field and presses Enter.'
-  ]
-};
 
 /** True on a web server; false for a page opened from disk. */
 export function isOnline() {
   return location.protocol.startsWith('http');
 }
 
-/** On a web server a link does everything; a page opened from disk has no address that others could open. */
-function describeShare(code) {
-  return isOnline()
-    ? { text: addressWithCode(location.href, code), steps: STEPS.link, isLink: true }
-    : { text: code, steps: STEPS.code, isLink: false };
-}
-
 /**
- * @param {{button:HTMLElement, dialog:HTMLDialogElement, version:string, getCode:() => string}} options getCode
- *   returns the song code of what is playing.
+ * @param {{button:HTMLElement, dialog:HTMLDialogElement, getCode:() => string}} options getCode returns the song
+ *   code of what is playing.
  */
-export function setUpSharing({ button, dialog, version, getCode }) {
-  const find = id => dialog.querySelector(`#${id}`);
-  const field = find('share-text');
-  const copyButton = find('share-copy');
-  const sendButton = find('share-send');
-  let shared = null;
-
-  find('share-version').textContent = version;
-  // Phones have a share menu of their own, with the visitor's messaging apps in it.
-  sendButton.hidden = !navigator.share;
+export function setUpSharing({ button, dialog, getCode }) {
+  const linkField = dialog.querySelector('#share-link');
+  const copyButton = dialog.querySelector('#share-copy');
 
   button.addEventListener('click', () => {
-    shared = describeShare(getCode());
-    field.value = shared.text;
-    find('share-steps').replaceChildren(
-      ...shared.steps.map(step => Object.assign(document.createElement('li'), { textContent: step }))
-    );
+    linkField.value = addressWithCode(isOnline() ? location.href : PUBLIC_ADDRESS, getCode());
     dialog.showModal();
   });
 
   copyButton.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(shared.text);
+      await navigator.clipboard.writeText(linkField.value);
     } catch {
-      // Without permission to use the clipboard, the visitor can still copy the selected text by hand.
-      field.select();
+      // Without permission to use the clipboard, the visitor can still copy the selected link by hand.
+      linkField.select();
       return;
     }
     copyButton.textContent = 'Copied';
     setTimeout(() => {
       copyButton.textContent = 'Copy';
     }, COPIED_MILLISECONDS);
-  });
-
-  sendButton.addEventListener('click', async () => {
-    const title = 'A song by Lyrebird';
-    try {
-      await navigator.share(shared.isLink ? { title, url: shared.text } : { title, text: shared.text });
-    } catch (error) {
-      // Closing the phone's share menu without choosing anything is not an error.
-      if (error.name !== 'AbortError') {
-        console.error(error);
-      }
-    }
   });
 }

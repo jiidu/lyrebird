@@ -140,16 +140,19 @@
         <button class="chip">Close</button>
       </form>
       <div class="window-content share">
-        <p>Your friend hears exactly the round that you heard when you pressed Share.</p>
+        <p>Your friend hears the round that you heard when you pressed Share.</p>
         <div class="share-row">
-          <input id="share-text" readonly aria-label="What to send" />
+          <input id="share-link" readonly aria-label="Link to the song" />
           <button id="share-copy" type="button">Copy</button>
-          <button id="share-send" type="button" hidden>Send…</button>
         </div>
-        <ol id="share-steps"></ol>
+        <ol>
+          <li>Copy the link.</li>
+          <li>Send it to a friend in a message.</li>
+          <li>The friend opens it and presses play, if the music does not start by itself.</li>
+        </ol>
         <p class="share-note">
-          Both of you need the same version of Lyrebird, now <span id="share-version"></span>: a newer one may compose
-          something else from the same code.
+          The link holds the algorithm, the seed and the round. A later version of Lyrebird may play it a little
+          differently.
         </p>
       </div>
     </dialog>

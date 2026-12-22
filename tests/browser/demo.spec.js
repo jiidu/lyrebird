@@ -248,7 +248,7 @@ test('the new song button plays another song from its first round, also when not
 
 for (const [url, expected] of [
   ['/demo/index.html', /^http.*\/demo\/index\.html\?song=lyre-1\.42\.\d$/],
-  [BUILT_PAGE_FILE_URL, /^lyre-1\.42\.\d$/]
+  [BUILT_PAGE_FILE_URL, /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-1\.42\.\d$/]
 ]) {
   test(`${url}: the share window tells how to share and copies what to send`, async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
