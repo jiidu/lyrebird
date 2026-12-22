@@ -1,6 +1,6 @@
 {
   "name": "lyrebird",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Sound engine for browser games: synthesized music in many genres and sound effects, built on the Web Audio API",
   "type": "module",
   "main": "./src/index.js",
