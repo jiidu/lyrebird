@@ -7,6 +7,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.34
+
+- Every pull request is tested automatically, and the demo page is published from `main` once the repository is public.
+
 ## 0.2.33
 
 - Share always gives the whole link, with the algorithm, the seed and the round in it, and the window is simpler.
