@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12
+
+- The demo page starts the song by itself, or on the first click or key press where the browser blocks sound until then.
+
 ## 0.2.11
 
 - Techno's rhythm varies: the acid line, and now and then the kick, the bass, the hats and the percussion, leave out a

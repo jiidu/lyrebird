@@ -37,8 +37,9 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const cards = page.locator('.track');
     await expect(cards).toHaveCount(1);
 
-    await cards.nth(0).getByRole('button').click();
+    // The song starts by itself when the browser lets it.
     await expect(page.locator('#now-playing')).toContainText('demo-song');
+    await expect(page.locator('#start-hint')).toBeHidden();
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     // The spectrum, the notes and the tracks all move with the music.
@@ -128,7 +129,6 @@ test('every visualizer draws its own moving picture, and full view hides the pla
   const errors = collectErrors(page);
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
-  await page.locator('.track button').click();
   const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
   await expect(buttons).toHaveCount(6);
   await expect(buttons.first()).toHaveText('Random');

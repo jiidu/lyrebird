@@ -24,6 +24,7 @@ const elements = {
   notes: document.getElementById('notes'),
   arrangement: document.getElementById('arrangement'),
   tracks: document.getElementById('tracks'),
+  hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
   seek: document.getElementById('seek'),
@@ -31,6 +32,7 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+const PLAY_BUTTON = '.track button';
 const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
 const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
@@ -38,6 +40,8 @@ const songViews = [createNotesView(elements.notes), createArrangementView(elemen
 
 /** What is playing: { song, track, button, section } or null. */
 let playing = null;
+/** True until the song has started for the first time, by itself or from the button. */
+let startsByItself = true;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
 let seeking = false;
 
@@ -66,6 +70,8 @@ function markPlaying(button, isPlaying) {
 
 /** Starts a song at once: the page updates before the audio, and switching tracks cuts instead of crossfading. */
 async function startSong(song, track, button, startBeat = 0) {
+  startsByItself = false;
+  elements.hint.hidden = true;
   markPlaying(playing?.button, false);
   playing = { song, track, button };
   markPlaying(button, true);
@@ -75,6 +81,23 @@ async function startSong(song, track, button, startBeat = 0) {
   await sound.unlock();
   await sound.music.play(song, { startBeat, nextRound: createRoundComposer(track.genre, track.options) });
   performanceView.startSong();
+}
+
+/**
+ * Plays the first track as soon as the browser allows sound: at once, or after the visitor's first click or
+ * key press anywhere on the page, which the hint asks for.
+ */
+function startWhenAllowed() {
+  if (startsByItself && sound.isUnlocked) {
+    document.querySelector(PLAY_BUTTON).click();
+  }
+}
+
+/** If the first press is on the play button, the button starts the song; starting it here too would stop it again. */
+function leaveStartToButton({ target }) {
+  if (target instanceof Element && target.closest(PLAY_BUTTON)) {
+    startsByItself = false;
+  }
 }
 
 function showSong(song) {
@@ -222,6 +245,11 @@ elements.seek.addEventListener('input', () => {
 elements.seek.addEventListener('change', seekToSlider);
 document.getElementById('full-view').addEventListener('click', toggleFullView);
 requestAnimationFrame(updateTransport);
+for (const eventName of ['pointerdown', 'keydown']) {
+  document.addEventListener(eventName, leaveStartToButton, { capture: true });
+}
+sound.context.addEventListener('statechange', startWhenAllowed);
+startWhenAllowed();
 sound.music.on('round', showNextRound);
 sound.music.on('marker', showSection);
 

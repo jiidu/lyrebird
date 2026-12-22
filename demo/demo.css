@@ -115,6 +115,7 @@ h1 {
 }
 
 .player {
+  position: relative;
   padding: 16px clamp(16px, 3vw, 28px);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -126,6 +127,22 @@ h1 {
   grid-template-columns: 1fr auto;
   gap: 20px;
   align-items: center;
+}
+
+/* On the title's row, beside the play button, so that it takes no room of its own. */
+.hint {
+  position: absolute;
+  right: calc(clamp(16px, 3vw, 28px) + 116px);
+  top: 28px;
+  margin: 0;
+  color: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .hint {
+    position: static;
+    margin-bottom: 8px;
+  }
 }
 
 .track h3 {
