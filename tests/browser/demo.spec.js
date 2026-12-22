@@ -22,13 +22,24 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
   test(`${url}: the demo track plays at once, seeks and stops`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto(url);
+    const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
+    await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
     const cards = page.locator('.track');
     await expect(cards).toHaveCount(1);
 
     await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
+    await expect(page.locator('#now-playing')).toContainText('demo-song');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
+    // The spectrum, the notes and the tracks all move with the music.
+    for (const view of ['#spectrum', '#notes', '#arrangement']) {
+      const picture = () => page.locator(view).evaluate(canvas => canvas.toDataURL());
+      const drawn = await picture();
+      await expect.poll(picture).not.toBe(drawn);
+    }
+    await expect(page.locator('#audio-load')).toHaveText(/^\d+ % of one core$/, { timeout: 20000 });
+    await expect(page.locator('#fps')).toHaveText(/^[1-9]\d*$/);
+    await expect(page.locator('#main-thread')).toHaveText(/^\d+\.\d %$/);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     await page.waitForTimeout(1500);
     const second = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
@@ -52,6 +63,19 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('the rally stage is drawn and keeps moving, but stands still for reduced motion', async ({ page }) => {
+  const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
+  await page.goto('/demo/index.html');
+  const first = await snapshot();
+  await expect.poll(snapshot).not.toBe(first);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  const still = await snapshot();
+  await page.waitForTimeout(300);
+  expect(await snapshot()).toBe(still);
+});
 
 test('the bundled global build exposes the engine to classic scripts', async ({ page }) => {
   await page.goto('/demo/index.html');

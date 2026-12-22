@@ -1,12 +1,27 @@
-/* The Lyrebird website: the demo track with play, stop and seeking. */
+/* The Lyrebird website: the demo track with play, stop and seeking, over a rally stage that follows the beat. */
 
 import { Lyrebird } from '../src/index.js';
 import { DEMO_TRACKS } from './tracks.js';
+import { createArrangementView } from './arrangement-view.js';
+import { createNotesView } from './notes-view.js';
+import { createPerformanceView } from './performance-view.js';
+import { createSpectrumView } from './spectrum-view.js';
+import { startStage } from './stage/stage.js';
 
 const sound = new Lyrebird();
 sound.unlockOnFirstGesture();
 
 const elements = {
+  stage: document.getElementById('stage'),
+  performance: {
+    fps: document.getElementById('fps'),
+    audioLoad: document.getElementById('audio-load'),
+    mainThread: document.getElementById('main-thread'),
+    dropouts: document.getElementById('dropouts')
+  },
+  spectrum: document.getElementById('spectrum'),
+  notes: document.getElementById('notes'),
+  arrangement: document.getElementById('arrangement'),
   tracks: document.getElementById('tracks'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
@@ -15,6 +30,10 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
+const performanceView = createPerformanceView(elements.performance, sound);
+/** The views that follow the song's notes: show(song) and update(beat). */
+const songViews = [createNotesView(elements.notes), createArrangementView(elements.arrangement)];
 
 /** What is playing: { song, label, button } or null. */
 let playing = null;
@@ -22,9 +41,9 @@ let playing = null;
 let seeking = false;
 
 function describe(song) {
-  const minutes = (song.lengthBeats * 60) / song.bpm / 60;
+  const length = formatTime((song.lengthBeats * SECONDS_PER_MINUTE) / song.bpm);
   const era = song.era ? ` · ${song.era.toUpperCase()} colour` : '';
-  return `${song.title} · ${song.bpm} bpm · ${minutes.toFixed(1)} min, loops${era}`;
+  return `${song.bpm} bpm · ${length}, loops${era}`;
 }
 
 function showStatus(section) {
@@ -49,9 +68,15 @@ async function startSong(song, label, button, startBeat = 0) {
   playing = { song, label, button };
   markPlaying(button, true);
   elements.transport.hidden = false;
+  showSong(song);
   showStatus();
   await sound.unlock();
   await sound.music.play(song, { startBeat });
+  performanceView.startSong();
+}
+
+function showSong(song) {
+  songViews.forEach(view => view.show(song));
 }
 
 function stopSong() {
@@ -87,12 +112,16 @@ function seekToSlider() {
   startSong(playing.song, playing.label, playing.button, startBeat);
 }
 
-function updateTransport() {
+function updateTransport(now) {
+  performanceView.countFrame(now);
   const position = playing && !seeking ? sound.music.getPosition() : null;
   if (position) {
     elements.seek.value = String(position.beat / playing.song.lengthBeats);
     showTime(position.beat);
   }
+  spectrumView.update();
+  const beat = playing ? (sound.music.getPosition()?.beat ?? null) : null;
+  songViews.forEach(view => view.update(beat));
   requestAnimationFrame(updateTransport);
 }
 
@@ -124,6 +153,10 @@ function buildTrackList() {
 }
 
 buildTrackList();
+const firstSong = sound.generate(DEMO_TRACKS[0].genre, DEMO_TRACKS[0].options);
+showSong(firstSong);
+performanceView.measureAudioLoad(firstSong);
+startStage(elements.stage, () => (playing ? (sound.music.getPosition()?.beat ?? null) : null));
 
 elements.seek.addEventListener('input', () => {
   seeking = true;

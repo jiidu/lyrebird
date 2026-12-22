@@ -11,37 +11,53 @@
     <link rel="stylesheet" href="demo.css" />
   </head>
   <body>
+    <canvas id="stage" class="stage" aria-hidden="true"></canvas>
+
     <header class="hero">
-      <h1>Lyrebird</h1>
-      <p class="tagline">
-        A sound engine for browser games. Every note on this page is composed and synthesized live in your browser: no
-        recordings, no samples.
-      </p>
-      <ul class="facts">
-        <li>Late-90s rally game music, composed by an algorithm</li>
-        <li>Synthesized drums, bass and synths with reverb, delay and sidechain</li>
-        <li>One file, no dependencies</li>
-      </ul>
+      <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
+      <p class="tagline">Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
     </header>
 
-    <main>
-      <section aria-labelledby="tracks-heading">
-        <h2 id="tracks-heading">Demo track</h2>
-        <p class="status" id="now-playing" aria-live="polite">Press play.</p>
-        <div class="transport" id="transport" hidden>
-          <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
-          <span id="time" class="time">0:00 / 0:00</span>
+    <main class="player">
+      <div id="tracks" class="tracks"></div>
+      <dl class="performance">
+        <div>
+          <dt>Frame rate</dt>
+          <dd><span id="fps">–</span> fps</dd>
         </div>
-        <div id="tracks" class="tracks"></div>
-      </section>
+        <div>
+          <dt>Audio load</dt>
+          <dd id="audio-load">Measuring…</dd>
+        </div>
+        <div>
+          <dt>Main thread</dt>
+          <dd id="main-thread">–</dd>
+        </div>
+        <div>
+          <dt>Audio dropouts</dt>
+          <dd id="dropouts">–</dd>
+        </div>
+      </dl>
+      <div class="scopes">
+        <section>
+          <h2>Spectrum</h2>
+          <canvas id="spectrum" aria-hidden="true"></canvas>
+        </section>
+        <section>
+          <h2>Notes</h2>
+          <canvas id="notes" aria-hidden="true"></canvas>
+        </section>
+      </div>
+      <h2>Tracks</h2>
+      <canvas id="arrangement" aria-hidden="true"></canvas>
+      <div class="transport" id="transport" hidden>
+        <span id="time" class="time">0:00 / 0:00</span>
+        <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
+      </div>
+      <p class="status" id="now-playing" aria-live="polite">Press play.</p>
     </main>
 
-    <footer>
-      <p>
-        Lyrebird by JP Hakoluoto, licensed under the GPLv3. Drop one file into your game:
-        <code>import { Lyrebird } from './lyrebird.js'</code>
-      </p>
-    </footer>
+    <footer>Lyrebird by JP Hakoluoto · GPLv3</footer>
 
     <script type="module" src="demo.js"></script>
   </body>

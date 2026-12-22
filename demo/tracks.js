@@ -2,9 +2,9 @@
 
 export const DEMO_TRACKS = [
   {
-    title: 'Warehouse 303',
+    title: 'demo-song',
     genre: 'techno',
-    options: { seed: 6 },
-    description: 'Techno: distorted kick and rumble, polyrhythmic percussion and an acid line that keeps evolving.'
+    options: { seed: 6, form: 'short' },
+    description: 'Distorted kick, acid and a chopped Amen-style break that drop into ambient pads.'
   }
 ];
