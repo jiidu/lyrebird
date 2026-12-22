@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.18
+
+- The ambient part of the one-minute techno form moves: each round of an endless song has it in another place, once in
+  a while only half as long. Its filter opens or closes, and the arpeggiator plays quietly over some of them.
+
 ## 0.2.17
 
 - The shortest notes of techno's acid line are a little longer.

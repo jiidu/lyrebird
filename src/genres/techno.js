@@ -156,8 +156,16 @@ const PAD_WOBBLE = { type: 'wobble', beats: 2, frequency: 1200, depth: 1.8, q: 3
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
 const FLANGER = { type: 'flanger', rate: 0.23, delay: 0.004, depth: 0.0035, feedback: 0.7, mix: 0 };
 const PHASER = { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 };
-/** The pad's low-pass at the start and the end of an ambient moment, in Hz. */
-const AMBIENT_PAD_CUTOFFS = [700, 6000];
+/**
+ * The ambient moments of successive rounds: the pads' low-pass at the start and the end, in Hz, and what the
+ * arpeggiator adds over them: nothing, slow drops into the echo or a quiet run. rates are notes per beat.
+ */
+const AMBIENT_MOODS = [
+  { cutoffs: [700, 6000], arp: null },
+  { cutoffs: [900, 4500], arp: { rates: [2, 3, 4, 6], level: 0.5 } },
+  { cutoffs: [5000, 900], arp: null },
+  { cutoffs: [600, 3500], arp: { rates: [1, 2], level: 0.65 } }
+];
 /** The sections that end in a rising snare roll, and how many bars it takes. */
 const RISING_ROLL_BARS = { acid: 1, ambient: 2, breakdown: 4, peak: 1 };
 const CRASH_BARS = 4;
@@ -221,11 +229,36 @@ const FORM = [
   { name: 'outro', bars: 16 }
 ];
 
-/** One minute at 128 bpm: full force from the first bar, ambient, then the peak. For judging the sound. */
-const SHORT_FORM = [
-  { name: 'acid', bars: 8 },
-  { name: 'ambient', bars: 8 },
-  { name: 'peak', bars: 16 }
+/**
+ * One minute at 128 bpm, for the demo and for judging the sound. The rounds of an endless song take these in
+ * turn, so the ambient part keeps moving. A round that ends in it is followed by one that starts hard.
+ */
+const SHORT_FORMS = [
+  [
+    { name: 'acid', bars: 8 },
+    { name: 'ambient', bars: 8 },
+    { name: 'peak', bars: 16 }
+  ],
+  [
+    { name: 'acid', bars: 8 },
+    { name: 'peak', bars: 16 },
+    { name: 'ambient', bars: 8 }
+  ],
+  [
+    { name: 'acid', bars: 12 },
+    { name: 'ambient', bars: 4 },
+    { name: 'peak', bars: 16 }
+  ],
+  [
+    { name: 'acid', bars: 16 },
+    { name: 'ambient', bars: 8 },
+    { name: 'peak', bars: 8 }
+  ],
+  [
+    { name: 'ambient', bars: 8 },
+    { name: 'acid', bars: 8 },
+    { name: 'peak', bars: 16 }
+  ]
 ];
 
 /** An open hat with body: it reaches down to 4 kHz, where the preset's thin top would drown under the kick. */
@@ -331,7 +364,7 @@ const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...'
 
 /**
  * Besides the common options, form: 'short' composes a one-minute version that loops as a whole, and round
- * (0, 1, 2...) gives the same song new chords, another acid line and stab rhythm, and other gaps.
+ * (0, 1, 2...) gives the same song new chords, another acid line and stab rhythm, other gaps and another ambient part.
  */
 export function generateTechno(options = {}) {
   const round = options.round ?? 0;
@@ -342,7 +375,7 @@ export function generateTechno(options = {}) {
     keys: ['A', 'F', 'G', 'D', 'E', 'C'],
     mode: ['minor', 'phrygian', 'minor'],
     tempos: [128, 130, 132, 134],
-    form: isShort ? SHORT_FORM : FORM,
+    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
     progressions: PROGRESSIONS.techno,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -383,7 +416,12 @@ export function generateTechno(options = {}) {
     random: roundRandom('stabs'),
     gateAt: createGateMotion(random.fork('stab gate'), totalBars)
   });
-  addAmbientPads(builder, sectionsNamed(sections, 'ambient'), { key, round, random: random.fork('ambient chords') });
+  addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
+    key,
+    round,
+    chordRandom: random.fork('ambient chords'),
+    arpRandom: roundRandom('ambient arp')
+  });
   addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
   addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
   addEffectMoves(builder, {
@@ -507,7 +545,7 @@ function addReese(builder, { sections, timeline, gateAt }) {
 function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
-  const chordNotesAt = beat => voiced.find(entry => beat < entry.beat + entry.duration).notes;
+  const chordNotesAt = beat => chordNotesIn(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
@@ -536,6 +574,11 @@ function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
   }
 }
 
+/** The notes of the chord that sounds at a beat. */
+function chordNotesIn(voicings, beat) {
+  return voicings.find(entry => beat < entry.beat + entry.duration).notes;
+}
+
 function addStabPhrase(builder, { bar, rhythm, chordNotesAt, gateAt }) {
   for (let offset = 0; offset < STAB_PHRASE_BARS; offset++) {
     for (const hit of parsePattern(rhythm)) {
@@ -562,9 +605,10 @@ function addCrashes(builder, section) {
  * A moment of pads without drums or bass: a hiss of noise echoing into the space, a low chord, a higher voicing joining halfway, and a filter that
  * slowly opens until the drums return.
  */
-function addAmbientPads(builder, sections, { key, round, random }) {
+function addAmbientPads(builder, sections, { key, round, chordRandom, arpRandom }) {
+  const mood = AMBIENT_MOODS[round % AMBIENT_MOODS.length];
   const progressions = PROGRESSIONS.technoAmbient;
-  const progression = progressions[(random.int(0, progressions.length - 1) + round) % progressions.length];
+  const progression = progressions[(chordRandom.int(0, progressions.length - 1) + round) % progressions.length];
   for (const section of sections) {
     const romans = repeatProgression(progression, section.bars, AMBIENT_BARS_PER_CHORD);
     const beatsPerChord = beatOf(AMBIENT_BARS_PER_CHORD);
@@ -573,16 +617,28 @@ function addAmbientPads(builder, sections, { key, round, random }) {
     const lowVoicings = voiceTimeline(timeline, { low: 45, high: 64, voices: 4 });
     const highVoicings = voiceTimeline(timeline, { low: 62, high: 81, voices: 3 });
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
-    const [closed, open] = AMBIENT_PAD_CUTOFFS;
+    const [firstCutoff, lastCutoff] = mood.cutoffs;
     const sectionBeats = beatOf(section.bars);
-    builder.automate('pad', beatOf(section.startBar), 'cutoff', closed);
-    builder.automate('pad', beatOf(section.startBar) + 1, 'cutoff', open, sectionBeats - 1);
+    builder.automate('pad', beatOf(section.startBar), 'cutoff', firstCutoff);
+    builder.automate('pad', beatOf(section.startBar) + 1, 'cutoff', lastCutoff, sectionBeats - 1);
     for (const entry of lowVoicings) {
       builder.chord('pad', entry.beat, entry.notes, entry.duration, 0.85);
     }
     for (const entry of highVoicings) {
       const half = entry.duration / 2;
       builder.chord('pad', entry.beat + half, entry.notes, half, 0.6);
+    }
+    if (mood.arp) {
+      const arpVoicings = voiceTimeline(timeline, { low: 60, high: 77, voices: 4 });
+      addRateArp(builder, {
+        channel: 'stab',
+        // The pads and the hiss have the first chord to themselves.
+        startBeat: beatOf(section.startBar + AMBIENT_BARS_PER_CHORD),
+        beats: sectionBeats - beatsPerChord,
+        chordNotesAt: beat => chordNotesIn(arpVoicings, beat),
+        random: arpRandom,
+        ...mood.arp
+      });
     }
   }
 }

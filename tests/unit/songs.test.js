@@ -195,7 +195,8 @@ test('every techno part plays notes of the key, and the acid, bass and stabs sha
         const outside = pitched.find(event => !keyNotes.has(event.midi % 12));
         assert.equal(outside, undefined, `${mode}, seed ${seed}, round ${round}`);
         const peak = song.markers.find(marker => marker.name === 'peak').beat;
-        for (let start = peak; start < song.lengthBeats; start += 4) {
+        const peakEnd = song.markers.find(marker => marker.beat > peak)?.beat ?? song.lengthBeats;
+        for (let start = peak; start < peakEnd; start += 4) {
           const inBar = pitched.filter(event => event.beat >= start && event.beat < start + 4);
           const chord = pitchClassesOf(inBar.filter(event => event.channel === 'stab'));
           for (const pitchClass of pitchClassesOf(inBar)) {
@@ -283,11 +284,10 @@ test('every techno round has new chords and a new melody over the same drums, an
   const notesOf = (song, channel) => JSON.stringify(song.events.filter(event => event.channel === channel));
   const pitchesOf = song => song.events.filter(event => event.channel === 'acid').map(event => event.midi);
   assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
-  for (const song of rounds) {
-    assert.equal(song.lengthBeats, rounds[0].lengthBeats);
-    for (const channel of ['openHat', 'breakSnare', 'clap', 'tom']) {
-      assert.equal(notesOf(song, channel), notesOf(rounds[0], channel), `${channel} stays the same`);
-    }
+  assert.ok(rounds.every(song => song.lengthBeats === rounds[0].lengthBeats));
+  // The sixth round has its sections in the same places as the first.
+  for (const channel of ['openHat', 'breakSnare', 'clap', 'tom']) {
+    assert.equal(notesOf(rounds[5], channel), notesOf(rounds[0], channel), `${channel} stays the same`);
   }
   for (let index = 1; index < rounds.length; index++) {
     for (const channel of ['pad', 'stab', 'rumble']) {
@@ -341,7 +341,8 @@ test('techno leaves gaps in its rhythm but always plays downbeats and the first 
       events.filter(event => event.channel === 'kick' && event.beat >= start && event.beat < start + 4);
     return plainBars.some(start => kicksIn(start).length < 4);
   };
-  assert.ok([0, 1, 2, 3].some(skipsBeat), 'the kick skips a beat somewhere');
+  // Every fifth round has its sections in the same places.
+  assert.ok([0, 5, 10, 15].some(skipsBeat), 'the kick skips a beat somewhere');
   for (const start of sounding) {
     assert.equal(beatsOf('kick', start).length, 4);
   }
@@ -378,5 +379,27 @@ test('the techno arpeggiator breaks the stab chords into single notes and change
         assert.notEqual(rate, rates.get(beat - 1));
       }
     }
+  }
+});
+
+test('the ambient part of the techno rounds moves, varies and never follows another one', () => {
+  const rounds = Array.from({ length: 20 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
+  const ambientOf = song => {
+    const { beat } = song.markers.find(marker => marker.name === 'ambient');
+    return { beat, end: song.markers.find(marker => marker.beat > beat)?.beat ?? song.lengthBeats };
+  };
+  const has = (song, channel) => {
+    const { beat, end } = ambientOf(song);
+    return song.events.some(event => event.channel === channel && event.beat >= beat && event.beat < end);
+  };
+  rounds.slice(1).forEach((song, index) => {
+    const previous = ambientOf(rounds[index]);
+    assert.notEqual(ambientOf(song).beat, previous.beat, 'the place changes every round');
+    assert.ok(previous.end < song.lengthBeats || ambientOf(song).beat > 0, 'two never play back to back');
+  });
+  assert.ok(rounds.some(song => has(song, 'stab')) && rounds.some(song => !has(song, 'stab')));
+  for (const song of rounds) {
+    assert.ok(has(song, 'pad') && has(song, 'hiss'));
+    assert.ok(!has(song, 'kick') && !has(song, 'acid'));
   }
 });
