@@ -16,4 +16,4 @@ First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attrib
   liquid drum & bass and ambient.
 - 22 sound effects with random variation.
 - Offline rendering and WAV export.
-- A demo page with two demo tracks, play, stop and seeking, built into one self-contained HTML file.
+- A demo page with a demo track, play, stop and seeking, built into one self-contained HTML file.
