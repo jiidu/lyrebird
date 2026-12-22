@@ -11,7 +11,8 @@
   },
   "files": [
     "src",
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "scripts": {
     "build": "node tools/build.js",
@@ -30,7 +31,8 @@
     "game-audio",
     "procedural-music"
   ],
-  "license": "MIT",
+  "license": "GPL-3.0-only",
+  "author": "JP Hakoluoto",
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "esbuild": "^0.28.2",

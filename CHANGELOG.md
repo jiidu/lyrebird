@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-First version.
+First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attribution term (see `NOTICE`).
 
 - Music engine: lookahead scheduler, song format, `SongBuilder`, note and drum pattern notation, looping, crossfades,
   adaptive intensity, and beat, bar, marker and end callbacks.

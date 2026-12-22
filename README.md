@@ -188,4 +188,10 @@ The source is plain JavaScript (ES modules, JSDoc types):
 
 ## License
 
-MIT
+Lyrebird by JP Hakoluoto is licensed under the GNU General Public License version 3 (`LICENSE`), with an additional
+attribution term under its section 7(b) (`NOTICE`): every copy and every work based on Lyrebird must keep the
+attribution "Lyrebird by JP Hakoluoto", in `NOTICE`, in the banner of the built files and in the credits or legal
+notices of a game that shows them.
+
+GPLv3 is a copyleft license: a game that includes Lyrebird and is distributed must be released under the GPLv3 as
+well, with its source available.

@@ -1,0 +1,24 @@
+Lyrebird by JP Hakoluoto
+Sound engine for browser games.
+
+Copyright (C) 2026 JP Hakoluoto
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, version 3. The full license text is in the
+LICENSE file.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+for more details.
+
+Additional terms under section 7(b) of the GNU General Public License version 3
+-------------------------------------------------------------------------------
+
+Every copy, modified version or work based on this program must preserve the author attribution
+"Lyrebird by JP Hakoluoto", naming the original project and its author:
+
+  - in this NOTICE file, and in the banner comment at the top of the built files (dist/), and
+  - where the work displays credits, an about screen or legal notices, in those as well.
+
+A modified version must not present itself as the original Lyrebird; mark it as modified, for example
+"based on Lyrebird by JP Hakoluoto".

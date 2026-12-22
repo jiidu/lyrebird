@@ -10,7 +10,7 @@ import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-const banner = `/* Lyrebird ${packageInfo.version} – sound engine for browser games. License: MIT. */`;
+const banner = `/* Lyrebird ${packageInfo.version} by JP Hakoluoto – sound engine for browser games. License: GPL-3.0, see NOTICE. */`;
 const shared = { bundle: true, target: 'es2020', banner: { js: banner }, logLevel: 'info' };
 
 await build({ ...shared, entryPoints: ['src/index.js'], format: 'esm', outfile: 'dist/lyrebird.js' });
