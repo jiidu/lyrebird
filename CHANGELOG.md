@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4
+
+- New `wobble` insert: a resonant low-pass moved by an LFO, in Hz or in beats.
+- Techno sweeps the high-pass and low-pass filters of its layers, wobbles them and crushes their bits, beside the
+  flanger, phaser, delay and reverb moves.
+- The phaser costs less to run.
+- The demo page shows the filters, the LFO and the bit crusher on the tracks.
+
 ## 0.2.3
 
 - Endless music: `playMusic('techno', { endless: true })` composes a new acid line and stab rhythm each time the song

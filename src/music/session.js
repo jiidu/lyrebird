@@ -55,7 +55,8 @@ export function createSession(context, firstSong, destination, { nextRound = nul
       destination: output,
       reverbInput: reverb.input,
       longReverbInput: longReverb?.input,
-      delayInput: delay.input
+      delayInput: delay.input,
+      secondsPerBeat
     });
     instrument.output.connect(channel.input);
     tracks.set(name, { instrument, channel, config });
@@ -123,6 +124,9 @@ export function createSession(context, firstSong, destination, { nextRound = nul
       finished: false
     });
     applyAutomationState(automationStateAt(song, startBeat), startTime);
+    const beatsPerBar = song.beatsPerBar ?? 4;
+    const firstBarLine = beatToTime(Math.ceil(startBeat / beatsPerBar) * beatsPerBar);
+    tracks.forEach(({ channel }) => channel.syncTo(firstBarLine));
   }
 
   function playEvent(event, time) {

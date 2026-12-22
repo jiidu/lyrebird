@@ -8,7 +8,19 @@ import { channelSetting } from '../../src/mix/channel.js';
 import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
-const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'longReverb', 'delay', 'flanger', 'phaser'];
+const AUTOMATABLE = [
+  'cutoff',
+  'highpass',
+  'volume',
+  'pan',
+  'reverb',
+  'longReverb',
+  'delay',
+  'flanger',
+  'phaser',
+  'wobble',
+  'crusher'
+];
 
 for (const genre of Object.keys(GENRES)) {
   test(`${genre}: songs are valid, sorted and use known instruments and effects`, () => {
@@ -110,7 +122,7 @@ test('the techno acid line varies its gate lengths and runs over an Amen-style b
 test('techno turns the effects of its layers up bar by bar and back down on the downbeat', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
   assert.ok(REVERB_PRESETS[song.longReverb].rt60 > REVERB_PRESETS[song.reverb].rt60 * 2);
-  for (const effect of ['flanger', 'phaser', 'longReverb', 'delay']) {
+  for (const effect of ['flanger', 'phaser', 'longReverb', 'delay', 'highpass', 'wobble', 'crusher']) {
     const moves = song.automation.filter(item => item.param === effect);
     const own = item => channelSetting(song.channels[item.channel], effect);
     assert.ok(
@@ -263,4 +275,12 @@ test('every techno round has a new melody over the same drums, and is the same e
     }
   }
   assert.deepEqual(nextRound(rounds[0]), rounds[1]);
+});
+
+test('techno closes low-pass filters over a bar and opens them again on the downbeat', () => {
+  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const sweeps = song.automation.filter(item => item.param === 'cutoff' && item.channel !== 'pad');
+  const own = item => channelSetting(song.channels[item.channel], 'cutoff');
+  assert.ok(sweeps.some(item => item.value < own(item) && item.rampBeats > 0));
+  assert.ok(sweeps.filter(item => item.value === own(item)).every(item => item.beat % 4 === 0));
 });

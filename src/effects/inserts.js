@@ -11,6 +11,7 @@ const MIN_PHASER_FREQUENCY = 60;
 const MAX_FLANGER_DELAY_SECONDS = 0.02;
 /** Feedback above this makes the flanger ring like a resonator instead of sweeping. */
 const MAX_FLANGER_FEEDBACK = 0.9;
+const CENTS_PER_OCTAVE = 1200;
 
 function createDryWet(context, mix) {
   const input = context.createGain();
@@ -82,11 +83,50 @@ function createPhaser(context, { rate = 0.25, stages = 4, frequency = 900, depth
     filter.type = 'allpass';
     filter.frequency.value = frequency;
     filter.Q.value = q;
+    // The LFO is slow: updating the filter once per audio block sounds the same and costs far less.
+    filter.frequency.automationRate = 'k-rate';
     lfo.depthGain.connect(filter.frequency);
     return filter;
   });
   filters.reduce((previous, filter) => previous.connect(filter), parts.input).connect(parts.wet);
   return finish(parts, [...filters, lfo.depthGain, lfo.oscillator], [lfo.oscillator]);
+}
+
+/**
+ * Wobble: a resonant low-pass that an LFO opens and closes in time with the music. depth is how far it
+ * moves each way, in octaves. The LFO waits for syncTo(time), so that it starts on a beat.
+ */
+function createWobble(context, { rate = 2, frequency = 900, depth = 1.5, q = 5, shape = 'sine', mix = 0.5 } = {}) {
+  const parts = createDryWet(context, mix);
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = frequency;
+  filter.Q.value = q;
+  filter.detune.automationRate = 'k-rate';
+  const oscillator = context.createOscillator();
+  oscillator.type = shape;
+  oscillator.frequency.value = rate;
+  const depthGain = context.createGain();
+  depthGain.gain.value = depth * CENTS_PER_OCTAVE;
+  oscillator.connect(depthGain).connect(filter.detune);
+  parts.input.connect(filter).connect(parts.wet);
+  let isRunning = false;
+  const insert = finish(parts, [filter, depthGain, oscillator]);
+  return {
+    ...insert,
+    syncTo(time) {
+      if (!isRunning) {
+        isRunning = true;
+        oscillator.start(time);
+      }
+    },
+    dispose() {
+      if (isRunning) {
+        oscillator.stop();
+      }
+      insert.dispose();
+    }
+  };
 }
 
 /**
@@ -150,6 +190,7 @@ const INSERT_FACTORIES = {
   chorus: createChorus,
   phaser: createPhaser,
   flanger: createFlanger,
+  wobble: createWobble,
   saturation: createSaturation,
   crusher: createCrusher,
   tremolo: createTremolo,
@@ -158,10 +199,22 @@ const INSERT_FACTORIES = {
 
 export const INSERT_TYPES = Object.keys(INSERT_FACTORIES);
 
-export function createInsert(context, { type, ...options }) {
+/**
+ * @param {BaseAudioContext} context
+ * @param {object} config type and the effect's own options. An effect with an LFO takes its rate in Hz, or
+ *   its period in beats, which needs secondsPerBeat.
+ * @param {number} [secondsPerBeat]
+ */
+export function createInsert(context, { type, beats, ...options }, secondsPerBeat) {
   const factory = INSERT_FACTORIES[type];
   if (!factory) {
     throw new Error(`Unknown insert effect: ${type}. Known effects: ${INSERT_TYPES.join(', ')}`);
+  }
+  if (beats !== undefined) {
+    if (!(beats > 0) || !(secondsPerBeat > 0)) {
+      throw new Error(`The ${type} insert needs a positive beats value and a tempo`);
+    }
+    options.rate = 1 / (beats * secondsPerBeat);
   }
   return factory(context, options);
 }

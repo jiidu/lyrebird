@@ -195,10 +195,10 @@ h2 {
   margin-top: 10px;
 }
 
-/* The slider ends where the lanes do: the track readout is 150 px wide (see arrangement-view.js). */
+/* The slider ends where the lanes do: the track readout is 260 px wide (see arrangement-view.js). */
 @media (min-width: 790px) {
   .transport {
-    padding-right: 150px;
+    padding-right: 260px;
   }
 }
 
@@ -228,7 +228,8 @@ h2 {
 
 .legend {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 14px;
   margin: 0;
   padding: 0;
   list-style: none;

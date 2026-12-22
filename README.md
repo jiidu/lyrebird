@@ -15,7 +15,7 @@ The project started from the author's own rally game, Sisu Rally, which needed e
 - **50 instruments**: supersaws, a 303-style acid bass, reese and sub basses, pads, a physically modelled piano,
   electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, and drum kits
   for house, techno and breaks.
-- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, saturation, bit crushing,
+- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation, bit crushing,
   tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and tempo-synced ping-pong delay,
   into a glue compressor and limiter.
 - **Console era colouring**: `era: 'ps1'` or `'ps2'` gives the whole mix the band-limited, slightly grainy sound of
@@ -133,10 +133,12 @@ sound.playMusic(song);
 - **Notes**: `'C4/1'` is C4 for one beat, `r/0.5` a half-beat rest, `[C4,E4,G4]/2` a chord.
 - **Patterns**: 16 steps per bar. `X` full, `x` strong, `o` medium and `g` ghost hits; `.` is silence.
 - **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
-  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
+  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'wobble' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
 - **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`,
-  `delay`, and the type of an insert (`flanger`, `phaser`...) for its dry/wet mix.
+  `delay`, and the type of an insert (`flanger`, `phaser`, `crusher`...) for its dry/wet mix.
+- **Tempo-synced LFOs**: an insert with an LFO takes `beats` instead of `rate`: `{ type: 'wobble', beats: 0.5 }` opens
+  and closes a resonant low-pass every half beat.
 - **Changing reverb length**: give the song a second, longer reverb (`longReverb: 'cavern'`) and automate a
   channel's `longReverb` send to let its tail grow and shrink while the song plays.
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the

@@ -102,7 +102,26 @@ const EFFECT_MOVES = {
   stab: { delay: 0.85, longReverb: 0.7 },
   pad: { phaser: 0.7, delay: 0.5 }
 };
-/** Silent until a move turns them up. */
+/**
+ * Filter sweeps, LFO wobble and bit crushing: a second layer of moves that runs beside EFFECT_MOVES. cutoff
+ * and highpass are where the sweep ends, in Hz; the kick and the rumble keep the low end steady.
+ */
+const FILTER_MOVES = {
+  acid: { cutoff: 600, highpass: 700, wobble: 0.85, crusher: 0.45 },
+  reese: { wobble: 0.9, highpass: 400 },
+  breakSnare: { crusher: 0.4, highpass: 700 },
+  breakHat: { cutoff: 2500, highpass: 5000 },
+  rim: { crusher: 0.7, highpass: 2000 },
+  stab: { cutoff: 700, highpass: 1500, wobble: 0.8 },
+  pad: { wobble: 0.75, highpass: 900 }
+};
+const FILTER_MOVE_CHANCE = 0.45;
+/** Silent until a move turns them up. The wobbles run at eighths, triplets, quarters and half a bar. */
+const ACID_WOBBLE = { type: 'wobble', beats: 0.5, frequency: 1100, depth: 1.6, mix: 0 };
+const REESE_WOBBLE = { type: 'wobble', beats: 1 / 3, frequency: 420, depth: 1.5, mix: 0 };
+const STAB_WOBBLE = { type: 'wobble', beats: 1, frequency: 1300, depth: 1.5, mix: 0 };
+const PAD_WOBBLE = { type: 'wobble', beats: 2, frequency: 1200, depth: 1.8, q: 3, mix: 0 };
+const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
 const FLANGER = { type: 'flanger', rate: 0.23, delay: 0.004, depth: 0.0035, feedback: 0.7, mix: 0 };
 const PHASER = { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 };
 /** The pad's low-pass at the start and the end of an ambient moment, in Hz. */
@@ -209,7 +228,7 @@ const CHANNELS = {
   openHat: { instrument: SIZZLING_HAT, volume: 6, pan: -0.1, reverb: 0.08, inserts: [FLANGER] },
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
-  rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
+  rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4, inserts: [CRUSHER] },
   tom: { instrument: 'tom', volume: -14, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
   // Thinned out below, so the straight kick keeps the low end to itself.
   breakKick: { instrument: 'breakKick', volume: -9, highpass: 110 },
@@ -218,7 +237,7 @@ const CHANNELS = {
     volume: -5,
     highpass: 160,
     reverb: 0.06,
-    inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, FLANGER]
+    inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, CRUSHER, FLANGER]
   },
   breakHat: { instrument: BREAK_HAT, volume: -15, pan: 0.15, lowpass: 9000 },
   acid: {
@@ -229,17 +248,34 @@ const CHANNELS = {
     sidechain: 0.2,
     highpass: 90,
     minIntensity: 0.4,
-    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, PHASER]
+    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, CRUSHER, ACID_WOBBLE, PHASER]
   },
   // Kept low and out of the kick's and the acid's way: it should be felt more than heard.
-  reese: { instrument: GROWLING_REESE, volume: -15, sidechain: 0.85, highpass: 110, lowpass: 1400, minIntensity: 0.3 },
-  stab: { instrument: 'stab', volume: -14, delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.5, highpass: 300 },
+  reese: {
+    instrument: GROWLING_REESE,
+    volume: -15,
+    sidechain: 0.85,
+    highpass: 110,
+    lowpass: 1400,
+    minIntensity: 0.3,
+    inserts: [REESE_WOBBLE]
+  },
+  stab: {
+    instrument: 'stab',
+    volume: -14,
+    delay: 0.5,
+    reverb: 0.4,
+    pan: -0.2,
+    sidechain: 0.5,
+    highpass: 300,
+    inserts: [STAB_WOBBLE]
+  },
   pad: {
     instrument: 'warmPad',
     volume: -6,
     reverb: 0.6,
     highpass: 150,
-    inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
+    inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
@@ -309,6 +345,12 @@ export function generateTechno(options = {}) {
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), seventhTimeline);
   addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
+  addEffectMoves(builder, {
+    moves: FILTER_MOVES,
+    totalBars,
+    random: random.fork('filters'),
+    chance: FILTER_MOVE_CHANCE
+  });
   addTransitions(builder, sections);
   return finish(isShort ? undefined : 'groove');
 }

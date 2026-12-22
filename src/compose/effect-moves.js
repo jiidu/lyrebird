@@ -5,11 +5,11 @@
  */
 
 const BEATS_PER_BAR = 4;
-const MOVE_CHANCE = 0.65;
+const DEFAULT_MOVE_CHANCE = 0.65;
 /** Echoes and reverbs open over the last beats of a bar and ring into the next one. */
 const THROW_LENGTHS = [1, 2, 3];
 /** Sweeping effects need the whole bar to be heard moving. */
-const WHOLE_BAR_EFFECTS = ['flanger', 'phaser'];
+const WHOLE_BAR_EFFECTS = ['flanger', 'phaser', 'wobble', 'crusher', 'cutoff', 'highpass'];
 /** The move reaches its peak a little before the downbeat that ends it. */
 const RAMP_SHARE = 0.9;
 
@@ -20,13 +20,14 @@ const RAMP_SHARE = 0.9;
  *   turned up: { acid: { phaser: 0.7, delay: 0.5 } }. The names are automatable channel parameters.
  * @param {number} options.totalBars
  * @param {object} options.random
+ * @param {number} [options.chance] How likely a layer gets a move in a bar.
  */
-export function addEffectMoves(builder, { moves, totalBars, random }) {
+export function addEffectMoves(builder, { moves, totalBars, random, chance = DEFAULT_MOVE_CHANCE }) {
   for (const [channel, effects] of Object.entries(moves)) {
     const audibleBars = barsWithNotes(builder, channel);
     let previous = null;
     for (let bar = 0; bar < totalBars; bar++) {
-      if (!audibleBars.has(bar) || !random.chance(MOVE_CHANCE)) {
+      if (!audibleBars.has(bar) || !random.chance(chance)) {
         continue;
       }
       const names = Object.keys(effects);

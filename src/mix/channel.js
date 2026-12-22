@@ -55,12 +55,13 @@ function createFilter(context, type, frequency, gain = 0, q = 0.7) {
 /**
  * @param {AudioContext} context
  * @param {object} config See DEFAULT_CHANNEL. volume in dB, reverb/longReverb/delay send levels 0–1, sidechain duck depth 0–1.
- * @param {{destination:AudioNode, reverbInput?:AudioNode, longReverbInput?:AudioNode, delayInput?:AudioNode}} buses
+ * @param {{destination:AudioNode, reverbInput?:AudioNode, longReverbInput?:AudioNode, delayInput?:AudioNode, secondsPerBeat?:number}} buses
+ *   secondsPerBeat sets the tempo of inserts whose LFO is given in beats.
  */
 export function createChannel(context, config, buses) {
   const settings = { ...DEFAULT_CHANNEL, ...config, eq: { ...DEFAULT_CHANNEL.eq, ...config.eq } };
   const input = context.createGain();
-  const inserts = settings.inserts.map(insertConfig => createInsert(context, insertConfig));
+  const inserts = settings.inserts.map(insertConfig => createInsert(context, insertConfig, buses.secondsPerBeat));
   const highpass = createFilter(context, 'highpass', settings.highpass);
   const lowShelf = createFilter(context, 'lowshelf', 200, settings.eq.low);
   const midPeak = createFilter(context, 'peaking', settings.eq.midFrequency, settings.eq.mid, 0.9);
@@ -154,6 +155,11 @@ export function createChannel(context, config, buses) {
         // An exponential ramp cannot touch zero, so silence is approximated by -80 dB.
         target.param.exponentialRampToValueAtTime(Math.max(0.0001, endValue), time + duration);
       }
+    },
+
+    /** Starts the tempo-synced LFOs on a beat. */
+    syncTo(time) {
+      inserts.forEach(insert => insert.syncTo?.(time));
     },
 
     /** Sidechain ducking: dips the channel when the kick hits, the pumping sound of dance music. */

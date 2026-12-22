@@ -2,20 +2,32 @@
 
 import { channelSetting } from '../src/index.js';
 
-/** Automatable parameters shown as effects, with their names and colours. */
+/** A filter sweep this wide, in octaves, fills the height of a lane. */
+const FULL_SWEEP_OCTAVES = 5;
+const LOWEST_AUDIBLE_HZ = 30;
+
+/** Automatable parameters shown as effects, with their names and colours. Filters are measured in Hz. */
 export const EFFECTS = {
   flanger: { label: 'Flanger', color: '#ff7a66' },
   phaser: { label: 'Phaser', color: '#c99bff' },
   longReverb: { label: 'Reverb', color: '#7aa7ff' },
-  delay: { label: 'Delay', color: '#62d2a2' }
+  delay: { label: 'Delay', color: '#62d2a2' },
+  cutoff: { label: 'Low-pass', color: '#f59ac9', isFrequency: true },
+  highpass: { label: 'High-pass', color: '#5fd6e8', isFrequency: true },
+  wobble: { label: 'LFO', color: '#f4f4f4' },
+  crusher: { label: 'Crusher', color: '#b9e04a' }
 };
 export const GATE = { label: 'Gate', color: '#ffc93c' };
 
 /**
- * The stretches of the song in which an effect is turned up past the channel's own setting.
- * @returns {Array<{effect:string, from:number, rampEnd:number, to:number, base:number, level:number}>} In beats.
+ * The stretches of the song in which an effect is moved away from the channel's own setting while the
+ * channel plays.
+ * @returns {Array<{effect:string, from:number, rampEnd:number, to:number, base:number, start:number, level:number}>}
+ *   Times in beats; start and level are the effect's values at both ends of the ramp.
  */
 export function effectMoves(song, channel) {
+  const notes = song.events.filter(event => event.channel === channel);
+  const lastNoteEnd = Math.max(...notes.map(note => note.beat + note.duration));
   return Object.keys(EFFECTS).flatMap(effect => {
     const base = channelSetting(song.channels[channel], effect);
     const changes = song.automation.filter(item => item.channel === channel && item.param === effect);
@@ -23,17 +35,35 @@ export function effectMoves(song, channel) {
       .map((change, index) => ({
         effect,
         base,
+        start: changes[index - 1]?.value ?? base,
         level: change.value,
         from: change.beat,
         rampEnd: change.beat + change.rampBeats,
-        to: changes[index + 1]?.beat ?? song.lengthBeats
+        to: Math.min(changes[index + 1]?.beat ?? song.lengthBeats, lastNoteEnd)
       }))
-      .filter(move => move.level > base && move.to > move.from);
+      .filter(move => move.level !== base && move.to > move.from);
   });
 }
 
-/** The effect's level, 0–1, at a beat inside the move. */
-export function moveLevelAt(move, beat) {
-  const progress = Math.min(1, (beat - move.from) / Math.max(0.001, move.rampEnd - move.from));
-  return move.base + (move.level - move.base) * progress;
+/** The effect's value at a beat inside the move. Frequencies move evenly in octaves, as the engine ramps them. */
+export function moveValueAt({ effect, start, level, from, rampEnd }, beat) {
+  const progress = Math.min(1, (beat - from) / Math.max(0.001, rampEnd - from));
+  return EFFECTS[effect].isFrequency ? start * (level / start) ** progress : start + (level - start) * progress;
+}
+
+/** How strong a value of the move's effect is, 0-1: a filter's by how far it has moved from its open position. */
+export function strengthOf({ effect, base }, value) {
+  if (!EFFECTS[effect].isFrequency) {
+    return value;
+  }
+  const octaves = Math.abs(Math.log2(Math.max(LOWEST_AUDIBLE_HZ, value) / Math.max(LOWEST_AUDIBLE_HZ, base)));
+  return Math.min(1, octaves / FULL_SWEEP_OCTAVES);
+}
+
+export function formatEffectValue(effect, value) {
+  return EFFECTS[effect].isFrequency ? `${Math.round(value)} Hz` : toPercent(value);
+}
+
+export function toPercent(share) {
+  return `${Math.round(share * 100)} %`;
 }

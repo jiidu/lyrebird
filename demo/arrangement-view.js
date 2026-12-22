@@ -1,15 +1,16 @@
 /* The song as it is played: one lane per mixer channel, every note where it sounds, and a moving playhead. */
 
 import { prepareCanvas } from './canvas.js';
-import { EFFECTS, GATE, effectMoves, moveLevelAt } from './effects.js';
+import { EFFECTS, GATE, effectMoves, formatEffectValue, moveValueAt, strengthOf, toPercent } from './effects.js';
 
 const LANE_HEIGHT = 14;
 /** Matches the label column of the transport below, so the playhead and the slider line up. */
 const LABEL_WIDTH = 96;
 /** What each track's effects are doing right now, right of the lanes; left out on narrow screens. */
-const READOUT_WIDTH = 150;
+const READOUT_WIDTH = 260;
 const READOUT_MIN_CANVAS_WIDTH = 700;
 const GATE_COLUMN = 66;
+const EFFECT_COLUMN = 84;
 const NOTE_HEIGHT = 4;
 const LANE_PADDING = 2;
 const MIN_NOTE_WIDTH = 2;
@@ -127,32 +128,32 @@ function drawMoves(context, moves, top, beatToX) {
   for (const move of moves) {
     context.fillStyle = EFFECTS[move.effect].color;
     context.beginPath();
+    const startTop = bottom - height * strengthOf(move, move.start);
+    const levelTop = bottom - height * strengthOf(move, move.level);
     context.moveTo(beatToX(move.from), bottom);
-    context.lineTo(beatToX(move.rampEnd), bottom - height * move.level);
-    context.lineTo(beatToX(move.to), bottom - height * move.level);
+    context.lineTo(beatToX(move.from), startTop);
+    context.lineTo(beatToX(Math.min(move.rampEnd, move.to)), levelTop);
+    context.lineTo(beatToX(move.to), levelTop);
     context.lineTo(beatToX(move.to), bottom);
     context.fill();
   }
   context.globalAlpha = 1;
 }
 
-/** The effect being turned up on this track and the gate of its latest note, in percent. */
+/** The effects being moved on this track, side by side, and the gate of its latest note. */
 function drawReadout(context, lane, y, x, beat) {
-  const move = lane.moves.find(({ from, to }) => beat >= from && beat < to);
-  if (move) {
+  const activeMoves = lane.moves.filter(({ from, to }) => beat >= from && beat < to);
+  activeMoves.forEach((move, index) => {
     const { label, color } = EFFECTS[move.effect];
+    const value = formatEffectValue(move.effect, moveValueAt(move, beat));
     context.fillStyle = color;
-    context.fillText(`${label} ${toPercent(moveLevelAt(move, beat))}`, x + GATE_COLUMN, y);
-  }
+    context.fillText(`${label} ${value}`, x + GATE_COLUMN + index * EFFECT_COLUMN, y);
+  });
   const latest = lane.notes.findLast(note => note.beat <= beat);
   if (latest?.gate !== undefined && beat - latest.beat < 1) {
     context.fillStyle = GATE.color;
     context.fillText(`${GATE.label} ${toPercent(latest.gate)}`, x, y);
   }
-}
-
-function toPercent(share) {
-  return `${Math.round(share * 100)} %`;
 }
 
 /** Higher notes sit higher in the lane; a lane with a single pitch keeps them in the middle. */
