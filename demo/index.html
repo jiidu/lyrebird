@@ -9,6 +9,7 @@
       content="Synthesized electronic music for browser games, composed and played live in the browser."
     />
     <link rel="stylesheet" href="demo.css" />
+    <link id="changelog" rel="alternate" type="text/markdown" href="../CHANGELOG.md" />
   </head>
   <body>
     <canvas id="stage" class="stage" aria-hidden="true"></canvas>
@@ -22,7 +23,10 @@
           <button id="full-view" class="chip" aria-pressed="false">Full view</button>
         </div>
       </div>
-      <p class="tagline">Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
+      <div class="tagline">
+        <p>Music for games, composed and synthesized live in your browser. No recordings, no samples.</p>
+        <button id="open-patch-notes" class="chip">Patch notes</button>
+      </div>
     </header>
 
     <main class="player">
@@ -67,6 +71,14 @@
       </div>
       <p class="status" id="now-playing" aria-live="polite">Press play.</p>
     </main>
+
+    <dialog id="patch-notes" class="patch-notes" aria-labelledby="patch-notes-title">
+      <form method="dialog" class="patch-notes-heading">
+        <h2 id="patch-notes-title">Patch notes</h2>
+        <button class="chip">Close</button>
+      </form>
+      <div id="patch-notes-content" class="patch-notes-content" tabindex="0">Loading…</div>
+    </dialog>
 
     <script type="module" src="demo.js"></script>
   </body>

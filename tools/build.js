@@ -25,25 +25,28 @@ await buildDemoPage();
 
 /**
  * Browsers refuse ES modules on file:// pages, so the demo is bundled into one classic script and
- * inlined with its stylesheet and logo. The page then works from disk, from any static host or as an attachment.
+ * inlined with its stylesheet, logo and changelog. The page then works from disk, from any static host or as an attachment.
  */
 async function buildDemoPage() {
   const STYLESHEET_TAG = '<link rel="stylesheet" href="demo.css" />';
   const SCRIPT_TAG = '<script type="module" src="demo.js"></script>';
   const html = await readFile('demo/index.html', 'utf8');
   const LOGO_SOURCE = 'src="logo.svg"';
-  for (const tag of [STYLESHEET_TAG, SCRIPT_TAG, LOGO_SOURCE]) {
+  const CHANGELOG_SOURCE = 'href="../CHANGELOG.md"';
+  for (const tag of [STYLESHEET_TAG, SCRIPT_TAG, LOGO_SOURCE, CHANGELOG_SOURCE]) {
     if (!html.includes(tag)) {
       throw new Error(`demo/index.html no longer contains ${tag}; update tools/build.js`);
     }
   }
   const css = await readFile('demo/demo.css', 'utf8');
   const logo = await readFile('demo/logo.svg', 'base64');
+  const changelog = await readFile('CHANGELOG.md', 'base64');
   const bundle = await build({ ...shared, entryPoints: ['demo/demo.js'], format: 'iife', write: false });
   // A literal "</script" inside the code would end the inline script element early.
   const script = bundle.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const page = html
     .replace(LOGO_SOURCE, () => `src="data:image/svg+xml;base64,${logo}"`)
+    .replace(CHANGELOG_SOURCE, () => `href="data:text/markdown;base64,${changelog}"`)
     .replace(STYLESHEET_TAG, () => `<style>\n${css}</style>`)
     .replace(SCRIPT_TAG, () => `<script>\n${script}</script>`);
   await writeFile('dist/lyrebird-demo.html', page);

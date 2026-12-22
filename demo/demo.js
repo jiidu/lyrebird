@@ -5,6 +5,7 @@ import { DEMO_TRACKS } from './tracks.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
+import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
@@ -235,6 +236,12 @@ showSong(firstSong);
 performanceView.measureAudioLoad(firstSong);
 const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
 buildScenePicker();
+setUpPatchNotes({
+  button: document.getElementById('open-patch-notes'),
+  dialog: document.getElementById('patch-notes'),
+  content: document.getElementById('patch-notes-content'),
+  sourceUrl: document.getElementById('changelog').href
+});
 
 elements.seek.addEventListener('input', () => {
   seeking = true;

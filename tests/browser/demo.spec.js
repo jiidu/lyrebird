@@ -159,3 +159,21 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
   ]);
   expect(names).toEqual(['function', 'function', 10]);
 });
+
+for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
+  test(`${url}: the patch notes tell what is coming next and what is new`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(url);
+    const version = await page.locator('#version').textContent();
+    const dialog = page.getByRole('dialog', { name: 'Patch notes' });
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Patch notes' }).click();
+    const sections = dialog.locator('section');
+    await expect(sections.nth(0)).toContainText('Coming next');
+    await expect(sections.nth(0)).toContainText('export button');
+    await expect(sections.nth(1).getByRole('heading')).toHaveText(version);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}

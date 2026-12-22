@@ -1,5 +1,13 @@
 # Changelog
 
+## Coming next
+
+- An export button.
+
+## 0.2.20
+
+- The demo page has patch notes, opened from a button at the top, that also tell what is coming next.
+
 ## 0.2.19
 
 - The README tells about the idea behind the project: machine music made by a machine, without an AI model or a

@@ -86,6 +86,55 @@ h3 {
   color: var(--muted);
 }
 
+.patch-notes {
+  width: min(640px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--text);
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.patch-notes::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.patch-notes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.patch-notes-heading h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* The notes scroll under the heading, so that the close button stays in reach. */
+.patch-notes-content {
+  max-height: 70vh;
+  padding: 4px 20px 16px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.patch-notes-content h3 {
+  margin-top: 14px;
+  font-size: 0.95rem;
+}
+
+/* What is coming next stands out from what is already there. */
+.patch-notes-content section:first-child h3 {
+  color: var(--accent);
+}
+
+.patch-notes-content ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
 /* The visualizer buttons fill the empty end of the logo's row. */
 .visualizers {
   display: flex;
@@ -111,7 +160,16 @@ h1 {
 }
 
 .tagline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
   margin: 4px 0 0;
+}
+
+.tagline p {
+  margin: 0;
 }
 
 .player {

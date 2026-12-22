@@ -232,7 +232,8 @@ npm run format         # Prettier
 npm run bump           # raises the last number of the version
 ```
 
-Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number.
+Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number. The
+demo page shows that file as its patch notes; what is planned goes under "Coming next" at its top.
 
 `dist/lyrebird-demo.html` is the demo page as one file, with the engine, styles and script inlined: open it from disk,
 host it anywhere or send it as an attachment.
