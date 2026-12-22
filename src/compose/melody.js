@@ -516,7 +516,32 @@ export function generateMelody(
       writeMotif(context, barStart, symbol, target);
     }
   });
+  foldWideLeaps(context.notes, range);
   return shapeDynamics(context.notes, startBeat, bars * beatsPerBar, velocity, random);
+}
+
+const SEMITONES_PER_OCTAVE = 12;
+
+/**
+ * The last safeguard of singable lines: a note more than an octave from the one before moves an octave
+ * towards it, as long as it stays in range and the jump to the following note does not grow too wide.
+ * Wide jumps can still appear where a motif's shape meets the edge of the range.
+ */
+function foldWideLeaps(notes, range) {
+  for (let position = 1; position < notes.length; position++) {
+    const leap = notes[position].midi - notes[position - 1].midi;
+    if (Math.abs(leap) <= SEMITONES_PER_OCTAVE) {
+      continue;
+    }
+    const direction = -Math.sign(leap);
+    const midi = notes[position].midi + direction * SEMITONES_PER_OCTAVE;
+    const next = notes[position + 1];
+    const fitsRange = midi >= range.low && midi <= range.high;
+    const nextStaysClose = !next || Math.abs(next.midi - midi) <= SEMITONES_PER_OCTAVE;
+    if (fitsRange && nextStaysClose) {
+      notes[position] = { ...notes[position], midi, index: notes[position].index + direction * SCALE_LENGTH };
+    }
+  }
 }
 
 /** An arch: the melody climbs towards the middle of the phrase and settles towards its end. */
@@ -585,6 +610,12 @@ function realizeMotif(context, motif, barStart, isSequence) {
 const OUT_OF_RANGE_PENALTY = 2;
 /** How much an octave shift's jump from the previous note counts against it, per scale step. */
 const ENTRY_LEAP_PENALTY = 0.5;
+/**
+ * Entries wider than a seventh (6 scale steps) cost far more: snapping to a chord tone can add another
+ * step, and a jump past the octave sounds like a different voice, not a melody.
+ */
+const MAX_COMFORTABLE_ENTRY_STEPS = 6;
+const WIDE_ENTRY_PENALTY = 10;
 
 /**
  * Fits a figure into the range: picks the octave that keeps most of it inside without a big jump from
@@ -598,7 +629,9 @@ function fitRange(context, indices) {
   for (let octaves = -3; octaves <= 3; octaves++) {
     const shifted = indices.map(index => index + octaves * SCALE_LENGTH);
     const outside = shifted.reduce((sum, index) => sum + Math.max(0, context.low - index, index - context.high), 0);
-    const cost = outside * OUT_OF_RANGE_PENALTY + Math.abs(shifted[0] - previous) * ENTRY_LEAP_PENALTY;
+    const entryLeap = Math.abs(shifted[0] - previous);
+    const wideness = Math.max(0, entryLeap - MAX_COMFORTABLE_ENTRY_STEPS);
+    const cost = outside * OUT_OF_RANGE_PENALTY + entryLeap * ENTRY_LEAP_PENALTY + wideness * WIDE_ENTRY_PENALTY;
     if (cost < bestCost) {
       bestCost = cost;
       best = shifted;
