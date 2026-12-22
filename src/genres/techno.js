@@ -12,7 +12,7 @@ import { addAcidLine } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
-import { createGateMotion } from '../compose/gate.js';
+import { AGGRESSIVE_GATE_MOTIONS, createGateMotion } from '../compose/gate.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import {
@@ -165,10 +165,17 @@ const CRASH_PUSH_BEATS = 1.5;
 /** Steps per bar of the acid line that jump to the seventh or the high third of the chord. */
 const ACID_TENSION = 2;
 
-/** The 'acid' preset with an edge: accents open the filter further and there is a little more drive. */
+/** The acid line's gate takes a new motion every half bar. */
+const ACID_GATE_BEATS = 2;
+
+/**
+ * The 'acid' preset with an edge: accents open the filter further, there is a little more drive, and notes
+ * stop dead, so that a short gate is heard as short.
+ */
 const SNARLING_ACID = {
   ...INSTRUMENT_PRESETS.acid,
   filter: { ...INSTRUMENT_PRESETS.acid.filter, q: 14, velocity: 1.9 },
+  amp: { ...INSTRUMENT_PRESETS.acid.amp, release: 0.012 },
   glide: 0.09,
   body: { drive: 4.5 }
 };
@@ -355,7 +362,10 @@ export function generateTechno(options = {}) {
     key,
     random: roundRandom('acid'),
     tension: ACID_TENSION,
-    gateAt: createGateMotion(random.fork('acid gate'), totalBars)
+    gateAt: createGateMotion(roundRandom('acid gate'), totalBars, {
+      motions: AGGRESSIVE_GATE_MOTIONS,
+      beatsPerMotion: ACID_GATE_BEATS
+    })
   });
   addReese(builder, {
     sections: sectionsNamed(sections, ...Object.keys(REESE_OPENNESS)),

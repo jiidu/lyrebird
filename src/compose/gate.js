@@ -1,11 +1,11 @@
 /*
- * Moving gate lengths: how long each note of a loop is held changes from bar to bar, as if someone kept
+ * Moving gate lengths: how long each note of a loop is held changes from bar to bar or faster, as if someone kept
  * turning the gate knob while the sequence runs. The notes stay the same, but the line goes from clipped
  * and nervous to long and smeared and back.
  */
 
 const BEATS_PER_BAR = 4;
-/** Gate motions over one bar as [start, end], 1 being the note's full length. */
+/** Gate motions as [start, end], 1 being the note's full length. */
 const GATE_MOTIONS = [
   [0.3, 0.3],
   [0.25, 1],
@@ -13,20 +13,31 @@ const GATE_MOTIONS = [
   [1, 1],
   [0.5, 0.25]
 ];
+/** For a lead line: down to clicks, with wide sweeps between the extremes. */
+export const AGGRESSIVE_GATE_MOTIONS = [
+  [0.08, 0.08],
+  [0.08, 1],
+  [1, 0.08],
+  [1, 1],
+  [0.35, 0.08],
+  [0.18, 0.18]
+];
 
 /**
- * A gate that takes a new motion every bar, never the same one twice in a row.
+ * A gate that keeps taking new motions, never the same one twice in a row.
  * @param {object} random
  * @param {number} totalBars
+ * @param {{motions?:Array<[number, number]>, beatsPerMotion?:number}} [options]
  * @returns {(beat:number) => number} The gate length at a beat, as a share of the full note.
  */
-export function createGateMotion(random, totalBars) {
-  const motions = [];
-  for (let bar = 0; bar < totalBars; bar++) {
-    motions.push(random.pick(GATE_MOTIONS.filter(motion => motion !== motions[bar - 1])));
+export function createGateMotion(random, totalBars, { motions = GATE_MOTIONS, beatsPerMotion = BEATS_PER_BAR } = {}) {
+  const sequence = [];
+  const count = Math.ceil((totalBars * BEATS_PER_BAR) / beatsPerMotion);
+  for (let index = 0; index < count; index++) {
+    sequence.push(random.pick(motions.filter(motion => motion !== sequence[index - 1])));
   }
   return beat => {
-    const [from, to] = motions[Math.floor(beat / BEATS_PER_BAR)];
-    return from + (to - from) * ((beat % BEATS_PER_BAR) / BEATS_PER_BAR);
+    const [from, to] = sequence[Math.floor(beat / beatsPerMotion)];
+    return from + (to - from) * ((beat % beatsPerMotion) / beatsPerMotion);
   };
 }

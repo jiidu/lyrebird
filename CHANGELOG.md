@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.14
+
+- Techno's acid line moves its gate harder and twice as often, from full notes down to very short clicks, and
+  differently every round.
+
 ## 0.2.13
 
 - Techno's acid line plays without gaps again; the gaps stay in the kick, the bass, the hats and the percussion.
