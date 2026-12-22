@@ -1,8 +1,10 @@
 /*
- * Rally house: the energetic, funky house of late-90s PlayStation rally games, where a four-on-the-floor
- * kick drives a breakbeat snare layer, organ stabs, a funk guitar and brass hits.
- *   intro → drive → break → push (hook) → breakdown (pads, riser) → final (hook, octave layer) → outro
- * 126–130 bpm, Dorian or minor seventh vamps, PS1 colouring by default.
+ * Rally house: the driving house of late-90s PlayStation rally games, where a four-on-the-floor kick
+ * pushes a breakbeat snare layer, organ stabs, a muted funk guitar and brass hits.
+ *   intro → drive → break → push (hook) → breakdown (pads, riser) → final (hook, low double) → outro
+ * 126–130 bpm, mostly minor. The sound follows the darker balance of the trance and techno generators:
+ * cymbals and percussion are low-passed and sparse, and the lead is a filtered supersaw in a middle
+ * register, so the energy comes from the groove rather than from treble. PS1 colouring by default.
  */
 
 import { PROGRESSIONS, voiceTimeline, chordAt } from '../compose/harmony.js';
@@ -18,15 +20,19 @@ const BASS_LOW = 36;
 const ORGAN_RHYTHMS = ['..x..x....x..x..', 'x..x..x...x.....', '..x...x...x...x.'];
 /** Funk guitar: muted 16th "chicken scratch" with the accents on the off-beats. */
 const GUITAR_RHYTHM = 'g.xg.gx.g.xg.gxg';
+/** [16th step, semitones above the root, length in beats]: rooted and rolling, one octave pop per bar. */
 const BASS_PATTERN = [
   [0, 0, 0.5],
-  [3, 12, 0.25],
+  [3, 0, 0.25],
   [6, 0, 0.25],
   [8, 0, 0.5],
   [10, 12, 0.25],
-  [11, 10, 0.25],
+  [11, 0, 0.25],
   [14, 7, 0.25]
 ];
+const LEAD_RANGE = { low: 60, high: 79 };
+/** The lead's fully open filter: bright enough to cut through, dark enough to stay out of the cymbals. */
+const LEAD_CUTOFF = 6000;
 
 const FORM = [
   { name: 'intro', bars: 8 },
@@ -41,35 +47,44 @@ const FORM = [
 const CHANNELS = {
   kick: { instrument: 'kick', volume: -3, sidechainSource: true, highpass: 30, straight: true },
   breakKick: { instrument: 'breakKick', volume: -14, highpass: 60 },
-  snare: { instrument: 'breakSnare', volume: -8, reverb: 0.15 },
-  clap: { instrument: 'clap', volume: -11, reverb: 0.2 },
-  closedHat: { instrument: 'closedHat', volume: -16, pan: 0.2 },
-  openHat: { instrument: 'openHat', volume: -12, pan: -0.15 },
-  tambourine: { instrument: 'tambourine', volume: -17, pan: 0.35, minIntensity: 0.3 },
+  snare: { instrument: 'breakSnare', volume: -12, reverb: 0.15, lowpass: 4500 },
+  clap: { instrument: 'clap', volume: -12, reverb: 0.2, lowpass: 6000 },
+  closedHat: { instrument: 'closedHat', volume: -18, pan: 0.2, lowpass: 9000 },
+  openHat: { instrument: 'openHat', volume: -15, pan: -0.15, lowpass: 9000 },
   conga: { instrument: 'conga', volume: -15, pan: -0.35, minIntensity: 0.4 },
   bass: { instrument: 'houseBass', volume: -6, sidechain: 0.45, highpass: 35 },
   organ: {
     instrument: 'organ',
-    volume: -12,
+    volume: -13,
     sidechain: 0.35,
     highpass: 160,
+    lowpass: 4500,
     reverb: 0.15,
     inserts: [{ type: 'chorus', mix: 0.35 }]
   },
-  guitar: { instrument: 'funkGuitar', volume: -12, pan: 0.3, delay: 0.1, minIntensity: 0.4 },
-  brass: { instrument: 'brass', volume: -10, reverb: 0.25, highpass: 150 },
+  guitar: { instrument: 'funkGuitar', volume: -15, pan: 0.3, delay: 0.1, lowpass: 3500, minIntensity: 0.4 },
+  brass: { instrument: 'brass', volume: -12, reverb: 0.25, highpass: 150, lowpass: 5000 },
   lead: {
-    instrument: 'squareLead',
+    instrument: 'supersawLead',
     volume: -9,
     delay: 0.25,
-    reverb: 0.2,
-    sidechain: 0.25,
+    reverb: 0.3,
+    sidechain: 0.3,
     highpass: 200,
+    lowpass: LEAD_CUTOFF,
     minIntensity: 0.5
   },
-  leadOctave: { instrument: 'supersawLead', volume: -18, delay: 0.2, reverb: 0.3, highpass: 400, minIntensity: 0.7 },
+  leadLow: {
+    instrument: 'supersawLead',
+    volume: -16,
+    reverb: 0.3,
+    sidechain: 0.3,
+    highpass: 150,
+    lowpass: 3000,
+    minIntensity: 0.7
+  },
   pad: { instrument: 'supersawPad', volume: -14, reverb: 0.5, sidechain: 0.5, highpass: 180 },
-  crash: { instrument: 'crash', volume: -14, reverb: 0.3 },
+  crash: { instrument: 'crash', volume: -17, reverb: 0.3, lowpass: 10000 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 }
 };
 
@@ -78,7 +93,7 @@ export function generateRallyHouse(options = {}) {
     genre: 'rallyHouse',
     title: 'Rally house',
     keys: ['A', 'G', 'E', 'D', 'C', 'F'],
-    mode: ['dorian', 'minor'],
+    mode: ['minor', 'minor', 'dorian'],
     tempos: [126, 128, 130],
     form: FORM,
     progressions: PROGRESSIONS.rallyHouse,
@@ -94,8 +109,8 @@ export function generateRallyHouse(options = {}) {
     timeline,
     startBeat: 0,
     bars: HOOK_BARS,
-    style: 'house',
-    range: { low: 67, high: 86 },
+    style: 'trance',
+    range: LEAD_RANGE,
     velocity: 0.85
   });
   const variedHook = ornamentMelody(random.fork('variation'), hook, { key, timeline, amount: 0.5 });
@@ -117,7 +132,6 @@ export function generateRallyHouse(options = {}) {
     }
     if (full) {
       builder.pattern('clap', start, '....x.......x...', { bars: part.bars });
-      builder.pattern('tambourine', start, '..x...x...x...xx', { bars: part.bars });
       builder.pattern('conga', start, 'x..o..x...o.x...', { bars: part.bars, note: 60 });
       addBass(builder, timeline, part, beatOf);
       for (const entry of chordsIn(voiced, part)) {
@@ -128,13 +142,13 @@ export function generateRallyHouse(options = {}) {
           builder.chord('guitar', entry.beat + hit.step * STEP_BEATS, entry.notes.slice(-2), 0.12, 0.8 * hit.velocity)
         );
       }
-      // Brass hits on the first beat of every 8-bar phrase, with a pickup before it.
+      // Brass hits on the first beat of every 8-bar phrase, with a pickup before it; one crash per section.
       for (let bar = part.startBar; bar < part.endBar; bar += 8) {
         const entry = voiced.find(item => item.beat === beatOf(bar));
-        builder.chord('brass', beatOf(bar) - 0.5, entry.notes, 0.25, 0.7);
-        builder.chord('brass', beatOf(bar), entry.notes, 0.75, 0.9);
-        builder.note('crash', beatOf(bar), 49, 4, 0.8);
+        builder.chord('brass', beatOf(bar) - 0.5, entry.notes, 0.25, 0.6);
+        builder.chord('brass', beatOf(bar), entry.notes, 0.75, 0.8);
       }
+      builder.note('crash', start, 49, 4, 0.7);
     }
     if (part.name === 'breakdown' || part.name === 'break') {
       for (const entry of chordsIn(voiced, part)) {
@@ -163,13 +177,13 @@ function addHooks(builder, { hook, variedHook, section, beatOf }) {
   // The breakdown teases the hook behind a closing filter, with a snare roll and riser into the final.
   addNotes(builder, 'lead', moveMelody(hook, { beats: beatOf(breakdown.startBar + 8), velocityScale: 0.8 }));
   builder.automate('lead', beatOf(breakdown.startBar + 8), 'cutoff', 600);
-  builder.automate('lead', beatOf(breakdown.startBar + 8), 'cutoff', 14000, beatOf(8));
+  builder.automate('lead', beatOf(breakdown.startBar + 8), 'cutoff', LEAD_CUTOFF, beatOf(8));
   addSnareRoll(builder, 'snare', beatOf(breakdown.startBar + 8), 8);
   builder.note('riser', beatOf(breakdown.startBar + 8), 60, beatOf(8), 0.8);
-  builder.automate('lead', beatOf(final.startBar), 'cutoff', 20000);
+  builder.automate('lead', beatOf(final.startBar), 'cutoff', LEAD_CUTOFF);
   for (let bar = final.startBar; bar < final.endBar; bar += HOOK_BARS) {
     const melody = (bar - final.startBar) % 16 === 0 ? variedHook : hook;
     addNotes(builder, 'lead', moveMelody(melody, { beats: beatOf(bar) }));
-    addNotes(builder, 'leadOctave', moveMelody(melody, { beats: beatOf(bar), octaves: 1, velocityScale: 0.75 }));
+    addNotes(builder, 'leadLow', moveMelody(melody, { beats: beatOf(bar), octaves: -1, velocityScale: 0.8 }));
   }
 }
