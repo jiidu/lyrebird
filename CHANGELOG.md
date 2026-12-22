@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- demo-song, the one example song: a one-minute techno loop (`form: 'short'`) of a hard section, an ambient one and a
+  peak.
+- Techno: bass from the first bar, a tenser acid line over a low reese, a chopped Amen-style break with a sharp snare,
+  loud open hats that alternate with the kick, more crashes, moving gate lengths, double kicks, kick and tom fills, and rising snare rolls.
+- A second, longer reverb per song (`longReverb`) whose sends can be automated, and a cavern reverb preset.
+- The dry/wet mix of inserts can be automated, and techno's layers take turns with flanger, phaser, delay and reverb.
+- `createAnalyser()` taps the output and `music.schedulingMilliseconds` counts the time spent on the page's thread.
+- The demo page shows a live spectrum, notes, tracks with their effects and a performance meter over a low-poly rally
+  stage, with a logo.
+- The version is available as `VERSION`.
+
 ## 0.1.0
 
 First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attribution term (see `NOTICE`).
@@ -7,9 +20,7 @@ First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attrib
 - Music engine: lookahead scheduler, song format, `SongBuilder`, note and drum pattern notation, looping, crossfades,
   adaptive intensity, and beat, bar, marker and end callbacks.
 - Mixer: per-channel EQ, filters, sidechain ducking, inserts (chorus, phaser, flanger, saturation, crusher, tremolo, autopan), reverb
-  and delay sends, an optional second, longer reverb whose sends can be automated, and a master bus with glue
-  compression and limiting. PS1 and PS2 era colouring.
-- An analyser tap on the output and a scheduling time counter, for spectrum and performance displays.
+  and delay sends, and a master bus with glue compression and limiting. PS1 and PS2 era colouring.
 - 50 instruments: subtractive and FM synths with per-note filter sweeps, re-pitchable drums, a modelled piano, Karplus–Strong plucks, modal
   mallets and bells, drum kits and transition effects.
 - Composition: genre chord progressions, voice leading, rootless voicings, rule-based melodies with motifs and
@@ -18,5 +29,4 @@ First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attrib
   liquid drum & bass and ambient.
 - 22 sound effects with random variation.
 - Offline rendering and WAV export.
-- A demo page with a demo track, play, stop and seeking, a live spectrum, notes and tracks, and a performance meter,
-  built into one self-contained HTML file.
+- A demo page with a demo track, play, stop and seeking, built into one self-contained HTML file.

@@ -1,5 +1,6 @@
 /* Lyrebird public API. */
 
+export { VERSION } from './version.js';
 export { Lyrebird } from './engine.js';
 export { generateSong, GENRES } from './genres/index.js';
 export { SongBuilder } from './music/song-builder.js';

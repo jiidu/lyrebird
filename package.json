@@ -1,6 +1,6 @@
 {
   "name": "lyrebird",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sound engine for browser games: synthesized music in many genres and sound effects, built on the Web Audio API",
   "type": "module",
   "main": "./src/index.js",
@@ -16,6 +16,8 @@
   ],
   "scripts": {
     "build": "node tools/build.js",
+    "bump": "npm version patch --no-git-tag-version",
+    "version": "node tools/sync-version.js",
     "serve": "node tools/serve.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -181,7 +181,10 @@ npm run serve          # http://localhost:8317: the demo page, using src/ direct
 npm test               # unit tests (node --test) and browser tests (Playwright, Chromium)
 npm run build          # dist/lyrebird.js, dist/lyrebird.global.js and dist/lyrebird-demo.html
 npm run format         # Prettier
+npm run bump           # raises the last number of the version
 ```
+
+Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number.
 
 `dist/lyrebird-demo.html` is the demo page as one file, with the engine, styles and script inlined: open it from disk,
 host it anywhere or send it as an attachment.
