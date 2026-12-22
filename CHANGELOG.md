@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13
+
+- Techno's acid line plays without gaps again; the gaps stay in the kick, the bass, the hats and the percussion.
+
 ## 0.2.12
 
 - The demo page starts the song by itself, or on the first click or key press where the browser blocks sound until then.

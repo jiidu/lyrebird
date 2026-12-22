@@ -20,7 +20,8 @@ const GAPS = {
 };
 
 /**
- * Removes notes from parts that are already written.
+ * Removes notes from parts that are already written. Meant for parts without slides: a slide would lose the
+ * note it starts from.
  * @param {object} builder
  * @param {object} options
  * @param {Object<string, {chance:number, gaps:string[], keepEveryFourth?:boolean}>} options.parts Per channel: how
@@ -44,16 +45,4 @@ export function addGaps(builder, { parts, totalBars, random }) {
     }
   }
   builder.song.events = builder.song.events.filter(event => !dropped.has(event));
-  Object.keys(parts).forEach(channel => removeBrokenSlides(builder, channel));
-}
-
-/** A slide needs the note it comes from: after a gap the next note starts at its own pitch. */
-function removeBrokenSlides(builder, channel) {
-  const notes = builder.song.events.filter(event => event.channel === channel).sort((a, b) => a.beat - b.beat);
-  notes.forEach((note, index) => {
-    const previous = notes[index - 1];
-    if (note.glideFrom !== undefined && !(previous && previous.beat + previous.duration >= note.beat)) {
-      delete note.glideFrom;
-    }
-  });
 }

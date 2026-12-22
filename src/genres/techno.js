@@ -111,11 +111,10 @@ const CLOSED_HAT_BARS = [
 /** The closed hats change speed this often. */
 const CLOSED_HAT_PHRASE_BARS = 2;
 /**
- * Where the rhythm leaves something out (see compose/gaps.js): the acid line most often, the kick seldom. The
- * open hat and the snares never do, because they hold the groove together.
+ * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often, the kick seldom. The
+ * acid line, the open hat and the snares never do, because they carry the groove.
  */
 const RHYTHM_GAPS = {
-  acid: { chance: 0.6, gaps: ['notes', 'notes', 'beat', 'tail'] },
   reese: { chance: 0.4, gaps: ['beat'] },
   kick: { chance: 0.25, gaps: ['beat'], keepEveryFourth: true },
   breakKick: { chance: 0.35, gaps: ['notes'] },

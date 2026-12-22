@@ -345,12 +345,10 @@ test('techno leaves gaps in its rhythm but always plays downbeats and the first 
   for (const start of sounding) {
     assert.equal(beatsOf('kick', start).length, 4);
   }
-  const acidCounts = barStarts.map(start => beatsOf('acid', start).length);
-  assert.ok(Math.min(...acidCounts) <= Math.max(...acidCounts) - 4, 'the acid line opens up');
-  const acid = song.events.filter(event => event.channel === 'acid').sort((a, b) => a.beat - b.beat);
-  acid.forEach((note, index) => {
-    if (note.glideFrom !== undefined) {
-      assert.equal(note.glideFrom, acid[index - 1].midi, 'a slide starts from the note before it');
-    }
-  });
+  // The acid line plays the same steps in every pass of its two-bar loop.
+  const acidSteps = start => beatsOf('acid', start).map(event => event.beat - start);
+  for (const start of barStarts) {
+    const isSecondBar = (start / 4) % 2 === 1;
+    assert.deepEqual(acidSteps(start), acidSteps(isSecondBar ? 4 : 0), 'the acid line has no gaps');
+  }
 });
