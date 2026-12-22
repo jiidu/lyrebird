@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.19
+
+- The README tells about the idea behind the project: machine music made by a machine, without an AI model or a
+  data centre behind every song.
+
 ## 0.2.18
 
 - The ambient part of the one-minute techno form moves: each round of an endless song has it in another place, once in

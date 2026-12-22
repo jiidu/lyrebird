@@ -20,6 +20,10 @@ The point is not to add more AI slop to the world. There is no AI model in Lyreb
 people's music. It is a music algorithm in the old sense: music theory, rules and seeded chance, written down as code
 that anyone can read and change. The aim is music that is interesting to listen to.
 
+It also means that **no song needs an AI model to generate it**. Every new song is composed by a small script on the
+listener's own device, without a request to a data centre. That saves energy and other natural resources, and nobody has
+to clear a forest for a data centre just to have new music in a game.
+
 ## Background
 
 The author, JP Hakoluoto, was already making music some twenty years ago with Jeskola Buzz, and has used trackers such as
@@ -28,6 +32,9 @@ chopped breaks, filters that keep moving, and effects played as if they were ins
 
 Letting a program do the composing is not new here either. The author wrote their first automatic music algorithms around
 2014, with a Nokia Lumia phone generating the music.
+
+Behind all of it is an idea that has always fascinated JP: machine music that is made by the machine itself. Lyrebird is
+one more step towards it.
 
 ## How it composes
 
