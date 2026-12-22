@@ -5,7 +5,7 @@
  */
 
 import { createInstrument } from '../instruments/index.js';
-import { createChannel, DEFAULT_CHANNEL } from '../mix/channel.js';
+import { createChannel, channelSetting } from '../mix/channel.js';
 import { createReverb } from '../effects/reverb.js';
 import { createPingPongDelay } from '../effects/delay.js';
 import { createEraTone } from './tone.js';
@@ -255,16 +255,10 @@ function automationStateAt(song, beat) {
     const config = song.channels[item.channel];
     state[item.channel] ??= {};
     if (state[item.channel][item.param] === undefined) {
-      state[item.channel][item.param] = initialValue(config, item.param);
+      state[item.channel][item.param] = channelSetting(config, item.param);
     }
   }
   return state;
-}
-
-function initialValue(config, param) {
-  const settings = { ...DEFAULT_CHANNEL, ...config };
-  // The automatable 'cutoff' is the channel's lowpass setting; the other names match their settings.
-  return param === 'cutoff' ? settings.lowpass : settings[param];
 }
 
 /** Catches the mistakes that would otherwise fail silently in the middle of playback. */

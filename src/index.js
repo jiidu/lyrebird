@@ -9,6 +9,7 @@ export { createInstrument, listInstruments } from './instruments/index.js';
 export { INSTRUMENT_PRESETS } from './instruments/presets.js';
 export { SFX_PRESETS } from './sfx/sfx.js';
 export { REVERB_PRESETS } from './effects/reverb.js';
+export { channelSetting } from './mix/channel.js';
 export { INSERT_TYPES } from './effects/inserts.js';
 export { renderSong, renderSfx, encodeWav } from './offline.js';
 export { noteToMidi, midiToNoteName, midiToFrequency, createKey, parseRoman, SCALES } from './core/theory.js';

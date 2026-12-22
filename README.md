@@ -131,8 +131,8 @@ sound.playMusic(song);
 - **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
   (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
-- **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`
-  and `delay`.
+- **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`,
+  `delay`, and the type of an insert (`flanger`, `phaser`...) for its dry/wet mix.
 - **Changing reverb length**: give the song a second, longer reverb (`longReverb: 'cavern'`) and automate a
   channel's `longReverb` send to let its tail grow and shrink while the song plays.
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the

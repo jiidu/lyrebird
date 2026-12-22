@@ -1,6 +1,7 @@
 /*
  * Insert effects for a mixer channel. Every insert has an input and an output node and a dispose().
- * Create them with createInsert(context, { type: 'chorus', ... }).
+ * Create them with createInsert(context, { type: 'chorus', ... }). Effects with a dry/wet balance also have
+ * mix: { wet, dry }, the two gain parameters, so the balance can be moved while the effect plays.
  */
 
 import { createSaturator, getBitCrushCurve } from '../dsp/shaper.js';
@@ -20,13 +21,14 @@ function createDryWet(context, mix) {
   wet.gain.value = mix;
   input.connect(dry).connect(output);
   wet.connect(output);
-  return { input, output, wet, nodes: [input, output, dry, wet] };
+  return { input, output, wet, mix: { wet: wet.gain, dry: dry.gain }, nodes: [input, output, dry, wet] };
 }
 
 function finish(parts, extraNodes, sources = []) {
   return {
     input: parts.input,
     output: parts.output,
+    mix: parts.mix,
     dispose() {
       sources.forEach(source => source.stop());
       [...parts.nodes, ...extraNodes].forEach(node => node.disconnect());
