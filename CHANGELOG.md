@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.15
+
+- An arpeggiator takes over techno's stab chords now and then and changes its speed on every beat, from eighths to
+  32nds and triplets. The demo page shows its speed.
+
 ## 0.2.14
 
 - Techno's acid line moves its gate harder and twice as often, from full notes down to very short clicks, and

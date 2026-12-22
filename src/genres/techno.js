@@ -13,6 +13,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { AGGRESSIVE_GATE_MOTIONS, createGateMotion } from '../compose/gate.js';
+import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import {
@@ -323,6 +324,9 @@ const CHANNELS = {
 };
 
 const STAB_BEATS = 0.4;
+/** Stabs and their arpeggios take turns in phrases of this length. */
+const STAB_PHRASE_BARS = 2;
+const ARP_CHANCE = 0.45;
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
 /**
@@ -503,16 +507,21 @@ function addReese(builder, { sections, timeline, gateAt }) {
 function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
+  const chordNotesAt = beat => voiced.find(entry => beat < entry.beat + entry.duration).notes;
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
-    for (let bar = startBar; bar < section.endBar; bar++) {
-      const entry = voiced.find(item => item.beat <= beatOf(bar) && item.beat + item.duration > beatOf(bar));
-      for (const hit of parsePattern(rhythm)) {
-        const beat = beatOf(bar) + hit.step * STEP_BEATS;
-        const gate = gateAt(beat);
-        for (const midi of entry.notes) {
-          builder.note('stab', beat, midi, STAB_BEATS * gate, 0.9 * hit.velocity, { gate });
-        }
+    for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
+      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then.
+      if (bar > startBar && random.chance(ARP_CHANCE)) {
+        addRateArp(builder, {
+          channel: 'stab',
+          startBeat: beatOf(bar),
+          beats: beatOf(STAB_PHRASE_BARS),
+          chordNotesAt,
+          random
+        });
+      } else {
+        addStabPhrase(builder, { bar, rhythm, chordNotesAt, gateAt });
       }
     }
   }
@@ -524,6 +533,18 @@ function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
       'pad',
       entry.notes.map(midi => ({ beat: entry.beat, duration: entry.duration, midi, velocity: 0.7 }))
     );
+  }
+}
+
+function addStabPhrase(builder, { bar, rhythm, chordNotesAt, gateAt }) {
+  for (let offset = 0; offset < STAB_PHRASE_BARS; offset++) {
+    for (const hit of parsePattern(rhythm)) {
+      const beat = beatOf(bar + offset) + hit.step * STEP_BEATS;
+      const gate = gateAt(beat);
+      for (const midi of chordNotesAt(beat)) {
+        builder.note('stab', beat, midi, STAB_BEATS * gate, 0.9 * hit.velocity, { gate });
+      }
+    }
   }
 }
 

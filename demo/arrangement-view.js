@@ -143,12 +143,16 @@ function drawMoves(context, moves, top, beatToX) {
 /** The effects being moved on this track, side by side, and the gate of its latest note. */
 function drawReadout(context, lane, y, x, beat) {
   const activeMoves = lane.moves.filter(({ from, to }) => beat >= from && beat < to);
-  activeMoves.forEach((move, index) => {
+  const write = (move, column) => {
     const { label, color } = EFFECTS[move.effect];
-    const value = formatEffectValue(move.effect, moveValueAt(move, beat));
     context.fillStyle = color;
-    context.fillText(`${label} ${value}`, x + GATE_COLUMN + index * EFFECT_COLUMN, y);
-  });
+    context.fillText(`${label} ${formatEffectValue(move.effect, moveValueAt(move, beat))}`, column, y);
+  };
+  // Arpeggios have no gate, so their speed takes its place.
+  activeMoves.filter(({ effect }) => effect === 'arp').forEach(move => write(move, x));
+  activeMoves
+    .filter(({ effect }) => effect !== 'arp')
+    .forEach((move, index) => write(move, x + GATE_COLUMN + index * EFFECT_COLUMN));
   const latest = lane.notes.findLast(note => note.beat <= beat);
   if (latest?.gate !== undefined && beat - latest.beat < 1) {
     context.fillStyle = GATE.color;

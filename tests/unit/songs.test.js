@@ -362,3 +362,21 @@ test('the techno acid gate goes from full notes to very short ones and moves wit
   const share = acid.filter(isVeryShort).length / acid.length;
   assert.ok(share > 0.15 && share < 0.6, `${Math.round(share * 100)} % of the notes are very short`);
 });
+
+test('the techno arpeggiator breaks the stab chords into single notes and changes speed on every beat', () => {
+  const rounds = [0, 1, 2, 3].map(round => generateSong('techno', { seed: 6, form: 'short', round }));
+  const arpeggios = rounds.map(song => song.events.filter(event => event.arpRate));
+  assert.ok(arpeggios.some(notes => notes.length > 0));
+  for (const [index, notes] of arpeggios.entries()) {
+    const stabs = rounds[index].events.filter(event => event.channel === 'stab');
+    assert.ok(stabs.length > notes.length, 'whole chords play too');
+    assert.equal(new Set(notes.map(note => note.beat)).size, notes.length, 'one note at a time');
+    const rates = new Map(notes.map(note => [Math.floor(note.beat + 1e-6), note.arpRate]));
+    for (const [beat, rate] of rates) {
+      // Two arpeggio phrases may follow each other; within one, the speed never stays.
+      if (beat % 8 !== 0 && rates.has(beat - 1)) {
+        assert.notEqual(rate, rates.get(beat - 1));
+      }
+    }
+  }
+});

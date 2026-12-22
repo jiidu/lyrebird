@@ -15,9 +15,14 @@ export const EFFECTS = {
   cutoff: { label: 'Low-pass', color: '#f59ac9', isFrequency: true },
   highpass: { label: 'High-pass', color: '#5fd6e8', isFrequency: true },
   wobble: { label: 'LFO', color: '#f4f4f4' },
-  crusher: { label: 'Crusher', color: '#b9e04a' }
+  crusher: { label: 'Crusher', color: '#b9e04a' },
+  arp: { label: 'Arp', color: '#ff9d3c' }
 };
 export const GATE = { label: 'Gate', color: '#ffc93c' };
+
+/** Musicians' names for an arpeggio's notes per beat; T stands for triplets. */
+const ARP_RATE_NAMES = { 2: '1/8', 3: '1/8T', 4: '1/16', 6: '1/16T', 8: '1/32' };
+const FASTEST_ARP_RATE = 8;
 
 /**
  * The stretches of the song in which an effect is moved away from the channel's own setting while the
@@ -28,7 +33,7 @@ export const GATE = { label: 'Gate', color: '#ffc93c' };
 export function effectMoves(song, channel) {
   const notes = song.events.filter(event => event.channel === channel);
   const lastNoteEnd = Math.max(...notes.map(note => note.beat + note.duration));
-  return Object.keys(EFFECTS).flatMap(effect => {
+  const automated = Object.keys(EFFECTS).flatMap(effect => {
     const base = channelSetting(song.channels[channel], effect);
     const changes = song.automation.filter(item => item.channel === channel && item.param === effect);
     return changes
@@ -43,6 +48,17 @@ export function effectMoves(song, channel) {
       }))
       .filter(move => move.level !== base && move.to > move.from);
   });
+  return [...automated, ...arpMoves(notes)];
+}
+
+/** One stretch per beat that an arpeggiator plays, as high as it is fast. */
+function arpMoves(notes) {
+  return notes
+    .filter(note => note.arpRate && Number.isInteger(note.beat))
+    .map(({ beat, arpRate }) => {
+      const level = arpRate / FASTEST_ARP_RATE;
+      return { effect: 'arp', base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
+    });
 }
 
 /** The effect's value at a beat inside the move. Frequencies move evenly in octaves, as the engine ramps them. */
@@ -61,6 +77,9 @@ export function strengthOf({ effect, base }, value) {
 }
 
 export function formatEffectValue(effect, value) {
+  if (effect === 'arp') {
+    return ARP_RATE_NAMES[Math.round(value * FASTEST_ARP_RATE)];
+  }
   return EFFECTS[effect].isFrequency ? `${Math.round(value)} Hz` : toPercent(value);
 }
 

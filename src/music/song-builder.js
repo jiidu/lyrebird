@@ -5,10 +5,11 @@
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
  *   reverb: 'hall', longReverb: 'cavern' (optional second reverb), delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
- *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch?, gate? }],
+ *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch?, gate?, arpRate? }],
  *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
  *     pitch re-tunes a drum hit by semitones, higher and shorter or lower and longer, like a sampled break.
- *     gate tells displays how much of its full length a note was cut to (duration already includes it).
+ *     gate tells displays how much of its full length a note was cut to (duration already includes it);
+ *     arpRate tells them the notes per beat of an arpeggio.
  *   automation: [{ beat, channel, param, value, rampBeats }],
  *   markers: [{ beat, name }]
  * }
