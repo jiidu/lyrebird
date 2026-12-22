@@ -40,31 +40,7 @@ export function getHarmonicWave(context, amplitudes) {
   });
 }
 
-/** Number of steps in the 4-bit triangle of classic consoles. */
-const CHIP_TRIANGLE_STEPS = 32;
-
-/** The stepped 4-bit triangle wave of 8-bit consoles, computed as a Fourier series of the stepped shape. */
-export function getChipTriangleWave(context) {
-  return cachedWave(context, 'chipTriangle', () => {
-    const samples = [];
-    for (let step = 0; step < CHIP_TRIANGLE_STEPS; step++) {
-      const level = step < CHIP_TRIANGLE_STEPS / 2 ? step : CHIP_TRIANGLE_STEPS - 1 - step;
-      samples.push((level / (CHIP_TRIANGLE_STEPS / 2 - 1)) * 2 - 1);
-    }
-    const real = new Float32Array(HARMONIC_COUNT);
-    const imag = new Float32Array(HARMONIC_COUNT);
-    for (let harmonic = 1; harmonic < HARMONIC_COUNT; harmonic++) {
-      for (let step = 0; step < CHIP_TRIANGLE_STEPS; step++) {
-        const angle = (2 * Math.PI * harmonic * (step + 0.5)) / CHIP_TRIANGLE_STEPS;
-        real[harmonic] += (samples[step] * Math.cos(angle) * 2) / CHIP_TRIANGLE_STEPS;
-        imag[harmonic] += (samples[step] * Math.sin(angle) * 2) / CHIP_TRIANGLE_STEPS;
-      }
-    }
-    return { real, imag };
-  });
-}
-
-/** Gives an OscillatorNode the named wave: a built-in type, 'pulse25', 'pulse12', 'chipTriangle' or harmonics. */
+/** Gives an OscillatorNode the named wave: a built-in type, 'pulse25', 'pulse12' or harmonics. */
 export function applyWave(oscillator, wave) {
   const context = oscillator.context;
   if (Array.isArray(wave)) {
@@ -73,8 +49,6 @@ export function applyWave(oscillator, wave) {
     oscillator.setPeriodicWave(getPulseWave(context, 0.25));
   } else if (wave === 'pulse12') {
     oscillator.setPeriodicWave(getPulseWave(context, 0.125));
-  } else if (wave === 'chipTriangle') {
-    oscillator.setPeriodicWave(getChipTriangleWave(context));
   } else {
     oscillator.type = wave;
   }

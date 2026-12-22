@@ -18,7 +18,7 @@ for (const path of ['/demo/index.html', '/dist/site/index.html']) {
     const errors = collectErrors(page);
     await page.goto(path);
     const cards = page.locator('.track');
-    await expect(cards).toHaveCount(7);
+    await expect(cards).toHaveCount(6);
 
     await cards.nth(0).getByRole('button').click();
     await expect(page.locator('#now-playing')).toContainText('Gravel Sprint', { timeout: 20000 });
@@ -67,5 +67,5 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).length
   ]);
-  expect(names).toEqual(['function', 'function', 9]);
+  expect(names).toEqual(['function', 'function', 8]);
 });

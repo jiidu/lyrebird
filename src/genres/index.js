@@ -8,7 +8,6 @@ import { generateRallyHouse } from './rally-house.js';
 import { generateBreakbeat } from './breakbeat.js';
 import { generateLiquidDnb } from './liquid-dnb.js';
 import { generateAmbient } from './ambient.js';
-import { generateChiptune } from './chiptune.js';
 
 export const GENRES = {
   trance: generateTrance,
@@ -18,8 +17,7 @@ export const GENRES = {
   rallyHouse: generateRallyHouse,
   breakbeat: generateBreakbeat,
   liquidDnb: generateLiquidDnb,
-  ambient: generateAmbient,
-  chiptune: generateChiptune
+  ambient: generateAmbient
 };
 
 /**

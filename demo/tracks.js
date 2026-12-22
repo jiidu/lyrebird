@@ -37,11 +37,5 @@ export const DEMO_TRACKS = [
     genre: 'techno',
     options: { seed: 6 },
     description: 'Techno: distorted kick and rumble, polyrhythmic percussion and an acid line that keeps evolving.'
-  },
-  {
-    title: 'Pixel Quest',
-    genre: 'chiptune',
-    options: { seed: 8 },
-    description: 'Chiptune in AABA form: pulse-wave lead, fast arpeggios, triangle bass and noise drums.'
   }
 ];

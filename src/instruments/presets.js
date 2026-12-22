@@ -412,43 +412,6 @@ const KEYS_AND_MALLETS = {
   }
 };
 
-const CHIP = {
-  chipLead: {
-    category: 'chip',
-    engine: 'synth',
-    oscillators: [{ wave: 'pulse25' }],
-    amp: { attack: 0.002, decay: 0.1, sustain: 0.7, release: 0.05 },
-    vibrato: { rate: 6, depth: 15, delay: 0.2, fadeIn: 0.1 },
-    glide: 0.03,
-    velocity: 0.4,
-    gain: 0.15
-  },
-  chipSquare: {
-    category: 'chip',
-    engine: 'synth',
-    oscillators: [{ wave: 'square' }],
-    amp: { attack: 0.002, decay: 0.15, sustain: 0.6, release: 0.04 },
-    velocity: 0.4,
-    gain: 0.12
-  },
-  chipArp: {
-    category: 'chip',
-    engine: 'synth',
-    oscillators: [{ wave: 'pulse12' }],
-    amp: { attack: 0.001, decay: 0.06, sustain: 0.5, release: 0.02 },
-    velocity: 0.3,
-    gain: 0.12
-  },
-  chipBass: {
-    category: 'chip',
-    engine: 'synth',
-    oscillators: [{ wave: 'chipTriangle' }],
-    amp: { attack: 0.002, decay: 0.05, sustain: 1, release: 0.03 },
-    velocity: 0.2,
-    gain: 0.42
-  }
-};
-
 const DRUMS = {
   kick: {
     category: 'drums',
@@ -628,42 +591,6 @@ const DRUMS = {
     noiseLevel: 0.6,
     attack: 0.004,
     gain: 0.25
-  },
-  chipKick: {
-    category: 'chip',
-    engine: 'drum',
-    kind: 'kick',
-    startFrequency: 300,
-    endFrequency: 50,
-    pitchDecay: 0.05,
-    hold: 0,
-    decay: 0.16,
-    click: 0,
-    drive: 2,
-    gain: 0.7
-  },
-  chipSnare: {
-    category: 'chip',
-    engine: 'drum',
-    kind: 'noise',
-    filterType: 'bandpass',
-    frequency: 4500,
-    q: 0.7,
-    decay: 0.12,
-    tone: 220,
-    toneWave: 'square',
-    toneDecay: 0.05,
-    toneLevel: 0.4,
-    gain: 0.4
-  },
-  chipHat: {
-    category: 'chip',
-    engine: 'drum',
-    kind: 'noise',
-    filterType: 'highpass',
-    frequency: 9000,
-    decay: 0.04,
-    gain: 0.25
   }
 };
 
@@ -683,4 +610,4 @@ const FX = {
   pitchRiser: { category: 'fx', engine: 'fx', effect: 'pitchRiser', gain: 0.25 }
 };
 
-export const INSTRUMENT_PRESETS = { ...SYNTHS, ...ORCHESTRA, ...KEYS_AND_MALLETS, ...CHIP, ...DRUMS, ...FX };
+export const INSTRUMENT_PRESETS = { ...SYNTHS, ...ORCHESTRA, ...KEYS_AND_MALLETS, ...DRUMS, ...FX };

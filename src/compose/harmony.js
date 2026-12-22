@@ -63,18 +63,6 @@ export const PROGRESSIONS = {
     ['VImaj9', 'v7', 'i9', 'i9'],
     ['i9', 'iv9', 'VII', 'IIImaj7'],
     ['iv9', 'v7', 'IIImaj7', 'VImaj7']
-  ],
-  chiptuneMajor: [
-    ['I', 'V', 'vi', 'IV'],
-    ['I', 'IV', 'V', 'I'],
-    ['vi', 'IV', 'I', 'V'],
-    ['I', 'vi', 'IV', 'V']
-  ],
-  chiptuneMinor: [
-    ['i', 'VI', 'VII', 'i'],
-    ['i', 'iv', 'VII', 'III'],
-    ['i', 'VII', 'VI', 'V'],
-    ['VI', 'VII', 'i', 'i']
   ]
 };
 
