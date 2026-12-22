@@ -7,7 +7,8 @@ import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
-import { formatSongCode, parseSongCode } from './song-code.js';
+import { isOnline, setUpSharing } from './share.js';
+import { addressWithCode, codeInAddress, formatSongCode, parseSongCode, withNewSeed } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
 
@@ -28,7 +29,6 @@ const elements = {
   play: document.getElementById('play'),
   algorithm: document.getElementById('algorithm'),
   songCode: document.getElementById('song-code'),
-  copyCode: document.getElementById('copy-code'),
   hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
@@ -37,8 +37,6 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
-/** How long the copy button tells that it has copied. */
-const COPIED_MILLISECONDS = 1500;
 const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
 const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
@@ -52,9 +50,8 @@ let startsByItself = true;
 let seeking = false;
 
 function describe(song) {
-  const length = formatTime((song.lengthBeats * SECONDS_PER_MINUTE) / song.bpm);
   const era = song.era ? ` · ${song.era.toUpperCase()} colour` : '';
-  return `${song.bpm} bpm · ${length} · round ${song.round + 1}${era}`;
+  return `${song.bpm} bpm · round ${song.round + 1}${era}`;
 }
 
 function showStatus() {
@@ -218,10 +215,15 @@ function composeWith({ genre, options }, round) {
   return sound.generate(genre, { ...options, round });
 }
 
-/** Puts a round's code in the field, unless the visitor is typing there. */
+/** Puts a round's code in the page's address and in the field, unless the visitor is typing there. */
 function showCode({ name, options }, round) {
+  const code = formatSongCode({ name, seed: options.seed, round });
   if (document.activeElement !== elements.songCode) {
-    elements.songCode.value = formatSongCode({ name, seed: options.seed, round });
+    elements.songCode.value = code;
+  }
+  // Some browsers do not let a page opened from disk change its address.
+  if (isOnline()) {
+    history.replaceState(null, '', addressWithCode(location.href, code));
   }
 }
 
@@ -243,24 +245,6 @@ function playTypedCode(event) {
   startFromCode();
 }
 
-/** On a web server the whole address is copied, so that a friend only has to open it; from disk only the code. */
-async function copyCode() {
-  const code = elements.songCode.value;
-  const isOnline = location.protocol.startsWith('http');
-  const text = isOnline ? `${location.origin}${location.pathname}#${code}` : code;
-  try {
-    await navigator.clipboard.writeText(text);
-    elements.copyCode.textContent = 'Copied';
-  } catch {
-    // Without permission to use the clipboard, the visitor can still copy the selected code by hand.
-    elements.songCode.select();
-    return;
-  }
-  setTimeout(() => {
-    elements.copyCode.textContent = 'Copy';
-  }, COPIED_MILLISECONDS);
-}
-
 function togglePlaying() {
   if (playing) {
     stopSong();
@@ -269,9 +253,18 @@ function togglePlaying() {
   }
 }
 
+function chosenAlgorithm() {
+  return ALGORITHMS[elements.algorithm.selectedIndex];
+}
+
+function playNewSong() {
+  showRound(withNewSeed(chosenAlgorithm()));
+  startFromCode();
+}
+
 /** Music that is playing changes to the new algorithm; otherwise only its notes are shown. */
 function changeAlgorithm() {
-  showRound(ALGORITHMS[elements.algorithm.selectedIndex]);
+  showRound(chosenAlgorithm());
   if (playing) {
     startFromCode();
   }
@@ -284,9 +277,9 @@ function showRound(algorithm, round = 0) {
   return song;
 }
 
-/** Opens the round in the page's address (#lyre-1.6.3), or else the first algorithm from its start. */
+/** Opens the round in the page's address (?song=lyre-1.6.3), or else the first algorithm from its start. */
 function openFirstSong() {
-  const linked = parseSongCode(decodeURIComponent(location.hash.slice(1)));
+  const linked = parseSongCode(codeInAddress(location.href));
   const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
   elements.algorithm.value = algorithm.name;
   return showRound(algorithm, round);
@@ -298,6 +291,11 @@ buildAlgorithmMenu();
 performanceView.measureAudioLoad(openFirstSong());
 const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
 buildScenePicker();
+setUpSharing({
+  button: document.getElementById('open-share'),
+  dialog: document.getElementById('share'),
+  getCode: () => elements.songCode.value
+});
 setUpPatchNotes({
   button: document.getElementById('open-patch-notes'),
   dialog: document.getElementById('patch-notes'),
@@ -308,11 +306,7 @@ setUpPatchNotes({
 elements.play.addEventListener('click', togglePlaying);
 elements.algorithm.addEventListener('change', changeAlgorithm);
 document.getElementById('song-code-form').addEventListener('submit', playTypedCode);
-elements.copyCode.addEventListener('click', copyCode);
-window.addEventListener('hashchange', () => {
-  openFirstSong();
-  startFromCode();
-});
+document.getElementById('new-song').addEventListener('click', playNewSong);
 elements.seek.addEventListener('input', () => {
   seeking = true;
   if (playing) {

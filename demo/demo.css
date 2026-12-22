@@ -157,6 +157,34 @@ h3 {
   margin: 0;
 }
 
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-row input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.share ol {
+  padding-left: 20px;
+}
+
+.share-note {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 /* The visualizer buttons fill the empty end of the logo's row. */
 .visualizers {
   display: flex;
@@ -265,7 +293,7 @@ h1 {
 }
 
 .song-code input {
-  width: 130px;
+  width: 158px;
   padding: 8px 12px;
   font: inherit;
   font-size: 0.95rem;
@@ -541,8 +569,18 @@ h2 {
 
   .song-code {
     order: 1;
-    flex: 1 0 100%;
+    flex: 1 1 100%;
+    min-width: 0;
     font-size: 0.75rem;
+  }
+
+  /* The field needs the room; screen readers still get its name. */
+  .song-code label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .song-code input {

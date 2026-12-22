@@ -202,17 +202,19 @@ test('a song code in the address or in the field plays its round, and a wrong on
   const errors = collectErrors(page);
   const melody = () =>
     page.evaluate(() => window.lyrebird.music.song?.events.map(({ midi, beat }) => [midi, beat]).join() ?? '');
-  await page.goto('/demo/index.html#lyre-1.42.3');
+  await page.goto('/demo/index.html?song=lyre-1.42.3');
   const field = page.getByRole('textbox', { name: 'Song code' });
   await expect(field).toHaveValue('lyre-1.42.3');
   await expect(page.locator('#now-playing')).toContainText('round 3');
   await expect.poll(melody).not.toBe('');
   const linked = await melody();
+  await expect(page).toHaveURL(/\?song=lyre-1\.42\.3$/);
 
   await field.fill('lyre-1.7.1');
   await field.press('Enter');
   await expect(page.locator('#now-playing')).toContainText('round 1');
   await expect.poll(melody).not.toBe(linked);
+  await expect(page).toHaveURL(/\?song=lyre-1\.7\.1$/);
   await field.fill('lyre-1.42.3');
   await field.press('Enter');
   await expect.poll(melody).toBe(linked);
@@ -223,3 +225,43 @@ test('a song code in the address or in the field plays its round, and a wrong on
   expect(await melody()).toBe(linked);
   expect(errors).toEqual([]);
 });
+
+test('the new song button plays another song from its first round, also when nothing plays', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-1.6.3');
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  const newSong = page.getByRole('button', { name: 'New song' });
+  await expect(page.locator('#now-playing')).toContainText('round 3');
+  await newSong.click();
+  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
+  await expect(field).not.toHaveValue('lyre-1.6.1');
+  await expect(page.locator('#now-playing')).toContainText('round 1');
+
+  await page.locator('#play').click();
+  const stoppedCode = await field.inputValue();
+  await newSong.click();
+  await expect(field).not.toHaveValue(stoppedCode);
+  await expect(page.locator('#play')).toHaveAccessibleName('Stop');
+  await expect.poll(() => page.evaluate(() => window.lyrebird.music.isPlaying)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+for (const [url, expected] of [
+  ['/demo/index.html', /^http.*\/demo\/index\.html\?song=lyre-1\.42\.\d$/],
+  [BUILT_PAGE_FILE_URL, /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-1\.42\.\d$/]
+]) {
+  test(`${url}: the share window tells how to share and copies what to send`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`${url}?song=lyre-1.42.3`);
+    await page.getByRole('button', { name: 'Share' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share this song' });
+    await expect(dialog.getByRole('listitem')).toHaveCount(3);
+    await expect(dialog.getByRole('textbox')).toHaveValue(expected);
+    await dialog.getByRole('button', { name: 'Copy' }).click();
+    await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(expected);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+  });
+}

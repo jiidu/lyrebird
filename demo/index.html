@@ -79,7 +79,8 @@
             spellcheck="false"
             title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
           />
-          <button id="copy-code" type="button" class="chip">Copy</button>
+          <button id="open-share" type="button" class="chip">Share</button>
+          <button id="new-song" type="button" class="chip">New song</button>
         </form>
         <label class="algorithm">
           <span>Algorithm</span>
@@ -131,6 +132,29 @@
         <button class="chip">Close</button>
       </form>
       <div id="patch-notes-content" class="window-content patch-notes" tabindex="0">Loading…</div>
+    </dialog>
+
+    <dialog id="share" class="window" aria-labelledby="share-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="share-title">Share this song</h2>
+        <button class="chip">Close</button>
+      </form>
+      <div class="window-content share">
+        <p>Your friend hears the round that you heard when you pressed Share.</p>
+        <div class="share-row">
+          <input id="share-link" readonly aria-label="Link to the song" />
+          <button id="share-copy" type="button">Copy</button>
+        </div>
+        <ol>
+          <li>Copy the link.</li>
+          <li>Send it to a friend in a message.</li>
+          <li>The friend opens it and presses play, if the music does not start by itself.</li>
+        </ol>
+        <p class="share-note">
+          The link holds the algorithm, the seed and the round. A later version of Lyrebird may play it a little
+          differently.
+        </p>
+      </div>
     </dialog>
 
     <dialog id="info" class="window" aria-labelledby="info-title">
