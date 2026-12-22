@@ -42,9 +42,9 @@ export function getBitCrushCurve(bits) {
 }
 
 /** A saturating WaveShaperNode. Oversampling keeps the added harmonics from folding back as harsh aliasing. */
-export function createSaturator(context, drive) {
+export function createSaturator(context, drive, oversample = '4x') {
   const shaper = context.createWaveShaper();
   shaper.curve = getSaturationCurve(drive);
-  shaper.oversample = '4x';
+  shaper.oversample = oversample;
   return shaper;
 }

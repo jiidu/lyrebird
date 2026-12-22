@@ -11,12 +11,13 @@
 import { createMaster } from './mix/master.js';
 import { createReverb } from './effects/reverb.js';
 import { MusicPlayer } from './music/player.js';
-import { generateSong } from './genres/index.js';
+import { createRoundComposer, generateSong } from './genres/index.js';
 import { SFX_PRESETS, playSfxLayers } from './sfx/sfx.js';
 import { createInstrument } from './instruments/index.js';
 import { noteToMidi } from './core/theory.js';
 
-const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'];
+/** A mouse press counts as a gesture at once, but a touch only when the finger lifts. */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'touchend', 'click'];
 
 function createAudioContext() {
   const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -72,9 +73,12 @@ export class Lyrebird {
     if (!target || this.removeUnlockListeners) {
       return;
     }
-    const handler = () => {
-      this.unlock();
-      this.removeUnlockListeners();
+    const handler = async () => {
+      await this.unlock();
+      // A browser may refuse the first of a gesture's events, so keep listening until sound really runs.
+      if (this.isUnlocked) {
+        this.removeUnlockListeners();
+      }
     };
     UNLOCK_EVENTS.forEach(eventName => target.addEventListener(eventName, handler, { passive: true }));
     this.removeUnlockListeners = () => {
@@ -95,13 +99,16 @@ export class Lyrebird {
   /**
    * Plays music: a genre name (composed with options.seed etc.) or song data.
    * @param {string|object} songOrGenre
-   * @param {object} [options] Genre options plus fadeIn, crossfade and startBeat (see MusicPlayer.play).
+   * @param {object} [options] Genre options plus fadeIn, crossfade and startBeat (see MusicPlayer.play),
+   *   and endless: true to compose a new round each time a genre's song loops.
    * @returns {Promise<object>} The song that is playing.
    */
   async playMusic(songOrGenre, options = {}) {
-    const { fadeIn, crossfade, startBeat, ...genreOptions } = options;
-    const song = typeof songOrGenre === 'string' ? generateSong(songOrGenre, genreOptions) : songOrGenre;
-    await this.music.play(song, { fadeIn, crossfade, startBeat });
+    const { fadeIn, crossfade, startBeat, endless = false, ...genreOptions } = options;
+    const isGenre = typeof songOrGenre === 'string';
+    const song = isGenre ? generateSong(songOrGenre, genreOptions) : songOrGenre;
+    const nextRound = isGenre && endless ? createRoundComposer(songOrGenre, genreOptions) : null;
+    await this.music.play(song, { fadeIn, crossfade, startBeat, nextRound });
     return song;
   }
 
@@ -154,6 +161,13 @@ export class Lyrebird {
 
   getVolume(bus) {
     return this.master.getVolume(bus);
+  }
+
+  /** An AnalyserNode on the final output, for spectrum displays and graphics that react to the sound. */
+  createAnalyser() {
+    const analyser = this.context.createAnalyser();
+    this.master.output.connect(analyser);
+    return analyser;
   }
 
   /** Stops everything and releases the audio context. */

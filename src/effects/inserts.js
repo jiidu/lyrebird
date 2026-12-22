@@ -1,6 +1,7 @@
 /*
  * Insert effects for a mixer channel. Every insert has an input and an output node and a dispose().
- * Create them with createInsert(context, { type: 'chorus', ... }).
+ * Create them with createInsert(context, { type: 'chorus', ... }). Effects with a dry/wet balance also have
+ * mix: { wet, dry }, the two gain parameters, so the balance can be moved while the effect plays.
  */
 
 import { createSaturator, getBitCrushCurve } from '../dsp/shaper.js';
@@ -10,6 +11,7 @@ const MIN_PHASER_FREQUENCY = 60;
 const MAX_FLANGER_DELAY_SECONDS = 0.02;
 /** Feedback above this makes the flanger ring like a resonator instead of sweeping. */
 const MAX_FLANGER_FEEDBACK = 0.9;
+const CENTS_PER_OCTAVE = 1200;
 
 function createDryWet(context, mix) {
   const input = context.createGain();
@@ -20,13 +22,14 @@ function createDryWet(context, mix) {
   wet.gain.value = mix;
   input.connect(dry).connect(output);
   wet.connect(output);
-  return { input, output, wet, nodes: [input, output, dry, wet] };
+  return { input, output, wet, mix: { wet: wet.gain, dry: dry.gain }, nodes: [input, output, dry, wet] };
 }
 
 function finish(parts, extraNodes, sources = []) {
   return {
     input: parts.input,
     output: parts.output,
+    mix: parts.mix,
     dispose() {
       sources.forEach(source => source.stop());
       [...parts.nodes, ...extraNodes].forEach(node => node.disconnect());
@@ -80,11 +83,50 @@ function createPhaser(context, { rate = 0.25, stages = 4, frequency = 900, depth
     filter.type = 'allpass';
     filter.frequency.value = frequency;
     filter.Q.value = q;
+    // The LFO is slow: updating the filter once per audio block sounds the same and costs far less.
+    filter.frequency.automationRate = 'k-rate';
     lfo.depthGain.connect(filter.frequency);
     return filter;
   });
   filters.reduce((previous, filter) => previous.connect(filter), parts.input).connect(parts.wet);
   return finish(parts, [...filters, lfo.depthGain, lfo.oscillator], [lfo.oscillator]);
+}
+
+/**
+ * Wobble: a resonant low-pass that an LFO opens and closes in time with the music. depth is how far it
+ * moves each way, in octaves. The LFO waits for syncTo(time), so that it starts on a beat.
+ */
+function createWobble(context, { rate = 2, frequency = 900, depth = 1.5, q = 5, shape = 'sine', mix = 0.5 } = {}) {
+  const parts = createDryWet(context, mix);
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = frequency;
+  filter.Q.value = q;
+  filter.detune.automationRate = 'k-rate';
+  const oscillator = context.createOscillator();
+  oscillator.type = shape;
+  oscillator.frequency.value = rate;
+  const depthGain = context.createGain();
+  depthGain.gain.value = depth * CENTS_PER_OCTAVE;
+  oscillator.connect(depthGain).connect(filter.detune);
+  parts.input.connect(filter).connect(parts.wet);
+  let isRunning = false;
+  const insert = finish(parts, [filter, depthGain, oscillator]);
+  return {
+    ...insert,
+    syncTo(time) {
+      if (!isRunning) {
+        isRunning = true;
+        oscillator.start(time);
+      }
+    },
+    dispose() {
+      if (isRunning) {
+        oscillator.stop();
+      }
+      insert.dispose();
+    }
+  };
 }
 
 /**
@@ -112,6 +154,26 @@ function createSaturation(context, { drive = 3, mix = 1, output = 0.9 } = {}) {
   makeup.gain.value = output;
   parts.input.connect(shaper).connect(makeup).connect(parts.wet);
   return finish(parts, [shaper, makeup]);
+}
+
+/**
+ * Distortion: a hard-driven stage between two filters, as in a guitar pedal. The low cut keeps the bass from
+ * turning to mud, and the tone filter takes the fizz off the top.
+ */
+function createDistortion(context, { drive = 30, lowCut = 280, tone = 9000, output = 0.45, mix = 1 } = {}) {
+  const parts = createDryWet(context, mix);
+  const highpass = context.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = lowCut;
+  // The tone filter hides what aliasing is left, so half the usual oversampling is enough.
+  const shaper = createSaturator(context, drive, '2x');
+  const lowpass = context.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = tone;
+  const makeup = context.createGain();
+  makeup.gain.value = output;
+  parts.input.connect(highpass).connect(shaper).connect(lowpass).connect(makeup).connect(parts.wet);
+  return finish(parts, [highpass, shaper, lowpass, makeup]);
 }
 
 /** Reduces bit depth: the grainy sound of 8-bit consoles. */
@@ -148,7 +210,9 @@ const INSERT_FACTORIES = {
   chorus: createChorus,
   phaser: createPhaser,
   flanger: createFlanger,
+  wobble: createWobble,
   saturation: createSaturation,
+  distortion: createDistortion,
   crusher: createCrusher,
   tremolo: createTremolo,
   autopan: createAutoPan
@@ -156,10 +220,22 @@ const INSERT_FACTORIES = {
 
 export const INSERT_TYPES = Object.keys(INSERT_FACTORIES);
 
-export function createInsert(context, { type, ...options }) {
+/**
+ * @param {BaseAudioContext} context
+ * @param {object} config type and the effect's own options. An effect with an LFO takes its rate in Hz, or
+ *   its period in beats, which needs secondsPerBeat.
+ * @param {number} [secondsPerBeat]
+ */
+export function createInsert(context, { type, beats, ...options }, secondsPerBeat) {
   const factory = INSERT_FACTORIES[type];
   if (!factory) {
     throw new Error(`Unknown insert effect: ${type}. Known effects: ${INSERT_TYPES.join(', ')}`);
+  }
+  if (beats !== undefined) {
+    if (!(beats > 0) || !(secondsPerBeat > 0)) {
+      throw new Error(`The ${type} insert needs a positive beats value and a tempo`);
+    }
+    options.rate = 1 / (beats * secondsPerBeat);
   }
   return factory(context, options);
 }

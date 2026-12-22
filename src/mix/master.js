@@ -73,6 +73,8 @@ export function createMaster(context, { masterVolume = 0.9, musicVolume = 0.8, s
   return {
     music,
     sfx,
+    /** The last node before the speakers: what the listener hears. */
+    output: volume,
     /** Sets the volume (0–1) of 'master', 'music' or 'sfx'. */
     setVolume(bus, value) {
       const node = buses[bus];

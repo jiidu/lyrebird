@@ -5,7 +5,7 @@
  */
 
 import { createInstrument } from '../instruments/index.js';
-import { createChannel, DEFAULT_CHANNEL } from '../mix/channel.js';
+import { createChannel, channelSetting } from '../mix/channel.js';
 import { createReverb } from '../effects/reverb.js';
 import { createPingPongDelay } from '../effects/delay.js';
 import { createEraTone } from './tone.js';
@@ -16,8 +16,17 @@ const DELAY_TO_REVERB = 0.25;
 const SIDECHAIN_RELEASE_BEATS = 0.55;
 const SECONDS_PER_MINUTE = 60;
 
-export function createSession(context, song, destination) {
-  validateSong(song);
+/**
+ * @param {BaseAudioContext} context
+ * @param {object} firstSong
+ * @param {AudioNode} destination
+ * @param {object} [options]
+ * @param {(song:object) => object} [options.nextRound] Called each time the song loops, with the round that
+ *   ends; returns the song to play next through the same instruments and effects.
+ */
+export function createSession(context, firstSong, destination, { nextRound = null } = {}) {
+  validateSong(firstSong);
+  let song = firstSong;
   const secondsPerBeat = SECONDS_PER_MINUTE / song.bpm;
   const output = context.createGain();
   const eraTone = song.era ? createEraTone(context, song.era, destination) : null;
@@ -25,6 +34,10 @@ export function createSession(context, song, destination) {
 
   const reverb = createReverb(context, song.reverb ?? 'hall');
   reverb.output.connect(output);
+  // A second, longer room next to the first: moving a channel's sends between them changes how long its
+  // reverb rings while the song plays, which a single convolver cannot do.
+  const longReverb = song.longReverb ? createReverb(context, song.longReverb) : null;
+  longReverb?.output.connect(output);
   const delaySettings = song.delay ?? { beats: 0.75, feedback: 0.35 };
   const delay = createPingPongDelay(context, {
     time: delaySettings.beats * secondsPerBeat,
@@ -41,13 +54,14 @@ export function createSession(context, song, destination) {
     const channel = createChannel(context, config, {
       destination: output,
       reverbInput: reverb.input,
-      delayInput: delay.input
+      longReverbInput: longReverb?.input,
+      delayInput: delay.input,
+      secondsPerBeat
     });
     instrument.output.connect(channel.input);
     tracks.set(name, { instrument, channel, config });
   }
   const duckedTracks = [...tracks.values()].filter(track => (track.config.sidechain ?? 0) > 0);
-  const loopStartState = automationStateAt(song, song.loopStartBeat ?? 0);
 
   const cursor = {
     started: false,
@@ -59,7 +73,7 @@ export function createSession(context, song, destination) {
     marker: 0,
     finished: false
   };
-  const listeners = { marker: null };
+  const listeners = { marker: null, round: null };
 
   function notesByChannel() {
     const notes = new Map();
@@ -110,6 +124,9 @@ export function createSession(context, song, destination) {
       finished: false
     });
     applyAutomationState(automationStateAt(song, startBeat), startTime);
+    const beatsPerBar = song.beatsPerBar ?? 4;
+    const firstBarLine = beatToTime(Math.ceil(startBeat / beatsPerBar) * beatsPerBar);
+    tracks.forEach(({ channel }) => channel.syncTo(firstBarLine));
   }
 
   function playEvent(event, time) {
@@ -119,7 +136,10 @@ export function createSession(context, song, destination) {
       duration: event.duration * secondsPerBeat,
       velocity: event.velocity,
       glideFrom: event.glideFrom,
+      glide: event.glide,
       cutoffScale: event.cutoffScale,
+      decayScale: event.decayScale,
+      wave: event.wave,
       pitch: event.pitch
     });
     if (track.config.sidechainSource) {
@@ -177,12 +197,18 @@ export function createSession(context, song, destination) {
   }
 
   function wrapToLoopStart(segmentEnd) {
+    const finished = song;
+    if (nextRound) {
+      song = nextRound(finished);
+      validateNextRound(finished, song);
+      listeners.round?.(song, beatToTime(segmentEnd));
+    }
     cursor.loopOffset += song.lengthBeats - song.loopStartBeat;
     cursor.event = firstIndexAtOrAfter(song.events, song.loopStartBeat);
     cursor.automation = firstIndexAtOrAfter(song.automation, song.loopStartBeat);
     cursor.marker = firstIndexAtOrAfter(song.markers, song.loopStartBeat);
     // Filters and levels jump back to how they were at the loop point, so the loop sounds like the first pass.
-    applyAutomationState(loopStartState, beatToTime(segmentEnd));
+    applyAutomationState(automationStateAt(song, song.loopStartBeat, finished.automation), beatToTime(segmentEnd));
   }
 
   function setIntensity(level, time, rampSeconds) {
@@ -202,6 +228,7 @@ export function createSession(context, song, destination) {
       track.channel.dispose();
     }
     reverb.dispose();
+    longReverb?.dispose();
     delay.dispose();
     delayToReverb.disconnect();
     output.disconnect();
@@ -209,7 +236,10 @@ export function createSession(context, song, destination) {
   }
 
   return {
-    song,
+    /** The round being scheduled, which can be a moment ahead of the one being heard. */
+    get song() {
+      return song;
+    },
     secondsPerBeat,
     prepare,
     start,
@@ -230,12 +260,18 @@ export function createSession(context, song, destination) {
     },
     onMarker(callback) {
       listeners.marker = callback;
+    },
+    onRound(callback) {
+      listeners.round = callback;
     }
   };
 }
 
-/** The value of every automated parameter at the given beat (the last automation that has finished by then). */
-function automationStateAt(song, beat) {
+/**
+ * The value of every automated parameter at the given beat (the last automation that has finished by then).
+ * Parameters that only the previous round moved are included, so that they return to the channel's setting.
+ */
+function automationStateAt(song, beat, previousAutomation = []) {
   const state = {};
   for (const item of song.automation) {
     if (item.beat >= beat) {
@@ -245,20 +281,28 @@ function automationStateAt(song, beat) {
     state[item.channel][item.param] = item.value;
   }
   // Parameters automated only later in the song start from the channel's own setting.
-  for (const item of song.automation) {
+  for (const item of [...song.automation, ...previousAutomation]) {
     const config = song.channels[item.channel];
     state[item.channel] ??= {};
     if (state[item.channel][item.param] === undefined) {
-      state[item.channel][item.param] = initialValue(config, item.param);
+      state[item.channel][item.param] = channelSetting(config, item.param);
     }
   }
   return state;
 }
 
-function initialValue(config, param) {
-  const settings = { ...DEFAULT_CHANNEL, ...config };
-  // The automatable 'cutoff' is the channel's lowpass setting; the other names match their settings.
-  return param === 'cutoff' ? settings.lowpass : settings[param];
+/** The rounds share one set of instruments, channels and a clock, so only their notes and automation may differ. */
+function validateNextRound(previous, next) {
+  validateSong(next);
+  for (const field of ['bpm', 'lengthBeats', 'loopStartBeat']) {
+    if (next[field] !== previous[field]) {
+      throw new Error(`The next round must keep the song's ${field} (${previous[field]}, got ${next[field]})`);
+    }
+  }
+  const missing = Object.keys(next.channels).find(name => !previous.channels[name]);
+  if (missing) {
+    throw new Error(`The next round uses channel "${missing}", which the song does not have`);
+  }
 }
 
 /** Catches the mistakes that would otherwise fail silently in the middle of playback. */

@@ -1,13 +1,35 @@
-/* The Lyrebird website: the demo track with play, stop and seeking. */
+/* The Lyrebird website: an algorithm that composes music, with play, stop and seeking, over visualizers that follow the beat. */
 
-import { Lyrebird } from '../src/index.js';
-import { DEMO_TRACKS } from './tracks.js';
+import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
+import { ALGORITHMS } from './algorithms.js';
+import { createArrangementView } from './arrangement-view.js';
+import { EFFECTS } from './effects.js';
+import { createNotesView } from './notes-view.js';
+import { setUpPatchNotes } from './patch-notes.js';
+import { createPerformanceView } from './performance-view.js';
+import { formatSongCode, parseSongCode } from './song-code.js';
+import { createSpectrumView } from './spectrum-view.js';
+import { SCENES, startStage } from './stage/stage.js';
 
 const sound = new Lyrebird();
 sound.unlockOnFirstGesture();
 
 const elements = {
-  tracks: document.getElementById('tracks'),
+  stage: document.getElementById('stage'),
+  performance: {
+    fps: document.getElementById('fps'),
+    audioLoad: document.getElementById('audio-load'),
+    mainThread: document.getElementById('main-thread'),
+    dropouts: document.getElementById('dropouts')
+  },
+  spectrum: document.getElementById('spectrum'),
+  notes: document.getElementById('notes'),
+  arrangement: document.getElementById('arrangement'),
+  play: document.getElementById('play'),
+  algorithm: document.getElementById('algorithm'),
+  songCode: document.getElementById('song-code'),
+  copyCode: document.getElementById('copy-code'),
+  hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
   seek: document.getElementById('seek'),
@@ -15,48 +37,100 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+/** How long the copy button tells that it has copied. */
+const COPIED_MILLISECONDS = 1500;
+const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
+const performanceView = createPerformanceView(elements.performance, sound);
+/** The views that follow the song's notes: show(song) and update(beat). */
+const songViews = [createNotesView(elements.notes), createArrangementView(elements.arrangement)];
 
-/** What is playing: { song, label, button } or null. */
+/** What is playing: { song, algorithm, section } or null. */
 let playing = null;
+/** True until the song has started for the first time, by itself or from the button. */
+let startsByItself = true;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
 let seeking = false;
 
 function describe(song) {
-  const minutes = (song.lengthBeats * 60) / song.bpm / 60;
+  const length = formatTime((song.lengthBeats * SECONDS_PER_MINUTE) / song.bpm);
   const era = song.era ? ` · ${song.era.toUpperCase()} colour` : '';
-  return `${song.title} · ${song.bpm} bpm · ${minutes.toFixed(1)} min, loops${era}`;
+  return `${song.bpm} bpm · ${length} · round ${song.round + 1}${era}`;
 }
 
-function showStatus(section) {
+function showStatus() {
   if (!playing) {
     elements.nowPlaying.textContent = 'Press play.';
     return;
   }
-  elements.nowPlaying.textContent = `Now playing: ${playing.label} — ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
+  const { section } = playing;
+  elements.nowPlaying.textContent = `Now playing: ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
 }
 
-function markPlaying(button, isPlaying) {
-  if (!button) {
-    return;
-  }
-  button.classList.toggle('playing', isPlaying);
-  button.textContent = isPlaying ? 'Stop' : 'Play';
+/** The button shows what a press does next: play or stop. */
+function markPlaying(isPlaying) {
+  elements.play.classList.toggle('playing', isPlaying);
+  elements.play.setAttribute('aria-label', isPlaying ? 'Stop' : 'Play');
 }
 
-/** Starts a song at once: the page updates before the audio, and switching tracks cuts instead of crossfading. */
-async function startSong(song, label, button, startBeat = 0) {
-  markPlaying(playing?.button, false);
-  playing = { song, label, button };
-  markPlaying(button, true);
+/** Starts a song at once: the page updates before the audio, and switching algorithms cuts instead of crossfading. */
+async function startSong(song, algorithm, startBeat = 0) {
+  startsByItself = false;
+  elements.hint.hidden = true;
+  playing = { song, algorithm };
+  showCode(algorithm, song.round);
+  markPlaying(true);
   elements.transport.hidden = false;
+  showSong(song);
   showStatus();
   await sound.unlock();
-  await sound.music.play(song, { startBeat });
+  await sound.music.play(song, { startBeat, nextRound: createRoundComposer(algorithm.genre, algorithm.options) });
+  performanceView.startSong();
+}
+
+/**
+ * Plays the chosen algorithm as soon as the browser allows sound: at once, or after the visitor's first click or
+ * key press anywhere on the page, which the hint asks for.
+ */
+function startWhenAllowed() {
+  if (startsByItself && sound.isUnlocked) {
+    startFromCode();
+  }
+}
+
+/** If the first press is on the play button, the button starts the song; starting it here too would stop it again. */
+function leaveStartToButton({ target }) {
+  if (target instanceof Node && elements.play.contains(target)) {
+    startsByItself = false;
+  }
+}
+
+function showSong(song) {
+  songViews.forEach(view => view.show(song));
+}
+
+/** The song has come around with a new melody: show its notes. */
+function showNextRound({ song }) {
+  // Stopping or seeking just before the turn leaves a round behind that is never heard.
+  if (!playing || sound.music.song !== song) {
+    return;
+  }
+  playing.song = song;
+  showSong(song);
+  showCode(playing.algorithm, song.round);
+  // The first section of the round may have been announced a moment before the round itself.
+  showStatus();
+}
+
+function showSection({ name }) {
+  if (playing) {
+    playing.section = name;
+    showStatus();
+  }
 }
 
 function stopSong() {
   sound.stopMusic({ fadeOut: 0 });
-  markPlaying(playing?.button, false);
+  markPlaying(false);
   playing = null;
   elements.transport.hidden = true;
   showStatus();
@@ -84,47 +158,161 @@ function seekToSlider() {
   }
   const beatsPerBar = playing.song.beatsPerBar ?? 4;
   const startBeat = Math.floor(sliderBeat() / beatsPerBar) * beatsPerBar;
-  startSong(playing.song, playing.label, playing.button, startBeat);
+  startSong(playing.song, playing.algorithm, startBeat);
 }
 
-function updateTransport() {
+function updateTransport(now) {
+  performanceView.countFrame(now);
   const position = playing && !seeking ? sound.music.getPosition() : null;
   if (position) {
     elements.seek.value = String(position.beat / playing.song.lengthBeats);
     showTime(position.beat);
   }
+  spectrumView.update();
+  const beat = currentBeat();
+  songViews.forEach(view => view.update(beat));
   requestAnimationFrame(updateTransport);
 }
 
-function buildTrackList() {
-  for (const track of DEMO_TRACKS) {
-    const card = document.createElement('article');
-    card.className = 'track';
-    const title = document.createElement('h3');
-    title.textContent = track.title;
-    const genre = document.createElement('p');
-    genre.className = 'genre';
-    genre.textContent = track.genre;
-    const description = document.createElement('p');
-    description.textContent = track.description;
+/** The song's position in beats, or null when nothing plays. */
+function currentBeat() {
+  return playing ? (sound.music.getPosition()?.beat ?? null) : null;
+}
+
+/** One button per visualizer; the pressed one is showing. */
+function buildScenePicker() {
+  const buttons = Object.entries(SCENES).map(([name, { label }], index) => {
     const button = document.createElement('button');
-    button.className = 'primary';
-    button.textContent = 'Play';
-    button.setAttribute('aria-label', `Play ${track.title}`);
+    button.className = 'chip';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(index === 0));
     button.addEventListener('click', () => {
-      if (playing?.button === button) {
-        stopSong();
-      } else {
-        startSong(sound.generate(track.genre, track.options), track.title, button);
-      }
+      stage.show(name);
+      buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
     });
-    card.append(title, genre, description, button);
-    elements.tracks.append(card);
+    return button;
+  });
+  document.getElementById('scenes').append(...buttons);
+}
+
+/** Hides the player to show only the visualizer, and brings it back. */
+function toggleFullView({ currentTarget: button }) {
+  const isFull = document.body.classList.toggle('full-view');
+  button.setAttribute('aria-pressed', String(isFull));
+}
+
+function buildEffectLegend() {
+  for (const { label, color } of Object.values(EFFECTS)) {
+    const item = document.createElement('li');
+    item.textContent = label;
+    item.style.color = color;
+    document.getElementById('effect-legend').append(item);
   }
 }
 
-buildTrackList();
+function buildAlgorithmMenu() {
+  elements.algorithm.append(...ALGORITHMS.map(({ name }) => new Option(name)));
+}
 
+function composeWith({ genre, options }, round) {
+  return sound.generate(genre, { ...options, round });
+}
+
+/** Puts a round's code in the field, unless the visitor is typing there. */
+function showCode({ name, options }, round) {
+  if (document.activeElement !== elements.songCode) {
+    elements.songCode.value = formatSongCode({ name, seed: options.seed, round });
+  }
+}
+
+/** The code field decides what plays, so stopping and starting again repeats the round that was heard last. */
+function startFromCode() {
+  const chosen = parseSongCode(elements.songCode.value);
+  elements.songCode.setCustomValidity(chosen ? '' : 'A song code looks like lyre-1.6.3');
+  if (!chosen) {
+    elements.songCode.reportValidity();
+    return;
+  }
+  elements.algorithm.value = chosen.algorithm.name;
+  startSong(composeWith(chosen.algorithm, chosen.round), chosen.algorithm);
+}
+
+function playTypedCode(event) {
+  event.preventDefault();
+  elements.songCode.blur();
+  startFromCode();
+}
+
+/** On a web server the whole address is copied, so that a friend only has to open it; from disk only the code. */
+async function copyCode() {
+  const code = elements.songCode.value;
+  const isOnline = location.protocol.startsWith('http');
+  const text = isOnline ? `${location.origin}${location.pathname}#${code}` : code;
+  try {
+    await navigator.clipboard.writeText(text);
+    elements.copyCode.textContent = 'Copied';
+  } catch {
+    // Without permission to use the clipboard, the visitor can still copy the selected code by hand.
+    elements.songCode.select();
+    return;
+  }
+  setTimeout(() => {
+    elements.copyCode.textContent = 'Copy';
+  }, COPIED_MILLISECONDS);
+}
+
+function togglePlaying() {
+  if (playing) {
+    stopSong();
+  } else {
+    startFromCode();
+  }
+}
+
+/** Music that is playing changes to the new algorithm; otherwise only its notes are shown. */
+function changeAlgorithm() {
+  showRound(ALGORITHMS[elements.algorithm.selectedIndex]);
+  if (playing) {
+    startFromCode();
+  }
+}
+
+function showRound(algorithm, round = 0) {
+  const song = composeWith(algorithm, round);
+  showCode(algorithm, round);
+  showSong(song);
+  return song;
+}
+
+/** Opens the round in the page's address (#lyre-1.6.3), or else the first algorithm from its start. */
+function openFirstSong() {
+  const linked = parseSongCode(decodeURIComponent(location.hash.slice(1)));
+  const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
+  elements.algorithm.value = algorithm.name;
+  return showRound(algorithm, round);
+}
+
+document.getElementById('version').textContent = VERSION;
+buildEffectLegend();
+buildAlgorithmMenu();
+performanceView.measureAudioLoad(openFirstSong());
+const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
+buildScenePicker();
+setUpPatchNotes({
+  button: document.getElementById('open-patch-notes'),
+  dialog: document.getElementById('patch-notes'),
+  content: document.getElementById('patch-notes-content'),
+  sourceUrl: document.getElementById('changelog').href
+});
+
+elements.play.addEventListener('click', togglePlaying);
+elements.algorithm.addEventListener('change', changeAlgorithm);
+document.getElementById('song-code-form').addEventListener('submit', playTypedCode);
+elements.copyCode.addEventListener('click', copyCode);
+window.addEventListener('hashchange', () => {
+  openFirstSong();
+  startFromCode();
+});
 elements.seek.addEventListener('input', () => {
   seeking = true;
   if (playing) {
@@ -132,8 +320,16 @@ elements.seek.addEventListener('input', () => {
   }
 });
 elements.seek.addEventListener('change', seekToSlider);
+document.getElementById('open-info').addEventListener('click', () => document.getElementById('info').showModal());
+document.getElementById('full-view').addEventListener('click', toggleFullView);
 requestAnimationFrame(updateTransport);
-sound.music.on('marker', marker => showStatus(marker.name));
+for (const eventName of ['pointerdown', 'keydown']) {
+  document.addEventListener(eventName, leaveStartToButton, { capture: true });
+}
+sound.context.addEventListener('statechange', startWhenAllowed);
+startWhenAllowed();
+sound.music.on('round', showNextRound);
+sound.music.on('marker', showSection);
 
 /* Exposed for the browser tests and for experimenting in the console. */
 window.lyrebird = sound;

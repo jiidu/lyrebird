@@ -17,7 +17,8 @@ const HIDDEN_LOOKAHEAD_SECONDS = 1.6;
 /** A short gap before the first note, so it is never scheduled in the past. */
 const START_DELAY_SECONDS = 0.08;
 const QUICK_FADE_SECONDS = 0.05;
-const DISPOSE_MARGIN_SECONDS = 0.5;
+/** Two songs running side by side can overload the audio thread, so a faded one is taken down almost at once. */
+const DISPOSE_MARGIN_SECONDS = 0.05;
 
 function isPageHidden() {
   return typeof document !== 'undefined' && document.hidden;
@@ -35,9 +36,11 @@ export class MusicPlayer {
     this.fading = new Set();
     this.intensity = 1;
     this.timer = null;
-    this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), end: new Set() };
+    this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), round: new Set(), end: new Set() };
     this.lastNotifiedBeat = -1;
     this.playToken = 0;
+    /** Total time spent scheduling notes on the page's own thread: the music's cost to a game's frame. */
+    this.schedulingMilliseconds = 0;
     if (typeof document !== 'undefined') {
       // Catch up immediately when a tab becomes visible again instead of waiting for the next tick.
       document.addEventListener('visibilitychange', () => this.tick());
@@ -48,20 +51,27 @@ export class MusicPlayer {
    * Starts a song. Pre-rendered instruments are prepared first, so the returned promise resolves once
    * the music actually starts.
    * @param {object} song Song data (from a genre generator or SongBuilder).
-   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number}} [options] Times in seconds.
+   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number, nextRound?:Function}} [options] Times in
+   *   seconds. nextRound gets the round that ends and returns the next one, each time the song loops.
    */
-  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0 } = {}) {
+  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0, nextRound = null } = {}) {
     const token = ++this.playToken;
-    const session = createSession(this.context, song, this.destination);
+    const session = createSession(this.context, song, this.destination, { nextRound });
     await session.prepare();
     if (token !== this.playToken) {
       // Another play() or stop() was called while this song was preparing.
       session.dispose();
       return;
     }
-    const startTime = this.context.currentTime + START_DELAY_SECONDS;
-    this.retireCurrent(startTime, crossfade > 0 ? crossfade : QUICK_FADE_SECONDS);
+    const now = this.context.currentTime;
+    const startTime = now + START_DELAY_SECONDS;
+    if (crossfade > 0) {
+      this.retireCurrent(startTime, crossfade);
+    } else {
+      this.retireCurrent(now, QUICK_FADE_SECONDS);
+    }
     session.onMarker((marker, time) => this.notifyAt(time, 'marker', marker));
+    session.onRound((nextSong, time) => this.notifyAt(time, 'round', { song: nextSong }));
     session.setIntensity(this.intensity, startTime, 0);
     session.fade(fadeIn > 0 || crossfade > 0 ? 0 : 1, 1, startTime, Math.max(fadeIn, crossfade, 0.01));
     session.start(startTime, startBeat);
@@ -105,7 +115,8 @@ export class MusicPlayer {
   }
 
   /**
-   * Subscribes to 'beat' and 'bar' ({beat, bar}), 'marker' ({beat, name}) and 'end' events.
+   * Subscribes to 'beat' and 'bar' ({beat, bar}), 'marker' ({beat, name}), 'round' ({song}) and
+   * 'end' events.
    * Callbacks fire when the moment is heard, not when it is scheduled. Returns an unsubscribe function.
    */
   on(eventName, callback) {
@@ -139,6 +150,12 @@ export class MusicPlayer {
   }
 
   tick() {
+    const start = performance.now();
+    this.scheduleAhead();
+    this.schedulingMilliseconds += performance.now() - start;
+  }
+
+  scheduleAhead() {
     const lookahead = isPageHidden() ? HIDDEN_LOOKAHEAD_SECONDS : LOOKAHEAD_SECONDS;
     const until = this.context.currentTime + lookahead;
     for (const session of this.fading) {

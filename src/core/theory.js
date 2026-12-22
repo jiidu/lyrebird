@@ -132,6 +132,21 @@ export function parseRoman(symbol, key) {
   };
 }
 
+/** The seventh chord that stacks thirds of the key's own scale on a degree (0 is the tonic). */
+export function diatonicSeventh(key, degree) {
+  const rootMidi = scaleIndexToMidi(key, degree);
+  const intervals = [0, 2, 4, 6].map(step => scaleIndexToMidi(key, degree + step) - rootMidi);
+  const rootPc = mod(rootMidi, SEMITONES_PER_OCTAVE);
+  return {
+    symbol: `${degree + 1}7`,
+    degree,
+    rootPc,
+    quality: intervals[1] === TRIADS.major[1] ? 'major' : 'minor',
+    intervals,
+    pitchClasses: intervals.map(interval => mod(rootPc + interval, SEMITONES_PER_OCTAVE))
+  };
+}
+
 function chordIntervals(quality, extension) {
   const triad = [...TRIADS[quality]];
   // 'V7' is a dominant seventh, 'ii7' a minor seventh and 'viio7' half-diminished: all use the minor seventh.

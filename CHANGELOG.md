@@ -1,5 +1,171 @@
 # Changelog
 
+## Coming next
+
+- An export button.
+- Perhaps a lead synth.
+- Perhaps more algorithms to choose from.
+- Perhaps, one day, a full free online DAW.
+
+## 0.2.30
+
+- The README and the demo page are easier to find with a search engine, and tell who Lyrebird is for and where it may be
+  going.
+
+## 0.2.29
+
+- Every round has a song code, such as lyre-1.6.3, that plays the same music again for anyone with the same version of
+  Lyrebird. Copy it, type one in, or open the page with it in the address.
+
+## 0.2.28
+
+- The demo page fits a phone: bigger buttons for fingers, visualizers in one row that scrolls sideways, and a play
+  button that stays in reach.
+- The first tap on a touch screen starts the sound more reliably.
+
+## 0.2.27
+
+- Seeking and changing songs no longer make the sound crackle: the old song is taken down before it can overload the
+  audio thread together with the new one.
+
+## 0.2.26
+
+- Techno's acid line changes its sound every four bars: wave, filter decay, cutoff and octave. Its slides go from
+  snappy to rubbery, and the demo page shows the glide time.
+- A distortion insert effect. The acid line, reese, stabs and snare use it, and bit crushing comes more often.
+- The effects of an endless techno song change every round, not only its notes.
+
+## 0.2.25
+
+- The effect texts beside the tracks no longer run over each other.
+
+## 0.2.24
+
+- The top of the player is new: a round button with play and stop icons, and a menu for choosing the algorithm, which has
+  only lyre-1 in it so far.
+
+## 0.2.23
+
+- The demo page links to the source code on GitHub.
+
+## 0.2.22
+
+- The demo page has an info window with the size of the engine and the technology it is made with.
+
+## 0.2.21
+
+- The algorithm behind demo-song has a name, lyre-1, which the demo page shows. Later algorithms get names of their own.
+
+## 0.2.20
+
+- The demo page has patch notes, opened from a button at the top, that also tell what is coming next.
+
+## 0.2.19
+
+- The README tells about the idea behind the project: machine music made by a machine, without an AI model or a
+  data centre behind every song.
+
+## 0.2.18
+
+- The ambient part of the one-minute techno form moves: each round of an endless song has it in another place, once in
+  a while only half as long. Its filter opens or closes, and the arpeggiator plays quietly over some of them.
+
+## 0.2.17
+
+- The shortest notes of techno's acid line are a little longer.
+
+## 0.2.16
+
+- The README tells what Lyrebird is for, where it comes from and how it composes, with a picture of the demo page.
+
+## 0.2.15
+
+- An arpeggiator takes over techno's stab chords now and then and changes its speed on every beat, from eighths to
+  32nds and triplets. The demo page shows its speed.
+
+## 0.2.14
+
+- Techno's acid line moves its gate harder and twice as often, from full notes down to very short clicks, and
+  differently every round.
+
+## 0.2.13
+
+- Techno's acid line plays without gaps again; the gaps stay in the kick, the bass, the hats and the percussion.
+
+## 0.2.12
+
+- The demo page starts the song by itself, or on the first click or key press where the browser blocks sound until then.
+
+## 0.2.11
+
+- Techno's rhythm varies: the acid line, and now and then the kick, the bass, the hats and the percussion, leave out a
+  few notes, a beat or the end of a bar. The gaps are different every round.
+
+## 0.2.10
+
+- A Random visualizer, now the default, changes into another one every four bars.
+- The road of the rally visualizer no longer turns into grass in bends.
+
+## 0.2.9
+
+- The lockfile names Lyrebird's licence correctly: GPLv3, not MIT.
+
+## 0.2.8
+
+- The demo page no longer describes the song under its name.
+
+## 0.2.7
+
+- Techno's closed hats change speed every two bars, from one a beat to very fast 32nd notes.
+
+## 0.2.6
+
+- Techno stays in its key: the acid line plays notes of the chord under it instead of a flat second and a tritone, and
+  the bass, stabs and pads share the same seventh chords, built from the key's own scale.
+- Every round of an endless techno song has new chords, also in the ambient part, which now changes chord every two
+  bars.
+
+## 0.2.5
+
+- The demo page has five visualizers to choose from, all moving to the music: the rally car, dancing ravers, a tunnel, a
+  kaleidoscope and plasma. Full view hides the player.
+
+## 0.2.4
+
+- New `wobble` insert: a resonant low-pass moved by an LFO, in Hz or in beats.
+- Techno sweeps the high-pass and low-pass filters of its layers, wobbles them and crushes their bits, beside the
+  flanger, phaser, delay and reverb moves.
+- The phaser costs less to run.
+- The demo page shows the filters, the LFO and the bit crusher on the tracks.
+
+## 0.2.3
+
+- Endless music: `playMusic('techno', { endless: true })` composes a new acid line and stab rhythm each time the song
+  loops, over the same drums, chords and sound. `music.play` takes a `nextRound` function, and a `round` event tells
+  when a new round starts.
+- demo-song gets a new melody every round.
+
+## 0.2.2
+
+- The top of the demo page is a little tighter, so the end of the player shows on a full HD screen.
+
+## 0.2.1
+
+- The demo page is back to its roomier layout, with the version and the author beside the logo.
+
+## 0.2.0
+
+- demo-song, the one example song: a one-minute techno loop (`form: 'short'`) of a hard section, an ambient one and a
+  peak.
+- Techno: bass from the first bar, a tenser acid line over a low reese, a chopped Amen-style break with a sharp snare,
+  loud open hats that alternate with the kick, more crashes, moving gate lengths, double kicks, kick and tom fills, and rising snare rolls.
+- A second, longer reverb per song (`longReverb`) whose sends can be automated, and a cavern reverb preset.
+- The dry/wet mix of inserts can be automated, and techno's layers take turns with flanger, phaser, delay and reverb.
+- `createAnalyser()` taps the output and `music.schedulingMilliseconds` counts the time spent on the page's thread.
+- The demo page shows a live spectrum, notes, tracks with their effects and a performance meter over a low-poly rally
+  stage, with a logo.
+- The version is available as `VERSION`.
+
 ## 0.1.0
 
 First version. Lyrebird by JP Hakoluoto, licensed under the GPLv3 with an attribution term (see `NOTICE`).

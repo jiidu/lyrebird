@@ -2,46 +2,157 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lyrebird – sound engine for browser games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Lyrebird – free procedural music generator and Web Audio engine for games</title>
     <meta
       name="description"
-      content="Synthesized electronic music for browser games, composed and played live in the browser."
+      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
     />
+    <meta name="author" content="JP Hakoluoto" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lyrebird" />
+    <meta property="og:title" content="Lyrebird – music composed live in your browser" />
+    <meta
+      property="og:description"
+      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
+    />
+    <meta property="og:image" content="https://raw.githubusercontent.com/jiidu/lyrebird/main/docs/demo-page.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Lyrebird",
+        "description": "Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any modern web browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": { "@type": "Person", "name": "JP Hakoluoto" },
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "sameAs": "https://github.com/jiidu/lyrebird"
+      }
+    </script>
     <link rel="stylesheet" href="demo.css" />
+    <link id="changelog" rel="alternate" type="text/markdown" href="../CHANGELOG.md" />
   </head>
   <body>
+    <canvas id="stage" class="stage" aria-hidden="true"></canvas>
+
     <header class="hero">
-      <h1>Lyrebird</h1>
-      <p class="tagline">
-        A sound engine for browser games. Every note on this page is composed and synthesized live in your browser: no
-        recordings, no samples.
-      </p>
-      <ul class="facts">
-        <li>Late-90s rally game music, composed by an algorithm</li>
-        <li>Synthesized drums, bass and synths with reverb, delay and sidechain</li>
-        <li>One file, no dependencies</li>
-      </ul>
+      <div class="masthead">
+        <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
+        <p class="credits"><span id="version"></span> by JP Hakoluoto · GPLv3</p>
+        <div class="visualizers">
+          <div id="scenes" class="scenes" role="group" aria-label="Visualizer"></div>
+          <button id="full-view" class="chip" aria-pressed="false">Full view</button>
+        </div>
+      </div>
+      <div class="tagline">
+        <p>
+          A free music generator for games: composed and synthesized live in your browser. No recordings, no samples.
+        </p>
+        <div class="window-buttons">
+          <button id="open-info" class="chip">Info</button>
+          <button id="open-patch-notes" class="chip">Patch notes</button>
+          <a class="chip" href="https://github.com/jiidu/lyrebird" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
     </header>
 
-    <main>
-      <section aria-labelledby="tracks-heading">
-        <h2 id="tracks-heading">Demo track</h2>
-        <p class="status" id="now-playing" aria-live="polite">Press play.</p>
-        <div class="transport" id="transport" hidden>
-          <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
-          <span id="time" class="time">0:00 / 0:00</span>
+    <main class="player">
+      <div class="launch">
+        <button id="play" class="play" aria-label="Play">
+          <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          <svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" /></svg>
+        </button>
+        <div class="launch-text">
+          <h2>Test it!</h2>
+          <p id="start-hint" class="hint">Click anywhere to start the music</p>
+          <p id="now-playing" class="status" aria-live="polite"></p>
         </div>
-        <div id="tracks" class="tracks"></div>
-      </section>
+        <form id="song-code-form" class="song-code" novalidate>
+          <label for="song-code">Song code</label>
+          <input
+            id="song-code"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
+          />
+          <button id="copy-code" type="button" class="chip">Copy</button>
+        </form>
+        <label class="algorithm">
+          <span>Algorithm</span>
+          <select id="algorithm"></select>
+        </label>
+      </div>
+      <dl class="performance">
+        <div>
+          <dt>Frame rate</dt>
+          <dd><span id="fps">–</span> fps</dd>
+        </div>
+        <div>
+          <dt>Audio load</dt>
+          <dd id="audio-load">Measuring…</dd>
+        </div>
+        <div>
+          <dt>Main thread</dt>
+          <dd id="main-thread">–</dd>
+        </div>
+        <div>
+          <dt>Audio dropouts</dt>
+          <dd id="dropouts">–</dd>
+        </div>
+      </dl>
+      <div class="scopes">
+        <section>
+          <h2>Spectrum</h2>
+          <canvas id="spectrum" aria-hidden="true"></canvas>
+        </section>
+        <section>
+          <h2>Notes</h2>
+          <canvas id="notes" aria-hidden="true"></canvas>
+        </section>
+      </div>
+      <div class="tracks-heading">
+        <h2>Tracks and effects</h2>
+        <ul id="effect-legend" class="legend"></ul>
+      </div>
+      <canvas id="arrangement" aria-hidden="true"></canvas>
+      <div class="transport" id="transport" hidden>
+        <span id="time" class="time">0:00 / 0:00</span>
+        <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
+      </div>
     </main>
 
-    <footer>
-      <p>
-        Lyrebird by JP Hakoluoto, licensed under the GPLv3. Drop one file into your game:
-        <code>import { Lyrebird } from './lyrebird.js'</code>
-      </p>
-    </footer>
+    <dialog id="patch-notes" class="window" aria-labelledby="patch-notes-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="patch-notes-title">Patch notes</h2>
+        <button class="chip">Close</button>
+      </form>
+      <div id="patch-notes-content" class="window-content patch-notes" tabindex="0">Loading…</div>
+    </dialog>
+
+    <dialog id="info" class="window" aria-labelledby="info-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="info-title">Info</h2>
+        <button class="chip">Close</button>
+      </form>
+      <dl class="window-content info">
+        <dt>Engine size</dt>
+        <dd id="engine-size">Measured when the page is built</dd>
+        <dt>Engine</dt>
+        <dd>JavaScript (ES modules) and the Web Audio API, no runtime dependencies</dd>
+        <dt>Graphics</dt>
+        <dd>Canvas 2D, HTML and CSS</dd>
+        <dt>Build</dt>
+        <dd>esbuild</dd>
+        <dt>Tests</dt>
+        <dd>Node.js test runner and Playwright</dd>
+        <dt>Code style</dt>
+        <dd>Prettier</dd>
+      </dl>
+    </dialog>
 
     <script type="module" src="demo.js"></script>
   </body>

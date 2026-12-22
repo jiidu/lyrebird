@@ -15,43 +15,143 @@ function collectErrors(page) {
   return errors;
 }
 
+/** Drags the seek slider to a share of the song. */
+function seekTo(page, share) {
+  return page.locator('#seek').evaluate((slider, value) => {
+    slider.value = String(value);
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+  }, share);
+}
+
 /** The built single-file page, opened straight from disk as a user would by double-clicking it. */
 const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).href;
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
-  test(`${url}: the demo track plays at once, seeks and stops`, async ({ page }) => {
+  test(`${url}: the algorithm plays at once, seeks and stops`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto(url);
-    const cards = page.locator('.track');
-    await expect(cards).toHaveCount(1);
+    const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
+    await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
+    await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
+    await expect(page.getByRole('combobox', { name: 'Algorithm' })).toHaveValue('lyre-1');
+    const playButton = page.locator('#play');
 
-    await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
-    await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
+    // The song starts by itself when the browser lets it.
+    await expect(page.locator('#now-playing')).toContainText('Now playing');
+    await expect(page.locator('#start-hint')).toBeHidden();
+    await expect(playButton).toHaveAccessibleName('Stop');
+    await expect(playButton.locator('.stop-icon')).toBeVisible();
+    await expect(playButton.locator('.play-icon')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
+    // The spectrum, the notes and the tracks all move with the music.
+    for (const view of ['#spectrum', '#notes', '#arrangement']) {
+      const picture = () => page.locator(view).evaluate(canvas => canvas.toDataURL());
+      const drawn = await picture();
+      await expect.poll(picture).not.toBe(drawn);
+    }
+    await expect(page.locator('#audio-load')).toHaveText(/^\d+ % of one core$/, { timeout: 20000 });
+    await expect(page.locator('#fps')).toHaveText(/^[1-9]\d*$/);
+    await expect(page.locator('#main-thread')).toHaveText(/^\d+\.\d %$/);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     await page.waitForTimeout(1500);
     const second = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     expect(second).toBeGreaterThan(first + 1);
 
+    // Seeking to the last bar brings the next round, with a new melody.
+    const melody = () =>
+      page.evaluate(() =>
+        window.lyrebird.music.song.events
+          .filter(event => event.channel === 'acid')
+          .map(event => event.midi)
+          .join()
+      );
+    const firstMelody = await melody();
+    await expect(page.locator('#now-playing')).toContainText('round 1');
+    await seekTo(page, 0.98);
+    await expect(page.locator('#now-playing')).toContainText('round 2');
+    expect(await melody()).not.toBe(firstMelody);
+
     // Seeking to the middle restarts the song on the bar nearest the slider.
     const lengthBeats = await page.evaluate(() => window.lyrebird.music.song.lengthBeats);
-    await page.locator('#seek').evaluate(slider => {
-      slider.value = '0.5';
-      slider.dispatchEvent(new Event('input'));
-      slider.dispatchEvent(new Event('change'));
-    });
+    await seekTo(page, 0.5);
     await expect
       .poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0))
       .toBeGreaterThan(lengthBeats * 0.5 - 4);
 
-    await cards.nth(0).getByRole('button').click();
-    await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
+    await playButton.click();
+    await expect(playButton).toHaveAccessibleName('Play');
+    await expect(playButton.locator('.play-icon')).toBeVisible();
+    await expect(playButton.locator('.stop-icon')).toBeHidden();
     await expect(page.locator('#now-playing')).toHaveText('Press play.');
     expect(await page.evaluate(() => window.lyrebird.music.isPlaying)).toBe(false);
     expect(errors).toEqual([]);
   });
 }
+
+test('the rally road stays gravel in front of the camera through every bend', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const covered = await page.evaluate(async () => {
+    const { createView } = await import('/demo/stage/projection.js');
+    const { drawGround, drawRoad, roadX, roadY, roadYaw } = await import('/demo/stage/landscape.js');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 427, height: 240 });
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const places = [];
+    for (let z = 0; z < 1500; z += 5) {
+      const camera = { x: roadX(z), y: roadY(z) + 2.3, z, yaw: roadYaw(z + 7.6) };
+      const view = createView(canvas.width, canvas.height, camera);
+      drawGround(context, view);
+      drawRoad(context, view, z, () => {});
+      for (const distance of [5, 8, 12]) {
+        const [x, y] = view.project([roadX(z + distance), roadY(z + distance), z + distance]);
+        const [red, green] = context.getImageData(x, y, 1, 1).data;
+        // Gravel is clearly redder than it is green; grass is not.
+        if (red - green < 15) {
+          places.push(`${z}+${distance}`);
+        }
+      }
+    }
+    return places;
+  });
+  expect(covered).toEqual([]);
+});
+
+test('the backdrop is drawn and keeps moving, but stands still for reduced motion', async ({ page }) => {
+  const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
+  await page.goto('/demo/index.html');
+  const first = await snapshot();
+  await expect.poll(snapshot).not.toBe(first);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  const still = await snapshot();
+  await page.waitForTimeout(300);
+  expect(await snapshot()).toBe(still);
+});
+
+test('every visualizer draws its own moving picture, and full view hides the player', async ({ page }) => {
+  const errors = collectErrors(page);
+  const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
+  await page.goto('/demo/index.html');
+  const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
+  await expect(buttons).toHaveCount(6);
+  await expect(buttons.first()).toHaveText('Random');
+  await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
+  for (const button of await buttons.all()) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const drawn = await snapshot();
+    await expect.poll(snapshot).not.toBe(drawn);
+  }
+  await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
+
+  const fullView = page.getByRole('button', { name: 'Full view' });
+  await fullView.click();
+  await expect(page.locator('.player')).toBeHidden();
+  await fullView.click();
+  await expect(page.locator('.player')).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test('the bundled global build exposes the engine to classic scripts', async ({ page }) => {
   await page.goto('/demo/index.html');
@@ -62,4 +162,64 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     Object.keys(window.Lyrebird.GENRES).length
   ]);
   expect(names).toEqual(['function', 'function', 10]);
+});
+
+for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
+  test(`${url}: the patch notes tell what is coming next and what is new`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(url);
+    const version = await page.locator('#version').textContent();
+    const dialog = page.getByRole('dialog', { name: 'Patch notes' });
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Patch notes' }).click();
+    const sections = dialog.locator('section');
+    await expect(sections.nth(0)).toContainText('Coming next');
+    await expect(sections.nth(0)).toContainText('export button');
+    await expect(sections.nth(1).getByRole('heading')).toHaveText(version);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the info window of the built page tells the size of the engine and its technology', async ({ page }) => {
+  await page.goto(BUILT_PAGE_FILE_URL);
+  await page.getByRole('button', { name: 'Info' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Info' });
+  await expect(dialog.locator('#engine-size')).toHaveText(/^\d+ KB, \d+ KB compressed \(gzip\)$/);
+  await expect(dialog).toContainText('Web Audio API');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('the page links to its source code', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const link = page.getByRole('link', { name: 'GitHub' });
+  await expect(link).toHaveAttribute('href', 'https://github.com/jiidu/lyrebird');
+});
+
+test('a song code in the address or in the field plays its round, and a wrong one is refused', async ({ page }) => {
+  const errors = collectErrors(page);
+  const melody = () =>
+    page.evaluate(() => window.lyrebird.music.song?.events.map(({ midi, beat }) => [midi, beat]).join() ?? '');
+  await page.goto('/demo/index.html#lyre-1.42.3');
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  await expect(field).toHaveValue('lyre-1.42.3');
+  await expect(page.locator('#now-playing')).toContainText('round 3');
+  await expect.poll(melody).not.toBe('');
+  const linked = await melody();
+
+  await field.fill('lyre-1.7.1');
+  await field.press('Enter');
+  await expect(page.locator('#now-playing')).toContainText('round 1');
+  await expect.poll(melody).not.toBe(linked);
+  await field.fill('lyre-1.42.3');
+  await field.press('Enter');
+  await expect.poll(melody).toBe(linked);
+
+  await field.fill('nonsense');
+  await field.press('Enter');
+  expect(await field.evaluate(input => input.validity.valid)).toBe(false);
+  expect(await melody()).toBe(linked);
+  expect(errors).toEqual([]);
 });

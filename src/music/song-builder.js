@@ -3,11 +3,16 @@
  * or sent over the network:
  * {
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
- *   reverb: 'hall', delay: { beats: 0.75, feedback: 0.35 },
+ *   reverb: 'hall', longReverb: 'cavern' (optional second reverb), delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
- *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch? }],
+ *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, glide?, cutoffScale?,
+ *     decayScale?, wave?, pitch?, gate?, arpRate? }],
+ *     glideFrom is the MIDI note a synth slides from and glide how long that takes, in seconds.
+ *     decayScale multiplies the synth's filter decay, and wave replaces its first oscillator's wave.
  *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
  *     pitch re-tunes a drum hit by semitones, higher and shorter or lower and longer, like a sampled break.
+ *     gate tells displays how much of its full length a note was cut to (duration already includes it);
+ *     arpRate tells them the notes per beat of an arpeggio.
  *   automation: [{ beat, channel, param, value, rampBeats }],
  *   markers: [{ beat, name }]
  * }
@@ -15,6 +20,7 @@
 
 import { noteToMidi } from '../core/theory.js';
 import { createRandom } from '../core/random.js';
+import { channelSetting } from '../mix/channel.js';
 import { parseNotes, parsePattern, PATTERN_STEPS_PER_BEAT, patternLength } from './notation.js';
 
 /** Swing delays every second 16th note by up to a third of a 16th (full swing is a triplet feel). */
@@ -30,6 +36,7 @@ export class SongBuilder {
    * @param {number} [options.beatsPerBar]
    * @param {number} [options.swing] 0 straight … 1 triplet shuffle, applied to channels without straight: true.
    * @param {string|object} [options.reverb] Reverb preset for the song's reverb bus.
+   * @param {string|object|null} [options.longReverb] A second, longer reverb that channels send to with longReverb.
    * @param {{beats:number, feedback:number}} [options.delay] Tempo-synced delay bus.
    * @param {number|string} [options.seed] Seed for humanization.
    * @param {'ps1'|'ps2'|null} [options.era] Colours the whole mix like the console's sound chip (see music/tone.js).
@@ -40,6 +47,7 @@ export class SongBuilder {
     beatsPerBar = 4,
     swing = 0,
     reverb = 'hall',
+    longReverb = null,
     delay = { beats: 0.75, feedback: 0.35 },
     seed = 1,
     era = null
@@ -53,6 +61,7 @@ export class SongBuilder {
       beatsPerBar,
       swing,
       reverb,
+      longReverb,
       delay,
       era,
       channels: {},
@@ -119,11 +128,17 @@ export class SongBuilder {
     return this;
   }
 
-  /** Moves a channel parameter (cutoff, highpass, volume, pan, reverb, delay) to value over rampBeats. */
+  /** Moves a channel parameter (cutoff, highpass, volume, pan, reverb, longReverb, delay, or an insert's type for its mix) to value over rampBeats. */
   automate(channel, beat, param, value, rampBeats = 0) {
     this.requireChannel(channel);
     this.song.automation.push({ beat, channel, param, value, rampBeats });
     return this;
+  }
+
+  /** The channel's own value of a parameter, before any automation. */
+  channelSetting(channel, param) {
+    this.requireChannel(channel);
+    return channelSetting(this.song.channels[channel], param);
   }
 
   /** Names a point in the song (a section start), reported to the game as playback passes it. */
