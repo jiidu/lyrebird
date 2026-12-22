@@ -264,6 +264,12 @@ button:hover {
   border-radius: 999px;
 }
 
+/* A link among the buttons looks like one of them. */
+a.chip {
+  border: 1px solid var(--line);
+  text-decoration: none;
+}
+
 .chip:hover {
   background: var(--panel);
   border-color: var(--text);
@@ -285,6 +291,7 @@ button.playing:hover {
 }
 
 button:focus-visible,
+a:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;

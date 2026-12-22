@@ -188,3 +188,9 @@ test('the info window of the built page tells the size of the engine and its tec
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 });
+
+test('the page links to its source code', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const link = page.getByRole('link', { name: 'GitHub' });
+  await expect(link).toHaveAttribute('href', 'https://github.com/jiidu/lyrebird');
+});
