@@ -66,7 +66,7 @@ await sound.playMusic('liquidDnb', { seed: 7, fadeIn: 2 });
 // Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a one-minute loop.
 await sound.playMusic('house', { seed: 3, key: 'F', mode: 'minor', bpm: 122, era: 'ps2' });
 
-// Music that never repeats itself: each time the song loops, a new melody is composed (techno).
+// Music that never repeats itself: each time the song loops, new chords and a new melody are composed (techno).
 await sound.playMusic('techno', { seed: 6, form: 'short', endless: true });
 
 // Change songs with a crossfade, for example when the race starts.

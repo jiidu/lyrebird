@@ -1,6 +1,6 @@
 /* Chord progressions: genre libraries, chord timelines and voicings. */
 
-import { parseRoman, voiceChord } from '../core/theory.js';
+import { diatonicSeventh, parseRoman, voiceChord } from '../core/theory.js';
 
 /**
  * Proven progressions per genre, one chord per entry. Each loops naturally (the last chord leads back
@@ -14,6 +14,16 @@ export const PROGRESSIONS = {
     ['i', 'VII', 'VI', 'VII'],
     ['VI', 'III', 'VII', 'i'],
     ['i', 'VI', 'iv', 'V']
+  ],
+  /** Beatless moments over a techno beat: more movement than the beat allows, never leaving the key. */
+  technoAmbient: [
+    ['i', 'VI', 'III', 'VII'],
+    ['VI', 'VII', 'i', 'i'],
+    ['i', 'iv', 'VI', 'VII'],
+    ['VI', 'iv', 'i', 'VII'],
+    ['iv', 'VI', 'i', 'VII'],
+    ['i', 'VII', 'VI', 'iv'],
+    ['i', 'III', 'iv', 'VI']
   ],
   techno: [
     ['i', 'i', 'VII', 'i'],
@@ -90,6 +100,11 @@ export function chordTimeline(key, romans, { startBeat = 0, beatsPerChord }) {
     duration: beatsPerChord,
     chord: parseRoman(roman, key)
   }));
+}
+
+/** The same chords as sevenths built from the notes of the key alone, whatever the mode. */
+export function diatonicSevenths(timeline, key) {
+  return timeline.map(entry => ({ ...entry, chord: diatonicSeventh(key, entry.chord.degree) }));
 }
 
 /** The chord sounding at the given beat. */

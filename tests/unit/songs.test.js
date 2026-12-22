@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createKey } from '../../src/core/theory.js';
 import { createRoundComposer, GENRES, generateSong } from '../../src/genres/index.js';
 import { validateSong } from '../../src/music/session.js';
 import { resolvePreset } from '../../src/instruments/index.js';
@@ -182,14 +183,28 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
   }
 });
 
-test('the techno acid line slides through the flat second and the tritone of the chord', () => {
-  const song = generateSong('techno', { seed: 6, key: 'A', mode: 'minor' });
-  const acidSection = song.markers.find(marker => marker.name === 'acid').beat;
-  const semitonesAboveA = song.events
-    .filter(event => event.channel === 'acid' && event.beat >= acidSection && event.beat < acidSection + 4)
-    .map(event => (event.midi - 45) % 12);
-  assert.ok(semitonesAboveA.includes(1), 'the flat second is played');
-  assert.ok(semitonesAboveA.includes(6), 'the tritone is played');
+test('every techno part plays notes of the key, and the acid, bass and stabs share the same chord', () => {
+  const pitchClassesOf = events => new Set(events.map(event => event.midi % 12));
+  for (const mode of ['minor', 'phrygian']) {
+    const { tonicPc, intervals } = createKey('A', mode);
+    const keyNotes = new Set(intervals.map(interval => (tonicPc + interval) % 12));
+    for (let seed = 1; seed <= 6; seed++) {
+      for (let round = 0; round < 7; round++) {
+        const song = generateSong('techno', { seed, round, key: 'A', mode, form: 'short' });
+        const pitched = song.events.filter(event => ['acid', 'rumble', 'reese', 'stab', 'pad'].includes(event.channel));
+        const outside = pitched.find(event => !keyNotes.has(event.midi % 12));
+        assert.equal(outside, undefined, `${mode}, seed ${seed}, round ${round}`);
+        const peak = song.markers.find(marker => marker.name === 'peak').beat;
+        for (let start = peak; start < song.lengthBeats; start += 4) {
+          const inBar = pitched.filter(event => event.beat >= start && event.beat < start + 4);
+          const chord = pitchClassesOf(inBar.filter(event => event.channel === 'stab'));
+          for (const pitchClass of pitchClassesOf(inBar)) {
+            assert.ok(chord.has(pitchClass), `${mode}, seed ${seed}, round ${round}, beat ${start}`);
+          }
+        }
+      }
+    }
+  }
 });
 
 test('songs with an invalid filter sweep are rejected', () => {
@@ -258,7 +273,7 @@ test('the rally theme rolls an acid loop over a breakbeat and opens it furthest 
   assert.ok(maxIn(groove2, groove2 + 128) > maxIn(groove, groove2));
 });
 
-test('every techno round has a new melody over the same drums, and is the same each time it is composed', () => {
+test('every techno round has new chords and a new melody over the same drums, and is the same each time it is composed', () => {
   const options = { seed: 6, form: 'short' };
   const nextRound = createRoundComposer('techno', options);
   const rounds = [generateSong('techno', options)];
@@ -270,8 +285,13 @@ test('every techno round has a new melody over the same drums, and is the same e
   assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
   for (const song of rounds) {
     assert.equal(song.lengthBeats, rounds[0].lengthBeats);
-    for (const channel of ['kick', 'openHat', 'breakSnare', 'pad']) {
+    for (const channel of ['kick', 'openHat', 'breakSnare']) {
       assert.equal(notesOf(song, channel), notesOf(rounds[0], channel), `${channel} stays the same`);
+    }
+  }
+  for (let index = 1; index < rounds.length; index++) {
+    for (const channel of ['pad', 'stab', 'rumble']) {
+      assert.notEqual(notesOf(rounds[index], channel), notesOf(rounds[index - 1], channel), `${channel} chords change`);
     }
   }
   assert.deepEqual(nextRound(rounds[0]), rounds[1]);

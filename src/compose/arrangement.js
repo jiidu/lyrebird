@@ -185,7 +185,9 @@ export function startGenreSong(options, spec) {
   const beatsPerBar = 4;
   const { sections, totalBars } = layoutSections(spec.form);
   const progressions = typeof spec.progressions === 'function' ? spec.progressions(key) : spec.progressions;
-  const progression = random.pick(progressions);
+  // Each round of an endless song moves on to the next progression, starting from the seed's own.
+  const firstProgression = progressions.indexOf(random.pick(progressions));
+  const progression = progressions[(firstProgression + (spec.round ?? 0)) % progressions.length];
   const romans = repeatProgression(progression, totalBars, spec.barsPerChord);
   const timeline = chordTimeline(key, romans, { beatsPerChord: spec.barsPerChord * beatsPerBar });
   const builder = new SongBuilder({

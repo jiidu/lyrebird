@@ -32,11 +32,8 @@ const SLIDE_GATE = 1.05;
 /** Two octaves below the middle register, in scale steps: the acid bass range. */
 const REGISTER_OFFSET = -14;
 
-/** Semitones above the chord root that make a line sound threatening: the flat second and the tritone. */
-const FLAT_SECOND = 1;
-const TRITONE = 6;
-/** What each bent step becomes, in turn: the flat second grinds most, so it comes first and returns. */
-const TENSION_SEMITONES = [FLAT_SECOND, TRITONE, FLAT_SECOND + 12];
+/** Scale steps above the chord root that pull a line away from it: the seventh and, an octave up, the third. */
+const COLOR_DEGREES = [6, 9];
 
 /**
  * Writes an evolving acid line through the given sections.
@@ -50,8 +47,8 @@ const TENSION_SEMITONES = [FLAT_SECOND, TRITONE, FLAT_SECOND + 12];
  * @param {number} [options.mutationBars] How often a few steps change.
  * @param {(bar:number) => boolean} [options.playsAt] Whether the line plays in a bar: an arrangement can
  *   rest it for a while without restarting its sweeps or its pattern.
- * @param {number} [options.tension] How many off-beat steps per bar are bent to the flat second or the tritone,
- *   accented and slid out of. 0 keeps the line inside the key.
+ * @param {number} [options.tension] How many off-beat steps per bar jump to the chord's seventh or high third,
+ *   accented and slid out of. Every note of the line belongs to the chord and the key.
  * @param {(beat:number) => number} [options.gateAt] Scales the length of the notes at a beat; slides stay tied.
  */
 export function addAcidLine(
@@ -107,8 +104,8 @@ function createAcidStep(random, step) {
 }
 
 /**
- * Bends off-beat steps to dissonant notes, the same steps in both bars so they belong to the loop. The
- * beats keep their notes: the dissonance needs something steady to rub against.
+ * Moves off-beat steps to the chord's more colourful notes, the same steps in both bars so they belong to the
+ * loop. The beats keep their notes: the colour needs something steady to pull against.
  */
 function addTension(pattern, count, random) {
   const candidates = pattern
@@ -119,11 +116,11 @@ function addTension(pattern, count, random) {
   const bent = new Map();
   while (bent.size < count && candidates.length > 0) {
     const [index] = candidates.splice(random.int(0, candidates.length - 1), 1);
-    bent.set(index, TENSION_SEMITONES[bent.size % TENSION_SEMITONES.length]);
+    bent.set(index, COLOR_DEGREES[bent.size % COLOR_DEGREES.length]);
   }
   return pattern.map((step, index) => {
-    const semitones = bent.get(index % STEPS_PER_BAR);
-    return semitones === undefined ? step : { ...step, semitones, accent: true, slide: true };
+    const degree = bent.get(index % STEPS_PER_BAR);
+    return degree === undefined ? step : { ...step, degree, accent: true, slide: true };
   });
 }
 
@@ -161,10 +158,7 @@ function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep,
     }
     const beat = startBeat + index * STEP_BEATS;
     const chord = chordAt(timeline, beat);
-    const midi =
-      step.semitones === undefined
-        ? scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET)
-        : scaleIndexToMidi(key, chord.degree + REGISTER_OFFSET) + step.semitones;
+    const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET);
     const next = steps[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
     const isTied = step.slide && next?.plays;

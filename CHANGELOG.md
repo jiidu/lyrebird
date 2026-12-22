@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6
+
+- Techno stays in its key: the acid line plays notes of the chord under it instead of a flat second and a tritone, and
+  the bass, stabs and pads share the same seventh chords, built from the key's own scale.
+- Every round of an endless techno song has new chords, also in the ambient part, which now changes chord every two
+  bars.
+
 ## 0.2.5
 
 - The demo page has five visualizers to choose from, all moving to the music: the rally car, dancing ravers, a tunnel, a

@@ -3,11 +3,11 @@
  *   intro → groove → acid → breakdown → peak → groove 2 → outro
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
- * acid line with dissonant slides that mutates a few steps every eight bars while its filter sweeps, a
+ * acid line over the chord's own notes that mutates a few steps every eight bars while its filter sweeps, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
-import { PROGRESSIONS, chordAt, chordTimeline, voiceTimeline } from '../compose/harmony.js';
+import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, voiceTimeline } from '../compose/harmony.js';
 import { addAcidLine } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
@@ -21,11 +21,15 @@ import {
   chordsIn,
   addRisingRoll,
   addRumble,
+  repeatProgression,
   rootInRange
 } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
+/** Without a beat the harmony carries the music, so it moves twice as fast. */
+const AMBIENT_BARS_PER_CHORD = 2;
+const SEMITONES_PER_OCTAVE = 12;
 const STEP_BEATS = 0.25;
 const RUMBLE_LOW = 31;
 /**
@@ -131,7 +135,7 @@ const RISING_ROLL_BARS = { acid: 1, ambient: 2, breakdown: 4, peak: 1 };
 const CRASH_BARS = 4;
 /** The pushed crash lands an off-beat and a beat early, against the kick. */
 const CRASH_PUSH_BEATS = 1.5;
-/** Dissonant steps per bar of the acid line. */
+/** Steps per bar of the acid line that jump to the seventh or the high third of the chord. */
 const ACID_TENSION = 2;
 
 /** The 'acid' preset with an edge: accents open the filter further and there is a little more drive. */
@@ -169,7 +173,7 @@ const REESE_OPENNESS = {
   peak: [1.1, 1.5],
   groove2: [1.2, 0.7]
 };
-/** The last hit of every fourth bar leans on the flat second, pulling back to the root. */
+/** The last hit of every fourth bar drops to the chord's seventh, pulling back up to the root. */
 const REESE_PHRASE_BARS = 4;
 
 const FORM = [
@@ -289,7 +293,7 @@ const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...'
 
 /**
  * Besides the common options, form: 'short' composes a one-minute version that loops as a whole, and round
- * (0, 1, 2...) gives the same song a new melody: another acid line and another stab rhythm.
+ * (0, 1, 2...) gives the same song new chords, another acid line and another stab rhythm.
  */
 export function generateTechno(options = {}) {
   const round = options.round ?? 0;
@@ -302,6 +306,7 @@ export function generateTechno(options = {}) {
     tempos: [128, 130, 132, 134],
     form: isShort ? SHORT_FORM : FORM,
     progressions: PROGRESSIONS.techno,
+    round,
     barsPerChord: BARS_PER_CHORD,
     channels: CHANNELS,
     reverb: 'plate',
@@ -309,14 +314,8 @@ export function generateTechno(options = {}) {
     delay: { beats: 0.75, feedback: 0.5 }
   });
   const melodyRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
-  // Dub stabs are minor-seventh chords: add a seventh to every plain triad.
-  const seventhTimeline = chordTimeline(
-    key,
-    romans.map(roman => (/\d/.test(roman) ? roman : `${roman}7`)),
-    {
-      beatsPerChord: BARS_PER_CHORD * BEATS_PER_BAR
-    }
-  );
+  // Dub stabs and pads are seventh chords.
+  const seventhTimeline = diatonicSevenths(timeline, key);
 
   addDrums(builder, sections, random.fork('drums'));
   addRumble(builder, 'rumble', rumbleParts(sections), timeline, RUMBLE_LOW);
@@ -333,7 +332,7 @@ export function generateTechno(options = {}) {
   });
   addReese(builder, {
     sections: sectionsNamed(sections, ...Object.keys(REESE_OPENNESS)),
-    timeline,
+    timeline: seventhTimeline,
     gateAt: createGateMotion(random.fork('reese gate'), totalBars)
   });
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
@@ -343,7 +342,7 @@ export function generateTechno(options = {}) {
     random: melodyRandom('stabs'),
     gateAt: createGateMotion(random.fork('stab gate'), totalBars)
   });
-  addAmbientPads(builder, sectionsNamed(sections, 'ambient'), seventhTimeline);
+  addAmbientPads(builder, sectionsNamed(sections, 'ambient'), { key, round, random: random.fork('ambient chords') });
   addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
   addEffectMoves(builder, {
     moves: FILTER_MOVES,
@@ -428,13 +427,15 @@ function addReese(builder, { sections, timeline, gateAt }) {
     const [from, to] = REESE_OPENNESS[section.name];
     for (let bar = section.startBar; bar < section.endBar; bar++) {
       const openness = from + ((to - from) * (bar - section.startBar)) / section.bars;
-      const root = rootInRange(chordAt(timeline, beatOf(bar)), RUMBLE_LOW);
+      const chord = chordAt(timeline, beatOf(bar));
+      const root = rootInRange(chord, RUMBLE_LOW);
+      const seventhBelow = root + chord.intervals[3] - SEMITONES_PER_OCTAVE;
       const endsPhrase = (bar + 1) % REESE_PHRASE_BARS === 0;
       REESE_HITS.forEach(([offset, duration, opening], index) => {
         const leans = endsPhrase && index === REESE_HITS.length - 1;
         const beat = beatOf(bar) + offset;
         const gate = gateAt(beat);
-        builder.note('reese', beat, leans ? root + 1 : root, duration * gate, 0.85, {
+        builder.note('reese', beat, leans ? seventhBelow : root, duration * gate, 0.85, {
           cutoffScale: opening * openness,
           gate
         });
@@ -484,19 +485,25 @@ function addCrashes(builder, section) {
  * A moment of pads without drums or bass: a hiss of noise echoing into the space, a low chord, a higher voicing joining halfway, and a filter that
  * slowly opens until the drums return.
  */
-function addAmbientPads(builder, sections, timeline) {
-  const lowVoicings = voiceTimeline(timeline, { low: 45, high: 64, voices: 4 });
-  const highVoicings = voiceTimeline(timeline, { low: 62, high: 81, voices: 3 });
+function addAmbientPads(builder, sections, { key, round, random }) {
+  const progressions = PROGRESSIONS.technoAmbient;
+  const progression = progressions[(random.int(0, progressions.length - 1) + round) % progressions.length];
   for (const section of sections) {
+    const romans = repeatProgression(progression, section.bars, AMBIENT_BARS_PER_CHORD);
+    const beatsPerChord = beatOf(AMBIENT_BARS_PER_CHORD);
+    const chords = chordTimeline(key, romans, { startBeat: beatOf(section.startBar), beatsPerChord });
+    const timeline = diatonicSevenths(chords, key);
+    const lowVoicings = voiceTimeline(timeline, { low: 45, high: 64, voices: 4 });
+    const highVoicings = voiceTimeline(timeline, { low: 62, high: 81, voices: 3 });
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
     const [closed, open] = AMBIENT_PAD_CUTOFFS;
     const sectionBeats = beatOf(section.bars);
     builder.automate('pad', beatOf(section.startBar), 'cutoff', closed);
     builder.automate('pad', beatOf(section.startBar) + 1, 'cutoff', open, sectionBeats - 1);
-    for (const entry of chordsIn(lowVoicings, section)) {
+    for (const entry of lowVoicings) {
       builder.chord('pad', entry.beat, entry.notes, entry.duration, 0.85);
     }
-    for (const entry of chordsIn(highVoicings, section)) {
+    for (const entry of highVoicings) {
       const half = entry.duration / 2;
       builder.chord('pad', entry.beat + half, entry.notes, half, 0.6);
     }
