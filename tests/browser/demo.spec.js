@@ -28,20 +28,21 @@ function seekTo(page, share) {
 const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).href;
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
-  test(`${url}: the demo track plays at once, seeks and stops`, async ({ page }) => {
+  test(`${url}: the algorithm plays at once, seeks and stops`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto(url);
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
-    const cards = page.locator('.track');
-    await expect(cards).toHaveCount(1);
-    await expect(cards.nth(0)).toContainText('Algorithm lyre-1');
+    await expect(page.getByRole('combobox', { name: 'Algorithm' })).toHaveValue('lyre-1');
+    const playButton = page.locator('#play');
 
     // The song starts by itself when the browser lets it.
-    await expect(page.locator('#now-playing')).toContainText('demo-song');
+    await expect(page.locator('#now-playing')).toContainText('Now playing');
     await expect(page.locator('#start-hint')).toBeHidden();
-    await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
+    await expect(playButton).toHaveAccessibleName('Stop');
+    await expect(playButton.locator('.stop-icon')).toBeVisible();
+    await expect(playButton.locator('.play-icon')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     // The spectrum, the notes and the tracks all move with the music.
     for (const view of ['#spectrum', '#notes', '#arrangement']) {
@@ -78,8 +79,10 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
       .poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0))
       .toBeGreaterThan(lengthBeats * 0.5 - 4);
 
-    await cards.nth(0).getByRole('button').click();
-    await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
+    await playButton.click();
+    await expect(playButton).toHaveAccessibleName('Play');
+    await expect(playButton.locator('.play-icon')).toBeVisible();
+    await expect(playButton.locator('.stop-icon')).toBeHidden();
     await expect(page.locator('#now-playing')).toHaveText('Press play.');
     expect(await page.evaluate(() => window.lyrebird.music.isPlaying)).toBe(false);
     expect(errors).toEqual([]);

@@ -23,11 +23,11 @@ for (const [name, press] of [
     page
   }) => {
     await page.goto('/demo/index.html');
-    const button = page.locator('.track button');
+    const button = page.locator('#play');
     await press(button);
     await expect.poll(() => isPlaying(page)).toBe(true);
     await page.waitForTimeout(500);
     expect(await isPlaying(page)).toBe(true);
-    await expect(button).toHaveText('Stop');
+    await expect(button).toHaveAccessibleName('Stop');
   });
 }

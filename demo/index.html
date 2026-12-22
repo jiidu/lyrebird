@@ -34,8 +34,21 @@
     </header>
 
     <main class="player">
-      <p id="start-hint" class="hint">Click anywhere to start the music</p>
-      <div id="tracks" class="tracks"></div>
+      <div class="launch">
+        <button id="play" class="play" aria-label="Play">
+          <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          <svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" /></svg>
+        </button>
+        <div class="launch-text">
+          <h2>Test it!</h2>
+          <p id="start-hint" class="hint">Click anywhere to start the music</p>
+          <p id="now-playing" class="status" aria-live="polite"></p>
+        </div>
+        <label class="algorithm">
+          <span>Algorithm</span>
+          <select id="algorithm"></select>
+        </label>
+      </div>
       <dl class="performance">
         <div>
           <dt>Frame rate</dt>
@@ -73,7 +86,6 @@
         <span id="time" class="time">0:00 / 0:00</span>
         <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
       </div>
-      <p class="status" id="now-playing" aria-live="polite">Press play.</p>
     </main>
 
     <dialog id="patch-notes" class="window" aria-labelledby="patch-notes-title">

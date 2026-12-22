@@ -201,40 +201,75 @@ h1 {
   border-radius: 10px;
 }
 
-.track {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 20px;
+.launch {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 12px 18px;
 }
 
-/* On the title's row, beside the play button, so that it takes no room of its own. */
-.hint {
-  position: absolute;
-  right: calc(clamp(16px, 3vw, 28px) + 116px);
-  top: 28px;
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 0;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.play svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+.play:not(.playing) .stop-icon,
+.play.playing .play-icon {
+  display: none;
+}
+
+.launch-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.launch-text h2 {
   margin: 0;
-  color: var(--accent);
-}
-
-@media (max-width: 480px) {
-  .hint {
-    position: static;
-    margin-bottom: 8px;
-  }
-}
-
-.track h3 {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   line-height: 1.25;
 }
 
-.algorithm {
-  margin-left: 8px;
+.hint {
+  margin: 0;
   font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: 0;
   color: var(--accent);
+}
+
+.algorithm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.algorithm select {
+  min-width: 120px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.algorithm select:hover {
+  border-color: var(--text);
 }
 
 button {
@@ -281,17 +316,17 @@ a.chip {
 }
 
 button.playing {
-  color: var(--text);
+  color: var(--accent);
   background: transparent;
-  border-color: var(--muted);
 }
 
 button.playing:hover {
-  border-color: var(--text);
+  background: rgb(255 201 60 / 12%);
 }
 
 button:focus-visible,
 a:focus-visible,
+select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
@@ -359,7 +394,7 @@ h2 {
 }
 
 .status {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 0.85rem;
   color: var(--muted);
 }

@@ -4,7 +4,12 @@
 
 - An export button.
 - Perhaps a lead synth.
-- Perhaps more algorithms, and a menu for changing between them.
+- Perhaps more algorithms to choose from.
+
+## 0.2.24
+
+- The top of the player is new: a round button with play and stop icons, and a menu for choosing the algorithm, which has
+  only lyre-1 in it so far.
 
 ## 0.2.23
 

@@ -1,7 +1,7 @@
-/* The Lyrebird website: the demo track with play, stop and seeking, over visualizers that follow the beat. */
+/* The Lyrebird website: an algorithm that composes music, with play, stop and seeking, over visualizers that follow the beat. */
 
 import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
-import { DEMO_TRACKS } from './tracks.js';
+import { ALGORITHMS } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
@@ -24,7 +24,8 @@ const elements = {
   spectrum: document.getElementById('spectrum'),
   notes: document.getElementById('notes'),
   arrangement: document.getElementById('arrangement'),
-  tracks: document.getElementById('tracks'),
+  play: document.getElementById('play'),
+  algorithm: document.getElementById('algorithm'),
   hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
@@ -33,13 +34,12 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
-const PLAY_BUTTON = '.track button';
 const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
 const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
 const songViews = [createNotesView(elements.notes), createArrangementView(elements.arrangement)];
 
-/** What is playing: { song, track, button, section } or null. */
+/** What is playing: { song, algorithm, section } or null. */
 let playing = null;
 /** True until the song has started for the first time, by itself or from the button. */
 let startsByItself = true;
@@ -58,45 +58,42 @@ function showStatus() {
     return;
   }
   const { section } = playing;
-  elements.nowPlaying.textContent = `Now playing: ${playing.track.title} — ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
+  elements.nowPlaying.textContent = `Now playing: ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
 }
 
-function markPlaying(button, isPlaying) {
-  if (!button) {
-    return;
-  }
-  button.classList.toggle('playing', isPlaying);
-  button.textContent = isPlaying ? 'Stop' : 'Play';
+/** The button shows what a press does next: play or stop. */
+function markPlaying(isPlaying) {
+  elements.play.classList.toggle('playing', isPlaying);
+  elements.play.setAttribute('aria-label', isPlaying ? 'Stop' : 'Play');
 }
 
-/** Starts a song at once: the page updates before the audio, and switching tracks cuts instead of crossfading. */
-async function startSong(song, track, button, startBeat = 0) {
+/** Starts a song at once: the page updates before the audio, and switching algorithms cuts instead of crossfading. */
+async function startSong(song, algorithm, startBeat = 0) {
   startsByItself = false;
   elements.hint.hidden = true;
-  markPlaying(playing?.button, false);
-  playing = { song, track, button };
-  markPlaying(button, true);
+  playing = { song, algorithm };
+  markPlaying(true);
   elements.transport.hidden = false;
   showSong(song);
   showStatus();
   await sound.unlock();
-  await sound.music.play(song, { startBeat, nextRound: createRoundComposer(track.genre, track.options) });
+  await sound.music.play(song, { startBeat, nextRound: createRoundComposer(algorithm.genre, algorithm.options) });
   performanceView.startSong();
 }
 
 /**
- * Plays the first track as soon as the browser allows sound: at once, or after the visitor's first click or
+ * Plays the chosen algorithm as soon as the browser allows sound: at once, or after the visitor's first click or
  * key press anywhere on the page, which the hint asks for.
  */
 function startWhenAllowed() {
   if (startsByItself && sound.isUnlocked) {
-    document.querySelector(PLAY_BUTTON).click();
+    startChosenAlgorithm();
   }
 }
 
 /** If the first press is on the play button, the button starts the song; starting it here too would stop it again. */
 function leaveStartToButton({ target }) {
-  if (target instanceof Element && target.closest(PLAY_BUTTON)) {
+  if (target instanceof Node && elements.play.contains(target)) {
     startsByItself = false;
   }
 }
@@ -126,7 +123,7 @@ function showSection({ name }) {
 
 function stopSong() {
   sound.stopMusic({ fadeOut: 0 });
-  markPlaying(playing?.button, false);
+  markPlaying(false);
   playing = null;
   elements.transport.hidden = true;
   showStatus();
@@ -154,7 +151,7 @@ function seekToSlider() {
   }
   const beatsPerBar = playing.song.beatsPerBar ?? 4;
   const startBeat = Math.floor(sliderBeat() / beatsPerBar) * beatsPerBar;
-  startSong(playing.song, playing.track, playing.button, startBeat);
+  startSong(playing.song, playing.algorithm, startBeat);
 }
 
 function updateTransport(now) {
@@ -206,36 +203,44 @@ function buildEffectLegend() {
   }
 }
 
-function buildTrackList() {
-  for (const track of DEMO_TRACKS) {
-    const card = document.createElement('article');
-    card.className = 'track';
-    const title = document.createElement('h3');
-    title.textContent = track.title;
-    const algorithm = document.createElement('span');
-    algorithm.className = 'algorithm';
-    algorithm.textContent = `Algorithm ${track.algorithm}`;
-    title.append(' ', algorithm);
-    const button = document.createElement('button');
-    button.className = 'primary';
-    button.textContent = 'Play';
-    button.setAttribute('aria-label', `Play ${track.title}`);
-    button.addEventListener('click', () => {
-      if (playing?.button === button) {
-        stopSong();
-      } else {
-        startSong(sound.generate(track.genre, track.options), track, button);
-      }
-    });
-    card.append(title, button);
-    elements.tracks.append(card);
+function buildAlgorithmMenu() {
+  elements.algorithm.append(...ALGORITHMS.map(({ name }) => new Option(name)));
+}
+
+function chosenAlgorithm() {
+  return ALGORITHMS[elements.algorithm.selectedIndex];
+}
+
+function composeWith({ genre, options }) {
+  return sound.generate(genre, options);
+}
+
+function startChosenAlgorithm() {
+  const algorithm = chosenAlgorithm();
+  startSong(composeWith(algorithm), algorithm);
+}
+
+function togglePlaying() {
+  if (playing) {
+    stopSong();
+  } else {
+    startChosenAlgorithm();
+  }
+}
+
+/** Music that is playing changes to the new algorithm; otherwise only its notes are shown. */
+function changeAlgorithm() {
+  if (playing) {
+    startChosenAlgorithm();
+  } else {
+    showSong(composeWith(chosenAlgorithm()));
   }
 }
 
 document.getElementById('version').textContent = VERSION;
 buildEffectLegend();
-buildTrackList();
-const firstSong = sound.generate(DEMO_TRACKS[0].genre, DEMO_TRACKS[0].options);
+buildAlgorithmMenu();
+const firstSong = composeWith(chosenAlgorithm());
 showSong(firstSong);
 performanceView.measureAudioLoad(firstSong);
 const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
@@ -247,6 +252,8 @@ setUpPatchNotes({
   sourceUrl: document.getElementById('changelog').href
 });
 
+elements.play.addEventListener('click', togglePlaying);
+elements.algorithm.addEventListener('change', changeAlgorithm);
 elements.seek.addEventListener('input', () => {
   seeking = true;
   if (playing) {
