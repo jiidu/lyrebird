@@ -5,7 +5,10 @@
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
  *   reverb: 'hall', longReverb: 'cavern' (optional second reverb), delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
- *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale?, pitch?, gate?, arpRate? }],
+ *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, glide?, cutoffScale?,
+ *     decayScale?, wave?, pitch?, gate?, arpRate? }],
+ *     glideFrom is the MIDI note a synth slides from and glide how long that takes, in seconds.
+ *     decayScale multiplies the synth's filter decay, and wave replaces its first oscillator's wave.
  *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
  *     pitch re-tunes a drum hit by semitones, higher and shorter or lower and longer, like a sampled break.
  *     gate tells displays how much of its full length a note was cut to (duration already includes it);

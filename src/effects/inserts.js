@@ -156,6 +156,26 @@ function createSaturation(context, { drive = 3, mix = 1, output = 0.9 } = {}) {
   return finish(parts, [shaper, makeup]);
 }
 
+/**
+ * Distortion: a hard-driven stage between two filters, as in a guitar pedal. The low cut keeps the bass from
+ * turning to mud, and the tone filter takes the fizz off the top.
+ */
+function createDistortion(context, { drive = 30, lowCut = 280, tone = 9000, output = 0.45, mix = 1 } = {}) {
+  const parts = createDryWet(context, mix);
+  const highpass = context.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = lowCut;
+  // The tone filter hides what aliasing is left, so half the usual oversampling is enough.
+  const shaper = createSaturator(context, drive, '2x');
+  const lowpass = context.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = tone;
+  const makeup = context.createGain();
+  makeup.gain.value = output;
+  parts.input.connect(highpass).connect(shaper).connect(lowpass).connect(makeup).connect(parts.wet);
+  return finish(parts, [highpass, shaper, lowpass, makeup]);
+}
+
 /** Reduces bit depth: the grainy sound of 8-bit consoles. */
 function createCrusher(context, { bits = 6, mix = 1 } = {}) {
   const parts = createDryWet(context, mix);
@@ -192,6 +212,7 @@ const INSERT_FACTORIES = {
   flanger: createFlanger,
   wobble: createWobble,
   saturation: createSaturation,
+  distortion: createDistortion,
   crusher: createCrusher,
   tremolo: createTremolo,
   autopan: createAutoPan

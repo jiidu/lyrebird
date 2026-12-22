@@ -9,7 +9,7 @@ const DEFAULT_MOVE_CHANCE = 0.65;
 /** Echoes and reverbs open over the last beats of a bar and ring into the next one. */
 const THROW_LENGTHS = [1, 2, 3];
 /** Sweeping effects need the whole bar to be heard moving. */
-const WHOLE_BAR_EFFECTS = ['flanger', 'phaser', 'wobble', 'crusher', 'cutoff', 'highpass'];
+const WHOLE_BAR_EFFECTS = ['flanger', 'phaser', 'wobble', 'crusher', 'distortion', 'cutoff', 'highpass'];
 /** The move reaches its peak a little before the downbeat that ends it. */
 const RAMP_SHARE = 0.9;
 

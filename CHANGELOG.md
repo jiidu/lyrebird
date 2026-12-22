@@ -6,6 +6,13 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 
+## 0.2.26
+
+- Techno's acid line changes its sound every four bars: wave, filter decay, cutoff and octave. Its slides go from
+  snappy to rubbery, and the demo page shows the glide time.
+- A distortion insert effect. The acid line, reese, stabs and snare use it, and bit crushing comes more often.
+- The effects of an endless techno song change every round, not only its notes.
+
 ## 0.2.25
 
 - The effect texts beside the tracks no longer run over each other.

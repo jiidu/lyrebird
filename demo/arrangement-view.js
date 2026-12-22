@@ -148,9 +148,14 @@ function drawReadout(context, lane, y, x, beat) {
   let nextFreeX = x;
   const write = (text, color, column) => {
     const start = Math.max(x + column, nextFreeX);
+    const { width } = context.measureText(text);
+    // In a rare bar where everything moves at once, the last text is left out rather than cut in half.
+    if (start + width > x + READOUT_WIDTH - READOUT_GAP) {
+      return;
+    }
     context.fillStyle = color;
     context.fillText(text, start, y);
-    nextFreeX = start + context.measureText(text).width + READOUT_GAP;
+    nextFreeX = start + width + READOUT_GAP;
   };
   const writeMove = (move, column) => {
     const { label, color } = EFFECTS[move.effect];

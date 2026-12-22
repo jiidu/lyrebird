@@ -12,7 +12,7 @@ import { addAcidLine } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
-import { AGGRESSIVE_GATE_MOTIONS, createGateMotion } from '../compose/gate.js';
+import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -126,7 +126,7 @@ const RHYTHM_GAPS = {
 };
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
-  acid: { phaser: 0.75, delay: 0.5, longReverb: 0.45 },
+  acid: { phaser: 0.75, flanger: 0.7, delay: 0.5, longReverb: 0.45 },
   breakSnare: { flanger: 0.75, longReverb: 0.5, delay: 0.4 },
   openHat: { flanger: 0.6, delay: 0.2 },
   clap: { longReverb: 0.4, delay: 0.5 },
@@ -135,25 +135,38 @@ const EFFECT_MOVES = {
   pad: { phaser: 0.7, delay: 0.5 }
 };
 /**
- * Filter sweeps, LFO wobble and bit crushing: a second layer of moves that runs beside EFFECT_MOVES. cutoff
+ * Filter sweeps and LFO wobble: a second layer of moves that runs beside EFFECT_MOVES. cutoff
  * and highpass are where the sweep ends, in Hz; the kick and the rumble keep the low end steady.
  */
 const FILTER_MOVES = {
-  acid: { cutoff: 600, highpass: 700, wobble: 0.85, crusher: 0.45 },
+  acid: { cutoff: 600, highpass: 700, wobble: 0.85 },
   reese: { wobble: 0.9, highpass: 400 },
-  breakSnare: { crusher: 0.4, highpass: 700 },
+  breakSnare: { highpass: 700 },
   breakHat: { cutoff: 2500, highpass: 5000 },
-  rim: { crusher: 0.7, highpass: 2000 },
+  rim: { highpass: 2000 },
   stab: { cutoff: 700, highpass: 1500, wobble: 0.8 },
   pad: { wobble: 0.75, highpass: 900 }
 };
 const FILTER_MOVE_CHANCE = 0.45;
+/** Distortion and bit crushing, a third layer of moves, so that dirt comes often and over the other effects. */
+const DIRT_MOVES = {
+  acid: { distortion: 0.7, crusher: 0.55 },
+  reese: { distortion: 0.5 },
+  breakSnare: { crusher: 0.5, distortion: 0.4 },
+  breakHat: { crusher: 0.6 },
+  rim: { crusher: 0.8 },
+  stab: { crusher: 0.6, distortion: 0.5 }
+};
+const DIRT_MOVE_CHANCE = 0.4;
 /** Silent until a move turns them up. The wobbles run at eighths, triplets, quarters and half a bar. */
 const ACID_WOBBLE = { type: 'wobble', beats: 0.5, frequency: 1100, depth: 1.6, mix: 0 };
 const REESE_WOBBLE = { type: 'wobble', beats: 1 / 3, frequency: 420, depth: 1.5, mix: 0 };
 const STAB_WOBBLE = { type: 'wobble', beats: 1, frequency: 1300, depth: 1.5, mix: 0 };
 const PAD_WOBBLE = { type: 'wobble', beats: 2, frequency: 1200, depth: 1.8, q: 3, mix: 0 };
+const DISTORTION = { type: 'distortion', mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
+/** The acid line is driven so hard that only a coarser crusher is heard on it. */
+const ACID_CRUSHER = { type: 'crusher', bits: 2, mix: 0 };
 const FLANGER = { type: 'flanger', rate: 0.23, delay: 0.004, depth: 0.0035, feedback: 0.7, mix: 0 };
 const PHASER = { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 };
 /**
@@ -176,6 +189,31 @@ const ACID_TENSION = 2;
 
 /** The acid line's gate takes a new motion every half bar. */
 const ACID_GATE_BEATS = 2;
+/**
+ * Glide times of the acid line's slides in seconds, as [start, end] of two bars: snappy, stretching out and
+ * rubbery. The longest just fits in a 16th note at the fastest tempo, so every slide arrives in tune.
+ */
+const ACID_GLIDE_MOTIONS = [
+  [0.02, 0.02],
+  [0.05, 0.05],
+  [0.03, 0.11],
+  [0.11, 0.11],
+  [0.11, 0.03]
+];
+const ACID_GLIDE_BEATS = 8;
+/**
+ * The sounds the acid line changes between every four bars (see voiceAt in compose/acid.js): the plain 303,
+ * hollow, long and dark, an octave up and bright, plucky, and an octave down as a growl.
+ */
+const ACID_VOICES = [
+  { wave: 'sawtooth' },
+  { wave: 'square', decayScale: 0.5, cutoff: 1.4 },
+  { wave: 'sawtooth', decayScale: 3, cutoff: 0.3 },
+  { wave: 'square', decayScale: 2, cutoff: 0.6, octave: 1 },
+  { wave: 'sawtooth', decayScale: 0.35, cutoff: 2.5, octave: 1 },
+  { wave: 'sawtooth', decayScale: 1.5, cutoff: 1.8, octave: -1 }
+];
+const ACID_VOICE_BARS = 4;
 
 /**
  * The 'acid' preset with an edge: accents open the filter further, there is a little more drive, and notes
@@ -309,9 +347,9 @@ const CHANNELS = {
     volume: -5,
     highpass: 160,
     reverb: 0.06,
-    inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, CRUSHER, FLANGER]
+    inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, DISTORTION, CRUSHER, FLANGER]
   },
-  breakHat: { instrument: BREAK_HAT, volume: -15, pan: 0.15, lowpass: 9000 },
+  breakHat: { instrument: BREAK_HAT, volume: -15, pan: 0.15, lowpass: 9000, inserts: [CRUSHER] },
   acid: {
     instrument: SNARLING_ACID,
     volume: -7,
@@ -320,7 +358,7 @@ const CHANNELS = {
     sidechain: 0.2,
     highpass: 90,
     minIntensity: 0.4,
-    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, CRUSHER, ACID_WOBBLE, PHASER]
+    inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, DISTORTION, ACID_CRUSHER, ACID_WOBBLE, PHASER, FLANGER]
   },
   // Kept low and out of the kick's and the acid's way: it should be felt more than heard.
   reese: {
@@ -330,7 +368,7 @@ const CHANNELS = {
     highpass: 110,
     lowpass: 1400,
     minIntensity: 0.3,
-    inserts: [REESE_WOBBLE]
+    inserts: [DISTORTION, REESE_WOBBLE]
   },
   stab: {
     instrument: 'stab',
@@ -340,7 +378,7 @@ const CHANNELS = {
     pan: -0.2,
     sidechain: 0.5,
     highpass: 300,
-    inserts: [STAB_WOBBLE]
+    inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
   pad: {
     instrument: 'warmPad',
@@ -399,22 +437,27 @@ export function generateTechno(options = {}) {
     key,
     random: roundRandom('acid'),
     tension: ACID_TENSION,
-    gateAt: createGateMotion(roundRandom('acid gate'), totalBars, {
+    gateAt: createKnobMotion(roundRandom('acid gate'), totalBars, {
       motions: AGGRESSIVE_GATE_MOTIONS,
       beatsPerMotion: ACID_GATE_BEATS
-    })
+    }),
+    glideAt: createKnobMotion(roundRandom('acid glide'), totalBars, {
+      motions: ACID_GLIDE_MOTIONS,
+      beatsPerMotion: ACID_GLIDE_BEATS
+    }),
+    voiceAt: createAcidVoices(roundRandom('acid voice'))
   });
   addReese(builder, {
     sections: sectionsNamed(sections, ...Object.keys(REESE_OPENNESS)),
     timeline: seventhTimeline,
-    gateAt: createGateMotion(random.fork('reese gate'), totalBars)
+    gateAt: createKnobMotion(random.fork('reese gate'), totalBars)
   });
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
   addStabsAndPads(builder, sections, seventhTimeline, {
     random: roundRandom('stabs'),
-    gateAt: createGateMotion(random.fork('stab gate'), totalBars)
+    gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
     key,
@@ -423,18 +466,30 @@ export function generateTechno(options = {}) {
     arpRandom: roundRandom('ambient arp')
   });
   addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
-  addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: random.fork('effects') });
+  addEffectMoves(builder, { moves: EFFECT_MOVES, totalBars, random: roundRandom('effects') });
   addEffectMoves(builder, {
     moves: FILTER_MOVES,
     totalBars,
-    random: random.fork('filters'),
+    random: roundRandom('filters'),
     chance: FILTER_MOVE_CHANCE
+  });
+  addEffectMoves(builder, {
+    moves: DIRT_MOVES,
+    totalBars,
+    random: roundRandom('dirt'),
+    chance: DIRT_MOVE_CHANCE
   });
   addTransitions(builder, sections);
   return finish(isShort ? undefined : 'groove');
 }
 
 const beatOf = bar => bar * BEATS_PER_BAR;
+
+/** Every sound is heard once before any of them comes back. */
+function createAcidVoices(random) {
+  const voices = random.shuffle(ACID_VOICES);
+  return beat => voices[Math.floor(beat / beatOf(ACID_VOICE_BARS)) % voices.length];
+}
 
 function addDrums(builder, sections, random) {
   const kickRandom = random.fork('kick');

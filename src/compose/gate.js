@@ -24,13 +24,13 @@ export const AGGRESSIVE_GATE_MOTIONS = [
 ];
 
 /**
- * A gate that keeps taking new motions, never the same one twice in a row.
+ * A knob, such as the gate's or the glide time's, that keeps taking new motions, never the same one twice in a row.
  * @param {object} random
  * @param {number} totalBars
  * @param {{motions?:Array<[number, number]>, beatsPerMotion?:number}} [options]
  * @returns {(beat:number) => number} The gate length at a beat, as a share of the full note.
  */
-export function createGateMotion(random, totalBars, { motions = GATE_MOTIONS, beatsPerMotion = BEATS_PER_BAR } = {}) {
+export function createKnobMotion(random, totalBars, { motions = GATE_MOTIONS, beatsPerMotion = BEATS_PER_BAR } = {}) {
   const sequence = [];
   const count = Math.ceil((totalBars * BEATS_PER_BAR) / beatsPerMotion);
   for (let index = 0; index < count; index++) {

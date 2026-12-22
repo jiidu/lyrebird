@@ -9,6 +9,7 @@ import { scaleIndexToMidi } from '../core/theory.js';
 
 const BEATS_PER_BAR = 4;
 const STEPS_PER_BAR = 16;
+const SEMITONES_PER_OCTAVE = 12;
 const STEP_BEATS = 0.25;
 const PATTERN_BARS = 2;
 /** The second bar repeats the first except for its last beat, which answers it: a loop, not a riff. */
@@ -29,6 +30,8 @@ const SLIDE_CHANCE = 0.25;
 /** Gate lengths in steps: a played note is held most of its step, a slide ties over into the next. */
 const NOTE_GATE = 0.8;
 const SLIDE_GATE = 1.05;
+/** From this glide time on, in seconds, every off-beat 16th slides too, so that the portamento is heard. */
+const PORTAMENTO_SECONDS = 0.08;
 /** Two octaves below the middle register, in scale steps: the acid bass range. */
 const REGISTER_OFFSET = -14;
 
@@ -50,6 +53,10 @@ const COLOR_DEGREES = [6, 9];
  * @param {number} [options.tension] How many off-beat steps per bar jump to the chord's seventh or high third,
  *   accented and slid out of. Every note of the line belongs to the chord and the key.
  * @param {(beat:number) => number} [options.gateAt] Scales the length of the notes at a beat; slides stay tied.
+ * @param {(beat:number) => number} [options.glideAt] How long a slide takes at a beat, in seconds.
+ * @param {(beat:number) => {wave?:string, decayScale?:number, cutoff?:number, octave?:number}} [options.voiceAt]
+ *   The sound at a beat: the synth's wave, its filter decay and cutoff as multiples of the preset's, and how
+ *   many octaves the line moves.
  */
 export function addAcidLine(
   builder,
@@ -64,6 +71,8 @@ export function addAcidLine(
     mutationBars = DEFAULT_MUTATION_BARS,
     tension = 0,
     gateAt = null,
+    glideAt = null,
+    voiceAt = null,
     playsAt = () => true
   }
 ) {
@@ -80,7 +89,17 @@ export function addAcidLine(
       const steps = pattern.map((step, index) =>
         playsAt(bar + Math.floor(index / STEPS_PER_BAR)) ? step : { ...step, plays: false }
       );
-      addAcidBars(builder, { channel, steps, startBeat: bar * BEATS_PER_BAR, timeline, key, sweep, gateAt });
+      addAcidBars(builder, {
+        channel,
+        steps,
+        startBeat: bar * BEATS_PER_BAR,
+        timeline,
+        key,
+        sweep,
+        gateAt,
+        glideAt,
+        voiceAt
+      });
     }
   }
 }
@@ -139,6 +158,14 @@ function mutateAcidPattern(random, pattern) {
   return mutated;
 }
 
+/** Ties the off-beat 16ths into the notes after them wherever the glide is long. */
+function withPortamento(pattern, startBeat, glideAt) {
+  return pattern.map((step, index) => {
+    const isLong = glideAt(startBeat + index * STEP_BEATS) >= PORTAMENTO_SECONDS;
+    return isLong && index % 2 === 1 ? { ...step, slide: true } : step;
+  });
+}
+
 /** The filter knob over a section: an exponential turn from start to end, since cutoff is heard in octaves. */
 function sweepFor(section, entryBar, [from, to]) {
   const startBeat = entryBar * BEATS_PER_BAR;
@@ -149,7 +176,8 @@ function sweepFor(section, entryBar, [from, to]) {
   };
 }
 
-function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep, gateAt }) {
+function addAcidBars(builder, { channel, steps: pattern, startBeat, timeline, key, sweep, gateAt, glideAt, voiceAt }) {
+  const steps = glideAt ? withPortamento(pattern, startBeat, glideAt) : pattern;
   let previousMidi = null;
   steps.forEach((step, index) => {
     if (!step.plays) {
@@ -158,18 +186,22 @@ function addAcidBars(builder, { channel, steps, startBeat, timeline, key, sweep,
     }
     const beat = startBeat + index * STEP_BEATS;
     const chord = chordAt(timeline, beat);
-    const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET);
+    const { octave = 0, cutoff = 1, ...sound } = voiceAt?.(beat) ?? {};
+    const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET) + octave * SEMITONES_PER_OCTAVE;
     const next = steps[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
     const isTied = step.slide && next?.plays;
     const gate = isTied || !gateAt ? 1 : gateAt(beat);
     const duration = STEP_BEATS * (isTied ? SLIDE_GATE : NOTE_GATE * gate);
-    const extra = { cutoffScale: sweep(beat) };
+    const extra = { cutoffScale: sweep(beat) * cutoff, ...sound };
     if (gateAt) {
       extra.gate = gate;
     }
     if (previousMidi !== null && steps[index - 1]?.slide) {
       extra.glideFrom = previousMidi;
+      if (glideAt) {
+        extra.glide = glideAt(beat);
+      }
     }
     builder.note(channel, beat, midi, duration, step.accent ? 1 : 0.6, extra);
     previousMidi = midi;

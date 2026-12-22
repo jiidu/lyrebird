@@ -60,7 +60,8 @@ The algorithms that the demo page plays have names. The first one, **lyre-1**, i
 - **50 instruments**: supersaws, a 303-style acid bass, reese and sub basses, pads, a physically modelled piano,
   electric piano, organ, a Karplus–Strong funk guitar, strings, brass and choir layers, FM bells, mallets, and drum kits
   for house, techno and breaks.
-- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation, bit crushing,
+- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation,
+  distortion, bit crushing,
   tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and tempo-synced ping-pong delay,
   into a glue compressor and limiter.
 - **Console era colouring**: `era: 'ps1'` or `'ps2'` gives the whole mix the band-limited, slightly grainy sound of
@@ -178,7 +179,7 @@ sound.playMusic(song);
 - **Notes**: `'C4/1'` is C4 for one beat, `r/0.5` a half-beat rest, `[C4,E4,G4]/2` a chord.
 - **Patterns**: 16 steps per bar. `X` full, `x` strong, `o` medium and `g` ghost hits; `.` is silence.
 - **Channel options**: `instrument`, `volume` (dB), `pan`, `reverb`, `delay`, `highpass`, `lowpass`, `eq`, `inserts`
-  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'wobble' | 'saturation' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
+  (`[{ type: 'chorus' | 'phaser' | 'flanger' | 'wobble' | 'saturation' | 'distortion' | 'crusher' | 'tremolo' | 'autopan', ... }]`), `sidechain`, `sidechainSource`,
   `minIntensity`, `humanize` and `straight` (no swing).
 - **Automatable parameters**: `cutoff` (the channel's low-pass), `highpass`, `volume`, `pan`, `reverb`, `longReverb`,
   `delay`, and the type of an insert (`flanger`, `phaser`, `crusher`...) for its dry/wet mix.
@@ -189,6 +190,8 @@ sound.playMusic(song);
 - **Per-note filter sweeps**: an event's `cutoffScale` multiplies the synth's own filter cutoff for that note, so the
   resonance moves with it, as when a 303's cutoff knob is turned. `builder.note(channel, beat, note, duration, velocity,
 { cutoffScale: 2 })`.
+- **A synth's knobs per note**: `glideFrom` (a MIDI note) and `glide` (seconds) slide into a note, `decayScale` multiplies
+  the filter's decay, and `wave` switches the first oscillator, for example from `sawtooth` to `square`.
 - **Re-pitched drums**: an event's `pitch` re-tunes a drum hit by semitones, higher and shorter or lower and longer, as a
   sampler re-pitches a break. `addBreakbeat(..., { pitch: 2 })` re-tunes a whole break's snare and hats.
 

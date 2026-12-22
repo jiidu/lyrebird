@@ -20,7 +20,8 @@ const AUTOMATABLE = [
   'flanger',
   'phaser',
   'wobble',
-  'crusher'
+  'crusher',
+  'distortion'
 ];
 
 for (const genre of Object.keys(GENRES)) {
@@ -123,7 +124,7 @@ test('the techno acid line varies its gate lengths and runs over an Amen-style b
 test('techno turns the effects of its layers up bar by bar and back down on the downbeat', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
   assert.ok(REVERB_PRESETS[song.longReverb].rt60 > REVERB_PRESETS[song.reverb].rt60 * 2);
-  for (const effect of ['flanger', 'phaser', 'longReverb', 'delay', 'highpass', 'wobble', 'crusher']) {
+  for (const effect of ['flanger', 'phaser', 'longReverb', 'delay', 'highpass', 'wobble', 'crusher', 'distortion']) {
     const moves = song.automation.filter(item => item.param === effect);
     const own = item => channelSetting(song.channels[item.channel], effect);
     assert.ok(
@@ -402,4 +403,17 @@ test('the ambient part of the techno rounds moves, varies and never follows anot
     assert.ok(has(song, 'pad') && has(song, 'hiss'));
     assert.ok(!has(song, 'kick') && !has(song, 'acid'));
   }
+});
+
+test('the techno acid line changes its sound, its octave and the time of its slides', () => {
+  const { events } = generateSong('techno', { seed: 6, form: 'short', round: 1 });
+  const acid = events.filter(event => event.channel === 'acid');
+  const slides = acid.filter(event => event.glide !== undefined);
+  assert.deepEqual(new Set(acid.map(event => event.wave)), new Set(['sawtooth', 'square']));
+  assert.ok(new Set(acid.map(event => event.decayScale)).size >= 3);
+  assert.ok(Math.min(...slides.map(event => event.glide)) < 0.04);
+  assert.ok(Math.max(...slides.map(event => event.glide)) > 0.08);
+  // A slide has to arrive before its note ends, or the note would be out of tune.
+  const sixteenthSeconds = 60 / 134 / 4;
+  assert.ok(slides.every(event => event.glide <= sixteenthSeconds));
 });

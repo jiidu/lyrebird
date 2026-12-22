@@ -38,6 +38,8 @@ const DEFAULT_FILTER = {
   sustain: 0,
   release: 0.3
 };
+/** How loud each wave is at the same amplitude (RMS), so that a note's own wave can be matched to the preset's. */
+const WAVE_LEVELS = { sawtooth: 0.58, triangle: 0.58, sine: 0.71, square: 1 };
 /** Middle C: the pitch at which keyTrack leaves the cutoff unchanged. */
 const KEY_TRACK_CENTER_MIDI = 60;
 /** Stop the oscillators a little after the release ends, so nothing is cut while still audible. */
@@ -86,13 +88,21 @@ function playVoice(context, destination, { config, oscillators, filter, amp }, t
   const voiceInput = filter ? createVoiceFilter(context, filter, note, velocity, time, end, ampGain, nodes) : ampGain;
   const vibrato = config.vibrato ? createVibrato(context, config.vibrato, time, stopTime, nodes) : null;
   const sources = [];
-  for (const oscillator of oscillators) {
+  for (const [index, definition] of oscillators.entries()) {
+    // The wave switch of a 303: a note may choose the first oscillator's wave.
+    const oscillator = index === 0 && note.wave ? withWave(definition, note.wave) : definition;
     sources.push(...createOscillators(context, oscillator, config, note, time, stopTime, voiceInput, vibrato, nodes));
   }
   if (config.noise) {
     sources.push(createNoiseLayer(context, config.noise, velocity, time, end, stopTime, voiceInput, nodes));
   }
   disconnectWhenEnded(sources[sources.length - 1], nodes);
+}
+
+/** The oscillator with another wave at the same loudness. */
+function withWave(definition, wave) {
+  const levelRatio = (WAVE_LEVELS[definition.wave] ?? 1) / (WAVE_LEVELS[wave] ?? 1);
+  return { ...definition, wave, gain: definition.gain * levelRatio };
 }
 
 function createVoiceFilter(context, filter, note, velocity, time, end, destination, nodes) {
@@ -115,7 +125,7 @@ function createVoiceFilter(context, filter, note, velocity, time, end, destinati
       start: time,
       end,
       attack: filter.attack,
-      decay: filter.decay,
+      decay: filter.decay * (note.decayScale ?? 1),
       sustain: filter.sustain,
       release: filter.release,
       floor: base,
@@ -194,7 +204,7 @@ function scheduleGlide(oscillator, config, note, frequency, time) {
   }
   const ratio = midiToFrequency(note.glideFrom) / midiToFrequency(note.midi);
   oscillator.frequency.setValueAtTime(frequency * ratio, time);
-  oscillator.frequency.exponentialRampToValueAtTime(frequency, time + config.glide);
+  oscillator.frequency.exponentialRampToValueAtTime(frequency, time + (note.glide ?? config.glide));
 }
 
 function schedulePitchEnvelope(param, pitch, base, time) {

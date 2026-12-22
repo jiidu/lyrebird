@@ -15,14 +15,18 @@ export const EFFECTS = {
   cutoff: { label: 'Low-pass', color: '#f59ac9', isFrequency: true },
   highpass: { label: 'High-pass', color: '#5fd6e8', isFrequency: true },
   wobble: { label: 'LFO', color: '#f4f4f4' },
+  distortion: { label: 'Distortion', color: '#ff5d8f' },
   crusher: { label: 'Crusher', color: '#b9e04a' },
-  arp: { label: 'Arp', color: '#ff9d3c' }
+  arp: { label: 'Arp', color: '#ff9d3c' },
+  glide: { label: 'Glide', color: '#e6c79c' }
 };
 export const GATE = { label: 'Gate', color: '#ffc93c' };
 
 /** Musicians' names for an arpeggio's notes per beat; T stands for triplets. */
 const ARP_RATE_NAMES = { 2: '1/8', 3: '1/8T', 4: '1/16', 6: '1/16T', 8: '1/32' };
 const FASTEST_ARP_RATE = 8;
+/** A glide this long, in milliseconds, fills the height of a lane. */
+const LONG_GLIDE_MS = 120;
 
 /**
  * The stretches of the song in which an effect is moved away from the channel's own setting while the
@@ -48,7 +52,7 @@ export function effectMoves(song, channel) {
       }))
       .filter(move => move.level !== base && move.to > move.from);
   });
-  return [...automated, ...arpMoves(notes)];
+  return [...automated, ...arpMoves(notes), ...glideMoves(notes)];
 }
 
 /** One stretch per beat that an arpeggiator plays, as high as it is fast. */
@@ -59,6 +63,15 @@ function arpMoves(notes) {
       const level = arpRate / FASTEST_ARP_RATE;
       return { effect: 'arp', base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
     });
+}
+
+/** One stretch per beat with a slide in it, as high as the slide is long. */
+function glideMoves(notes) {
+  const glides = new Map(notes.filter(note => note.glide).map(note => [Math.floor(note.beat), note.glide]));
+  return [...glides].map(([beat, glide]) => {
+    const level = (glide * 1000) / LONG_GLIDE_MS;
+    return { effect: 'glide', base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
+  });
 }
 
 /** The effect's value at a beat inside the move. Frequencies move evenly in octaves, as the engine ramps them. */
@@ -79,6 +92,9 @@ export function strengthOf({ effect, base }, value) {
 export function formatEffectValue(effect, value) {
   if (effect === 'arp') {
     return ARP_RATE_NAMES[Math.round(value * FASTEST_ARP_RATE)];
+  }
+  if (effect === 'glide') {
+    return `${Math.round(value * LONG_GLIDE_MS)} ms`;
   }
   return EFFECTS[effect].isFrequency ? `${Math.round(value)} Hz` : toPercent(value);
 }

@@ -136,7 +136,10 @@ export function createSession(context, firstSong, destination, { nextRound = nul
       duration: event.duration * secondsPerBeat,
       velocity: event.velocity,
       glideFrom: event.glideFrom,
+      glide: event.glide,
       cutoffScale: event.cutoffScale,
+      decayScale: event.decayScale,
+      wave: event.wave,
       pitch: event.pitch
     });
     if (track.config.sidechainSource) {
