@@ -85,6 +85,23 @@ test('songs with an invalid drum pitch are rejected', () => {
   assert.throws(() => validateSong(broken), /pitch/);
 });
 
+test('the rally theme takes turns: phrases without drums, rests in the acid and a re-pitched break', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const phraseBeats = 32;
+  const playsInPhrase = (channel, phrase) =>
+    song.events.some(
+      event =>
+        event.channel === channel && event.beat >= phrase * phraseBeats && event.beat < (phrase + 1) * phraseBeats
+    );
+  const phrases = song.lengthBeats / phraseBeats;
+  const phraseIndexes = Array.from({ length: phrases }, (_, index) => index);
+  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('snare', phrase) && playsInPhrase('pad', phrase)));
+  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('acid', phrase) && playsInPhrase('snare', phrase)));
+  const pitched = song.events.filter(event => event.pitch !== undefined);
+  assert.ok(pitched.length > 0);
+  assert.ok(pitched.every(event => event.channel === 'snare' || event.channel === 'closedHat'));
+});
+
 test('ambient drum & bass moves its harmony slowly and re-chops its break', () => {
   const song = generateSong('ambientDnb', { seed: 1 });
   const drop = song.markers.find(marker => marker.name === 'drop');
