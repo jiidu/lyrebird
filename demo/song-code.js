@@ -6,11 +6,21 @@
 import { ALGORITHMS } from './algorithms.js';
 
 const CODE_PATTERN = /^([a-z]+-\d+)\.(\d{1,10})\.(\d{1,4})$/;
+/** The page address's parameter for a song code: ?song=lyre-1.6.3 */
+const SONG_PARAMETER = 'song';
 const LARGEST_SEED = 2 ** 32 - 1;
+/** New songs get seeds of at most six digits, so that their codes stay easy to read out and type. */
+const NEW_SEED_COUNT = 1_000_000;
 
 /** @param {{name:string, seed:number, round:number}} parts round counts from 0; people count from 1. */
 export function formatSongCode({ name, seed, round }) {
   return `${name}.${seed}.${round + 1}`;
+}
+
+/** The same algorithm with a seed drawn at random: a new song. */
+export function withNewSeed(algorithm) {
+  const seed = Math.floor(Math.random() * NEW_SEED_COUNT);
+  return { ...algorithm, options: { ...algorithm.options, seed } };
 }
 
 /**
@@ -27,4 +37,16 @@ export function parseSongCode(text) {
     return null;
   }
   return { algorithm: { ...algorithm, options: { ...algorithm.options, seed } }, round };
+}
+
+/** The song code in a page address, or an empty text. */
+export function codeInAddress(address) {
+  return new URL(address).searchParams.get(SONG_PARAMETER) ?? '';
+}
+
+/** The page's address with a song code in it, so that opening it plays the song. */
+export function addressWithCode(address, code) {
+  const url = new URL(address);
+  url.searchParams.set(SONG_PARAMETER, code);
+  return url.href;
 }

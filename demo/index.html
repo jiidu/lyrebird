@@ -79,7 +79,8 @@
             spellcheck="false"
             title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
           />
-          <button id="copy-code" type="button" class="chip">Copy</button>
+          <button id="open-share" type="button" class="chip">Share</button>
+          <button id="new-song" type="button" class="chip">New song</button>
         </form>
         <label class="algorithm">
           <span>Algorithm</span>
@@ -131,6 +132,26 @@
         <button class="chip">Close</button>
       </form>
       <div id="patch-notes-content" class="window-content patch-notes" tabindex="0">Loading…</div>
+    </dialog>
+
+    <dialog id="share" class="window" aria-labelledby="share-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="share-title">Share this song</h2>
+        <button class="chip">Close</button>
+      </form>
+      <div class="window-content share">
+        <p>Your friend hears exactly the round that you heard when you pressed Share.</p>
+        <div class="share-row">
+          <input id="share-text" readonly aria-label="What to send" />
+          <button id="share-copy" type="button">Copy</button>
+          <button id="share-send" type="button" hidden>Send…</button>
+        </div>
+        <ol id="share-steps"></ol>
+        <p class="share-note">
+          Both of you need the same version of Lyrebird, now <span id="share-version"></span>: a newer one may compose
+          something else from the same code.
+        </p>
+      </div>
     </dialog>
 
     <dialog id="info" class="window" aria-labelledby="info-title">

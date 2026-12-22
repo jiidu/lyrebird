@@ -7,6 +7,16 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.32
+
+- A Share button opens a window that tells how to send the song to a friend and copies the link or the song code. On
+  phones it can open the phone's own share menu.
+- The page's address always has the song that is playing in it, as in `?song=lyre-1.6.3`, so copying it is enough.
+
+## 0.2.31
+
+- A New song button on the demo page draws a new seed and plays the song it gives.
+
 ## 0.2.30
 
 - The README and the demo page are easier to find with a search engine, and tell who Lyrebird is for and where it may be
