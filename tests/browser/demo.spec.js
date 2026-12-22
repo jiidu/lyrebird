@@ -23,10 +23,10 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const errors = collectErrors(page);
     await page.goto(url);
     const cards = page.locator('.track');
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(4);
 
     await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Horizon');
+    await expect(page.locator('#now-playing')).toContainText('Low Cloud');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
@@ -47,7 +47,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
 
     // Another track takes over the play state at once.
     await cards.nth(1).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
+    await expect(page.locator('#now-playing')).toContainText('Tidewater');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
     await cards.nth(1).getByRole('button').click();
     await expect(page.locator('#now-playing')).toHaveText('Press play on any track.');
@@ -85,5 +85,5 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).length
   ]);
-  expect(names).toEqual(['function', 'function', 8]);
+  expect(names).toEqual(['function', 'function', 10]);
 });
