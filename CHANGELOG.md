@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9
+
+- The lockfile names Lyrebird's licence correctly: GPLv3, not MIT.
+
 ## 0.2.8
 
 - The demo page no longer describes the song under its name.
