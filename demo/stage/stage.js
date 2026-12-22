@@ -9,15 +9,23 @@ import { createDancerScene } from './scenes/dancer.js';
 import { createKaleidoscopeScene } from './scenes/kaleidoscope.js';
 import { createPlasmaScene } from './scenes/plasma.js';
 import { createRallyScene } from './scenes/rally.js';
+import { createRandomScene } from './scenes/random.js';
 import { createTunnelScene } from './scenes/tunnel.js';
 
-/** The visualizers in the order the page offers them. */
-export const SCENES = {
+const FIXED_SCENES = {
   rally: { label: 'Rally', create: createRallyScene },
   dancer: { label: 'Dancer', create: createDancerScene },
   tunnel: { label: 'Tunnel', create: createTunnelScene },
   kaleidoscope: { label: 'Kaleidoscope', create: createKaleidoscopeScene },
   plasma: { label: 'Plasma', create: createPlasmaScene }
+};
+/** The visualizers in the order the page offers them; the first one shows until another is chosen. */
+export const SCENES = {
+  random: {
+    label: 'Random',
+    create: () => createRandomScene(Object.values(FIXED_SCENES).map(({ create }) => create))
+  },
+  ...FIXED_SCENES
 };
 
 /** The shorter side of the picture in pixels, as on a console. */
@@ -37,7 +45,7 @@ const LONGEST_STEP_SECONDS = FRAME_SECONDS * 4;
 export function startStage(canvas, { getBeat, analyser }) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const readLevels = createLevelMeter(analyser);
-  let scene = SCENES.rally.create();
+  let scene = Object.values(SCENES)[0].create();
   let seconds = 0;
 
   function drawFrame(elapsed) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10
+
+- A Random visualizer, now the default, changes into another one every four bars.
+- The road of the rally visualizer no longer turns into grass in bends.
+
 ## 0.2.9
 
 - The lockfile names Lyrebird's licence correctly: GPLv3, not MIT.

@@ -130,7 +130,9 @@ test('every visualizer draws its own moving picture, and full view hides the pla
   await page.goto('/demo/index.html');
   await page.locator('.track button').click();
   const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
-  await expect(buttons).toHaveCount(5);
+  await expect(buttons).toHaveCount(6);
+  await expect(buttons.first()).toHaveText('Random');
+  await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
   for (const button of await buttons.all()) {
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
