@@ -19,14 +19,14 @@ function collectErrors(page) {
 const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).href;
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
-  test(`${url}: demo tracks play at once, seek, switch and stop`, async ({ page }) => {
+  test(`${url}: the demo track plays at once, seeks, hands over and stops`, async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto(url);
     const cards = page.locator('.track');
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(1);
 
     await cards.nth(0).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Low Cloud');
+    await expect(page.locator('#now-playing')).toContainText('Warehouse 303');
     await expect(cards.nth(0).getByRole('button')).toHaveText('Stop');
     await expect.poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? -1)).toBeGreaterThan(0);
     const first = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
@@ -45,11 +45,11 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
       .poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0))
       .toBeGreaterThan(lengthBeats * 0.5 - 4);
 
-    // Another track takes over the play state at once.
-    await cards.nth(1).getByRole('button').click();
-    await expect(page.locator('#now-playing')).toContainText('Tidewater');
+    // The playground takes over the play state at once, and the track's button resets.
+    await page.click('#play');
+    await expect(page.locator('#now-playing')).toContainText('Now playing:', { timeout: 15000 });
     await expect(cards.nth(0).getByRole('button')).toHaveText('Play');
-    await cards.nth(1).getByRole('button').click();
+    await page.click('#stop');
     await expect(page.locator('#now-playing')).toHaveText('Press play on any track.');
     expect(await page.evaluate(() => window.lyrebird.music.isPlaying)).toBe(false);
     expect(errors).toEqual([]);
