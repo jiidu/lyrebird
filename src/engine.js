@@ -11,7 +11,7 @@
 import { createMaster } from './mix/master.js';
 import { createReverb } from './effects/reverb.js';
 import { MusicPlayer } from './music/player.js';
-import { generateSong } from './genres/index.js';
+import { createRoundComposer, generateSong } from './genres/index.js';
 import { SFX_PRESETS, playSfxLayers } from './sfx/sfx.js';
 import { createInstrument } from './instruments/index.js';
 import { noteToMidi } from './core/theory.js';
@@ -95,13 +95,16 @@ export class Lyrebird {
   /**
    * Plays music: a genre name (composed with options.seed etc.) or song data.
    * @param {string|object} songOrGenre
-   * @param {object} [options] Genre options plus fadeIn, crossfade and startBeat (see MusicPlayer.play).
+   * @param {object} [options] Genre options plus fadeIn, crossfade and startBeat (see MusicPlayer.play),
+   *   and endless: true to compose a new round each time a genre's song loops.
    * @returns {Promise<object>} The song that is playing.
    */
   async playMusic(songOrGenre, options = {}) {
-    const { fadeIn, crossfade, startBeat, ...genreOptions } = options;
-    const song = typeof songOrGenre === 'string' ? generateSong(songOrGenre, genreOptions) : songOrGenre;
-    await this.music.play(song, { fadeIn, crossfade, startBeat });
+    const { fadeIn, crossfade, startBeat, endless = false, ...genreOptions } = options;
+    const isGenre = typeof songOrGenre === 'string';
+    const song = isGenre ? generateSong(songOrGenre, genreOptions) : songOrGenre;
+    const nextRound = isGenre && endless ? createRoundComposer(songOrGenre, genreOptions) : null;
+    await this.music.play(song, { fadeIn, crossfade, startBeat, nextRound });
     return song;
   }
 

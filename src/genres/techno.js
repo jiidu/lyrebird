@@ -251,8 +251,12 @@ const CHANNELS = {
 const STAB_BEATS = 0.4;
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
-/** Besides the common options, form: 'short' composes a 16-bar version that loops as a whole. */
+/**
+ * Besides the common options, form: 'short' composes a one-minute version that loops as a whole, and round
+ * (0, 1, 2...) gives the same song a new melody: another acid line and another stab rhythm.
+ */
 export function generateTechno(options = {}) {
+  const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, romans, timeline, builder, finish } = startGenreSong(options, {
     genre: 'techno',
@@ -268,6 +272,7 @@ export function generateTechno(options = {}) {
     longReverb: 'cavern',
     delay: { beats: 0.75, feedback: 0.5 }
   });
+  const melodyRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   // Dub stabs are minor-seventh chords: add a seventh to every plain triad.
   const seventhTimeline = chordTimeline(
     key,
@@ -286,7 +291,7 @@ export function generateTechno(options = {}) {
     entryBars: ACID_ENTRY_BARS,
     timeline,
     key,
-    random: random.fork('acid'),
+    random: melodyRandom('acid'),
     tension: ACID_TENSION,
     gateAt: createGateMotion(random.fork('acid gate'), totalBars)
   });
@@ -299,7 +304,7 @@ export function generateTechno(options = {}) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
   addStabsAndPads(builder, sections, seventhTimeline, {
-    random: random.fork('stabs'),
+    random: melodyRandom('stabs'),
     gateAt: createGateMotion(random.fork('stab gate'), totalBars)
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), seventhTimeline);

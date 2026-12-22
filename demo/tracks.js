@@ -5,6 +5,7 @@ export const DEMO_TRACKS = [
     title: 'demo-song',
     genre: 'techno',
     options: { seed: 6, form: 'short' },
-    description: 'Distorted kick, acid and a chopped Amen-style break that drop into ambient pads.'
+    description:
+      'Distorted kick, acid and a chopped Amen-style break that drop into ambient pads. A new melody every round.'
   }
 ];

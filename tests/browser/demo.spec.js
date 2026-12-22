@@ -15,6 +15,15 @@ function collectErrors(page) {
   return errors;
 }
 
+/** Drags the seek slider to a share of the song. */
+function seekTo(page, share) {
+  return page.locator('#seek').evaluate((slider, value) => {
+    slider.value = String(value);
+    slider.dispatchEvent(new Event('input'));
+    slider.dispatchEvent(new Event('change'));
+  }, share);
+}
+
 /** The built single-file page, opened straight from disk as a user would by double-clicking it. */
 const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).href;
 
@@ -46,13 +55,23 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const second = await page.evaluate(() => window.lyrebird.music.getPosition().beat);
     expect(second).toBeGreaterThan(first + 1);
 
+    // Seeking to the last bar brings the next round, with a new melody.
+    const melody = () =>
+      page.evaluate(() =>
+        window.lyrebird.music.song.events
+          .filter(event => event.channel === 'acid')
+          .map(event => event.midi)
+          .join()
+      );
+    const firstMelody = await melody();
+    await expect(page.locator('#now-playing')).toContainText('round 1');
+    await seekTo(page, 0.98);
+    await expect(page.locator('#now-playing')).toContainText('round 2');
+    expect(await melody()).not.toBe(firstMelody);
+
     // Seeking to the middle restarts the song on the bar nearest the slider.
     const lengthBeats = await page.evaluate(() => window.lyrebird.music.song.lengthBeats);
-    await page.locator('#seek').evaluate(slider => {
-      slider.value = '0.5';
-      slider.dispatchEvent(new Event('input'));
-      slider.dispatchEvent(new Event('change'));
-    });
+    await seekTo(page, 0.5);
     await expect
       .poll(() => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0))
       .toBeGreaterThan(lengthBeats * 0.5 - 4);

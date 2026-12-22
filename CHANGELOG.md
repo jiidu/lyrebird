@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- Endless music: `playMusic('techno', { endless: true })` composes a new acid line and stab rhythm each time the song
+  loops, over the same drums, chords and sound. `music.play` takes a `nextRound` function, and a `round` event tells
+  when a new round starts.
+- demo-song gets a new melody every round.
+
 ## 0.2.2
 
 - The top of the demo page is a little tighter, so the end of the player shows on a full HD screen.

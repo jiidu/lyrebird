@@ -1,6 +1,6 @@
 /* The Lyrebird website: the demo track with play, stop and seeking, over a rally stage that follows the beat. */
 
-import { Lyrebird, VERSION } from '../src/index.js';
+import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
 import { DEMO_TRACKS } from './tracks.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
@@ -36,7 +36,7 @@ const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
 const songViews = [createNotesView(elements.notes), createArrangementView(elements.arrangement)];
 
-/** What is playing: { song, label, button } or null. */
+/** What is playing: { song, track, button } or null. */
 let playing = null;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
 let seeking = false;
@@ -44,7 +44,7 @@ let seeking = false;
 function describe(song) {
   const length = formatTime((song.lengthBeats * SECONDS_PER_MINUTE) / song.bpm);
   const era = song.era ? ` · ${song.era.toUpperCase()} colour` : '';
-  return `${song.bpm} bpm · ${length}, loops${era}`;
+  return `${song.bpm} bpm · ${length} · round ${song.round + 1}${era}`;
 }
 
 function showStatus(section) {
@@ -52,7 +52,7 @@ function showStatus(section) {
     elements.nowPlaying.textContent = 'Press play.';
     return;
   }
-  elements.nowPlaying.textContent = `Now playing: ${playing.label} — ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
+  elements.nowPlaying.textContent = `Now playing: ${playing.track.title} — ${describe(playing.song)}${section ? ` · ${section}` : ''}`;
 }
 
 function markPlaying(button, isPlaying) {
@@ -64,20 +64,30 @@ function markPlaying(button, isPlaying) {
 }
 
 /** Starts a song at once: the page updates before the audio, and switching tracks cuts instead of crossfading. */
-async function startSong(song, label, button, startBeat = 0) {
+async function startSong(song, track, button, startBeat = 0) {
   markPlaying(playing?.button, false);
-  playing = { song, label, button };
+  playing = { song, track, button };
   markPlaying(button, true);
   elements.transport.hidden = false;
   showSong(song);
   showStatus();
   await sound.unlock();
-  await sound.music.play(song, { startBeat });
+  await sound.music.play(song, { startBeat, nextRound: createRoundComposer(track.genre, track.options) });
   performanceView.startSong();
 }
 
 function showSong(song) {
   songViews.forEach(view => view.show(song));
+}
+
+/** The song has come around with a new melody: show its notes. */
+function showNextRound({ song }) {
+  // Stopping or seeking just before the turn leaves a round behind that is never heard.
+  if (!playing || sound.music.song !== song) {
+    return;
+  }
+  playing.song = song;
+  showSong(song);
 }
 
 function stopSong() {
@@ -110,7 +120,7 @@ function seekToSlider() {
   }
   const beatsPerBar = playing.song.beatsPerBar ?? 4;
   const startBeat = Math.floor(sliderBeat() / beatsPerBar) * beatsPerBar;
-  startSong(playing.song, playing.label, playing.button, startBeat);
+  startSong(playing.song, playing.track, playing.button, startBeat);
 }
 
 function updateTransport(now) {
@@ -154,7 +164,7 @@ function buildTrackList() {
       if (playing?.button === button) {
         stopSong();
       } else {
-        startSong(sound.generate(track.genre, track.options), track.title, button);
+        startSong(sound.generate(track.genre, track.options), track, button);
       }
     });
     card.append(title, genre, description, button);
@@ -178,6 +188,7 @@ elements.seek.addEventListener('input', () => {
 });
 elements.seek.addEventListener('change', seekToSlider);
 requestAnimationFrame(updateTransport);
+sound.music.on('round', showNextRound);
 sound.music.on('marker', marker => showStatus(marker.name));
 
 /* Exposed for the browser tests and for experimenting in the console. */

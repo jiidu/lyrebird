@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GENRES, generateSong } from '../../src/genres/index.js';
+import { createRoundComposer, GENRES, generateSong } from '../../src/genres/index.js';
 import { validateSong } from '../../src/music/session.js';
 import { resolvePreset } from '../../src/instruments/index.js';
 import { INSERT_TYPES } from '../../src/effects/inserts.js';
@@ -244,4 +244,23 @@ test('the rally theme rolls an acid loop over a breakbeat and opens it furthest 
   const maxIn = (from, to) =>
     Math.max(...acid.filter(event => event.beat >= from && event.beat < to).map(event => event.cutoffScale));
   assert.ok(maxIn(groove2, groove2 + 128) > maxIn(groove, groove2));
+});
+
+test('every techno round has a new melody over the same drums, and is the same each time it is composed', () => {
+  const options = { seed: 6, form: 'short' };
+  const nextRound = createRoundComposer('techno', options);
+  const rounds = [generateSong('techno', options)];
+  for (let count = 0; count < 5; count++) {
+    rounds.push(nextRound(rounds.at(-1)));
+  }
+  const notesOf = (song, channel) => JSON.stringify(song.events.filter(event => event.channel === channel));
+  const pitchesOf = song => song.events.filter(event => event.channel === 'acid').map(event => event.midi);
+  assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
+  for (const song of rounds) {
+    assert.equal(song.lengthBeats, rounds[0].lengthBeats);
+    for (const channel of ['kick', 'openHat', 'breakSnare', 'pad']) {
+      assert.equal(notesOf(song, channel), notesOf(rounds[0], channel), `${channel} stays the same`);
+    }
+  }
+  assert.deepEqual(nextRound(rounds[0]), rounds[1]);
 });

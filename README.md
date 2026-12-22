@@ -66,6 +66,9 @@ await sound.playMusic('liquidDnb', { seed: 7, fadeIn: 2 });
 // Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a one-minute loop.
 await sound.playMusic('house', { seed: 3, key: 'F', mode: 'minor', bpm: 122, era: 'ps2' });
 
+// Music that never repeats itself: each time the song loops, a new melody is composed (techno).
+await sound.playMusic('techno', { seed: 6, form: 'short', endless: true });
+
 // Change songs with a crossfade, for example when the race starts.
 await sound.playMusic('breakbeat', { seed: 9, crossfade: 2 });
 
@@ -83,6 +86,7 @@ sound.stopMusic({ fadeOut: 1.5 });
 sound.music.on('beat', ({ beat, bar }) => {}); // every beat, when it is heard
 sound.music.on('bar', ({ beat, bar }) => {}); // every bar
 sound.music.on('marker', ({ beat, name }) => {}); // a section starts: 'intro', 'drop', 'break', …
+sound.music.on('round', ({ song }) => {}); // an endless song came around: song holds the new notes
 sound.music.on('end', ({ title }) => {}); // a song without a loop finished
 sound.music.getPosition(); // { beat, bar, beatInBar }
 sound.music.schedulingMilliseconds; // total time spent on the page's own thread, for performance displays

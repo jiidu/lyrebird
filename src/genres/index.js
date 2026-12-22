@@ -34,5 +34,13 @@ export function generateSong(genre, options = {}) {
   if (!generate) {
     throw new Error(`Unknown genre: ${genre}. Genres: ${Object.keys(GENRES).join(', ')}`);
   }
-  return generate(options);
+  return { ...generate(options), round: options.round ?? 0 };
+}
+
+/**
+ * For music that never repeats itself: a nextRound function for MusicPlayer.play that composes round after
+ * round in the same key, tempo and sound. Techno varies its melody by round; the other genres repeat theirs.
+ */
+export function createRoundComposer(genre, options = {}) {
+  return song => generateSong(genre, { ...options, round: song.round + 1 });
 }

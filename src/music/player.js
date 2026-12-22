@@ -35,7 +35,7 @@ export class MusicPlayer {
     this.fading = new Set();
     this.intensity = 1;
     this.timer = null;
-    this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), end: new Set() };
+    this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), round: new Set(), end: new Set() };
     this.lastNotifiedBeat = -1;
     this.playToken = 0;
     /** Total time spent scheduling notes on the page's own thread: the music's cost to a game's frame. */
@@ -50,11 +50,12 @@ export class MusicPlayer {
    * Starts a song. Pre-rendered instruments are prepared first, so the returned promise resolves once
    * the music actually starts.
    * @param {object} song Song data (from a genre generator or SongBuilder).
-   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number}} [options] Times in seconds.
+   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number, nextRound?:Function}} [options] Times in
+   *   seconds. nextRound gets the round that ends and returns the next one, each time the song loops.
    */
-  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0 } = {}) {
+  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0, nextRound = null } = {}) {
     const token = ++this.playToken;
-    const session = createSession(this.context, song, this.destination);
+    const session = createSession(this.context, song, this.destination, { nextRound });
     await session.prepare();
     if (token !== this.playToken) {
       // Another play() or stop() was called while this song was preparing.
@@ -64,6 +65,7 @@ export class MusicPlayer {
     const startTime = this.context.currentTime + START_DELAY_SECONDS;
     this.retireCurrent(startTime, crossfade > 0 ? crossfade : QUICK_FADE_SECONDS);
     session.onMarker((marker, time) => this.notifyAt(time, 'marker', marker));
+    session.onRound((nextSong, time) => this.notifyAt(time, 'round', { song: nextSong }));
     session.setIntensity(this.intensity, startTime, 0);
     session.fade(fadeIn > 0 || crossfade > 0 ? 0 : 1, 1, startTime, Math.max(fadeIn, crossfade, 0.01));
     session.start(startTime, startBeat);
@@ -107,7 +109,8 @@ export class MusicPlayer {
   }
 
   /**
-   * Subscribes to 'beat' and 'bar' ({beat, bar}), 'marker' ({beat, name}) and 'end' events.
+   * Subscribes to 'beat' and 'bar' ({beat, bar}), 'marker' ({beat, name}), 'round' ({song}) and
+   * 'end' events.
    * Callbacks fire when the moment is heard, not when it is scheduled. Returns an unsubscribe function.
    */
   on(eventName, callback) {

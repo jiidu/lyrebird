@@ -2,7 +2,7 @@
 
 export { VERSION } from './version.js';
 export { Lyrebird } from './engine.js';
-export { generateSong, GENRES } from './genres/index.js';
+export { generateSong, createRoundComposer, GENRES } from './genres/index.js';
 export { SongBuilder } from './music/song-builder.js';
 export { MusicPlayer } from './music/player.js';
 export { parseNotes, parsePattern } from './music/notation.js';
