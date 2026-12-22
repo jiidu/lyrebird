@@ -49,10 +49,6 @@ h2 {
   font-size: 1.25rem;
 }
 
-.panel h2 {
-  margin-top: 0;
-}
-
 h3 {
   margin: 0;
   font-size: 1.05rem;
@@ -130,32 +126,6 @@ code {
   color: var(--text);
 }
 
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 18px 20px;
-  margin: 18px 0;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: end;
-  margin-bottom: 12px;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-select,
-input[type='number'],
 button {
   font: inherit;
   color: var(--text);
@@ -163,10 +133,6 @@ button {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 7px 12px;
-}
-
-input[type='number'] {
-  width: 110px;
 }
 
 button {
@@ -178,7 +144,6 @@ button:hover {
 }
 
 button:focus-visible,
-select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -187,58 +152,4 @@ input:focus-visible {
 button.primary {
   background: var(--accent-dark);
   border-color: var(--accent);
-}
-
-.sliders label {
-  min-width: 180px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 8px;
-}
-
-.beat {
-  display: flex;
-  gap: 8px;
-}
-
-.beat span {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--border);
-  transition: background 0.08s;
-}
-
-.beat span.on {
-  background: var(--accent);
-}
-
-.keyboard {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.keyboard button {
-  width: 48px;
-  height: 110px;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  padding-bottom: 8px;
-  background: #e9ebf1;
-  color: #222;
-}
-
-.keyboard button.sharp {
-  background: #2a2e3a;
-  color: var(--muted);
-  height: 80px;
-}
-
-.keyboard button.active {
-  background: var(--accent);
 }

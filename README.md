@@ -22,7 +22,7 @@ Web Audio API. There are no samples or recordings, and no runtime dependencies. 
   scheduler that keeps playing in background tabs.
 
 Open `dist/lyrebird-demo.html` after `npm run build` (one self-contained file that works straight from disk) to hear the
-demo tracks and try every genre, sound effect and instrument.
+demo track.
 
 ## Quick start
 
