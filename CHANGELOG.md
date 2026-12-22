@@ -7,6 +7,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.35
+
+- The rally car no longer breaks up in bends and over crests: it leans with the road, shows the right side, and has tail
+  lights and a spoiler that stay in place.
+
 ## 0.2.34
 
 - Every pull request is tested automatically, and the demo page is published from `main` once the repository is public.
