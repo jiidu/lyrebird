@@ -1,0 +1,41 @@
+{
+  "name": "lyrebird",
+  "version": "0.1.0",
+  "description": "Sound engine for browser games: synthesized music in many genres and sound effects, built on the Web Audio API",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./dist/*": "./dist/*"
+  },
+  "files": [
+    "src",
+    "dist",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node tools/build.js",
+    "serve": "node tools/serve.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test tests/unit/",
+    "test:browser": "playwright test"
+  },
+  "keywords": [
+    "web-audio",
+    "music",
+    "sound-effects",
+    "synthesizer",
+    "game-audio",
+    "procedural-music"
+  ],
+  "license": "GPL-3.0-only",
+  "author": "JP Hakoluoto",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3"
+  }
+}

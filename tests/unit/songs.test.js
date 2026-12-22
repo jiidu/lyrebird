@@ -1,0 +1,140 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GENRES, generateSong } from '../../src/genres/index.js';
+import { validateSong } from '../../src/music/session.js';
+import { resolvePreset } from '../../src/instruments/index.js';
+import { INSERT_TYPES } from '../../src/effects/inserts.js';
+import { REVERB_PRESETS } from '../../src/effects/reverb.js';
+
+const SEEDS = [1, 2, 3, 17, 'game'];
+const AUTOMATABLE = ['cutoff', 'highpass', 'volume', 'pan', 'reverb', 'delay'];
+
+for (const genre of Object.keys(GENRES)) {
+  test(`${genre}: songs are valid, sorted and use known instruments and effects`, () => {
+    for (const seed of SEEDS) {
+      const song = generateSong(genre, { seed });
+      validateSong(song);
+      assert.ok(song.events.length > 100, `${seed}: only ${song.events.length} events`);
+      for (let index = 1; index < song.events.length; index++) {
+        assert.ok(song.events[index].beat >= song.events[index - 1].beat, 'events are sorted');
+      }
+      for (const event of song.events) {
+        assert.ok(event.beat >= 0 && event.beat < song.lengthBeats);
+        assert.ok(event.duration > 0, `${event.channel} has a note without length`);
+        assert.ok(event.velocity > 0 && event.velocity <= 1, `${event.channel} velocity ${event.velocity}`);
+        assert.ok(
+          Number.isInteger(event.midi) && event.midi >= 12 && event.midi <= 108,
+          `${event.channel} midi ${event.midi}`
+        );
+      }
+      for (const item of song.automation) {
+        assert.ok(AUTOMATABLE.includes(item.param), `unknown automation ${item.param}`);
+      }
+      for (const config of Object.values(song.channels)) {
+        resolvePreset(config.instrument);
+        for (const insert of config.inserts ?? []) {
+          assert.ok(INSERT_TYPES.includes(insert.type));
+        }
+      }
+      assert.ok(REVERB_PRESETS[song.reverb], `unknown reverb ${song.reverb}`);
+    }
+  });
+
+  test(`${genre}: the same seed composes the same song, another seed a different one`, () => {
+    const first = JSON.stringify(generateSong(genre, { seed: 5 }));
+    assert.equal(first, JSON.stringify(generateSong(genre, { seed: 5 })));
+    assert.notEqual(first, JSON.stringify(generateSong(genre, { seed: 6 })));
+  });
+}
+
+test('dance genres last several minutes and loop after the intro', () => {
+  for (const genre of ['trance', 'techno', 'house']) {
+    const song = generateSong(genre, { seed: 1 });
+    const minutes = (song.lengthBeats * 60) / song.bpm / 60;
+    assert.ok(minutes > 3.5, `${genre} is ${minutes.toFixed(1)} minutes`);
+    assert.ok(song.loopStartBeat > 0);
+  }
+});
+
+test('racing genres carry console era colouring that options can change or remove', () => {
+  assert.equal(generateSong('rallyHouse', { seed: 1 }).era, 'ps1');
+  assert.equal(generateSong('liquidDnb', { seed: 1 }).era, 'ps2');
+  assert.equal(generateSong('liquidDnb', { seed: 1, era: null }).era, null);
+  assert.equal(generateSong('trance', { seed: 1, era: 'ps1' }).era, 'ps1');
+});
+
+test('the techno acid line sweeps its filter open through the acid section', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const acidSection = song.markers.find(marker => marker.name === 'acid');
+  const notes = song.events.filter(event => event.channel === 'acid' && event.beat >= acidSection.beat);
+  const firstBar = notes.filter(note => note.beat < acidSection.beat + 4);
+  const laterBar = notes.filter(note => note.beat >= acidSection.beat + 80 && note.beat < acidSection.beat + 84);
+  assert.ok(firstBar.length > 0 && laterBar.length > 0);
+  assert.ok(Math.min(...laterBar.map(note => note.cutoffScale)) > Math.max(...firstBar.map(note => note.cutoffScale)));
+});
+
+test('songs with an invalid filter sweep are rejected', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const broken = { ...song, events: [...song.events, { ...song.events[0], cutoffScale: 0 }] };
+  assert.throws(() => validateSong(broken), /cutoffScale/);
+});
+
+test('songs with an invalid drum pitch are rejected', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const broken = { ...song, events: [...song.events, { ...song.events[0], pitch: Number.NaN }] };
+  assert.throws(() => validateSong(broken), /pitch/);
+});
+
+test('the rally theme takes turns: phrases without drums, rests in the acid and a re-pitched break', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const phraseBeats = 32;
+  const playsInPhrase = (channel, phrase) =>
+    song.events.some(
+      event =>
+        event.channel === channel && event.beat >= phrase * phraseBeats && event.beat < (phrase + 1) * phraseBeats
+    );
+  const phrases = song.lengthBeats / phraseBeats;
+  const phraseIndexes = Array.from({ length: phrases }, (_, index) => index);
+  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('snare', phrase) && playsInPhrase('pad', phrase)));
+  assert.ok(phraseIndexes.some(phrase => !playsInPhrase('acid', phrase) && playsInPhrase('snare', phrase)));
+  const pitched = song.events.filter(event => event.pitch !== undefined);
+  assert.ok(pitched.length > 0);
+  assert.ok(pitched.every(event => event.channel === 'snare' || event.channel === 'closedHat'));
+});
+
+test('ambient drum & bass moves its harmony slowly and re-chops its break', () => {
+  const song = generateSong('ambientDnb', { seed: 1 });
+  const drop = song.markers.find(marker => marker.name === 'drop');
+  const subRoots = song.events
+    .filter(event => event.channel === 'sub' && event.beat >= drop.beat && event.beat < drop.beat + 16)
+    .map(event => event.midi % 12);
+  // One chord per four bars: the sub stays on the same root (and its fifth) through the first 16 beats.
+  assert.ok(new Set(subRoots).size <= 2);
+  const snareBar = bar =>
+    JSON.stringify(
+      song.events
+        .filter(
+          event =>
+            event.channel === 'snare' && event.beat >= drop.beat + bar * 4 && event.beat < drop.beat + bar * 4 + 4
+        )
+        .map(event => event.beat - drop.beat - bar * 4)
+    );
+  // The fourth bar is an edit, unlike the second bar of the same two-bar break.
+  assert.notEqual(snareBar(3), snareBar(1));
+});
+
+test('the rally theme rolls an acid loop over a breakbeat and opens it furthest in the second groove', () => {
+  const song = generateSong('rallyTheme', { seed: 1 });
+  const [groove, groove2] = ['groove', 'groove2'].map(name => song.markers.find(marker => marker.name === name).beat);
+  const kicks = song.events.filter(
+    event => event.channel === 'kick' && event.beat >= groove && event.beat < groove + 32
+  );
+  assert.ok(
+    kicks.some(event => event.beat % 1 !== 0),
+    'a breakbeat kick lands off the beat'
+  );
+  const acid = song.events.filter(event => event.channel === 'acid');
+  const maxIn = (from, to) =>
+    Math.max(...acid.filter(event => event.beat >= from && event.beat < to).map(event => event.cutoffScale));
+  assert.ok(maxIn(groove2, groove2 + 128) > maxIn(groove, groove2));
+});
