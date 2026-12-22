@@ -1,9 +1,9 @@
 # Lyrebird: a procedural music generator and Web Audio engine for games
 
-**A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes techno
-and plays it live in the browser: it picks the chords, writes the melodies and the drums, arranges them into a song
-and synthesizes every sound with the Web Audio API. There are no recordings, no samples and no runtime dependencies. One
-file to include.
+**A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes electronic
+music, for now techno with more genres to come, and plays it live in the browser: it picks the chords, writes the
+melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
+recordings, no samples and no runtime dependencies. One file to include.
 
 **[Listen to it in your browser](https://jiidu.github.io/lyrebird/)**
 
@@ -72,7 +72,7 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **One genre, done properly: techno.** Distorted kicks, acid lines, chopped Amen-style breaks, growling reese bass, dub
+- **Techno for now, more genres to come.** Distorted kicks, acid lines, chopped breakbeats, growling reese bass, dub
   stabs and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
@@ -86,9 +86,9 @@ may play the same code a little differently, because the algorithms keep changin
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
 
-The project is at the stage of building the algorithm and listening to how it sounds. New genres are added as their
-algorithms are ready. The engine also has sound effects and more instruments than techno uses, but nobody has tuned them
-by ear yet.
+The project is at the stage of building the algorithm and listening to how it sounds. Techno is the only genre at the
+moment, and more will be added as their algorithms are ready. The engine also has sound effects and more instruments
+than techno uses, but nobody has tuned them by ear yet.
 
 To hear it on your own computer, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one
 self-contained file that works straight from disk.

@@ -7,6 +7,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.40
+
+- The README says that techno is the only genre for now and that more are coming.
+
 ## 0.2.39
 
 - Only techno is left: the unfinished genres, the melody generator that only they used and the notation for writing songs
