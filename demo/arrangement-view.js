@@ -1,11 +1,16 @@
 /* The song as it is played: one lane per mixer channel, every note where it sounds, and a moving playhead. */
 
 import { prepareCanvas } from './canvas.js';
+import { EFFECTS, GATE, effectMoves, moveLevelAt } from './effects.js';
 
-const LANE_HEIGHT = 14;
+const LANE_HEIGHT = 11;
 /** Matches the label column of the transport below, so the playhead and the slider line up. */
 const LABEL_WIDTH = 96;
-const NOTE_HEIGHT = 4;
+/** What each track's effects are doing right now, right of the lanes; left out on narrow screens. */
+const READOUT_WIDTH = 150;
+const READOUT_MIN_CANVAS_WIDTH = 700;
+const GATE_COLUMN = 66;
+const NOTE_HEIGHT = 3;
 const LANE_PADDING = 2;
 const MIN_NOTE_WIDTH = 2;
 const COLORS = {
@@ -32,9 +37,17 @@ export function createArrangementView(canvas) {
       return;
     }
     const { context, width, height } = prepareCanvas(canvas, lanes.length * LANE_HEIGHT);
-    const beatToX = beat => LABEL_WIDTH + (beat / song.lengthBeats) * (width - LABEL_WIDTH);
+    const hasReadout = width >= READOUT_MIN_CANVAS_WIDTH;
+    const lanesEnd = hasReadout ? width - READOUT_WIDTH : width;
+    const beatToX = beat => LABEL_WIDTH + (beat / song.lengthBeats) * (lanesEnd - LABEL_WIDTH);
     drawBarLines(context, song, beatToX, height);
-    lanes.forEach((lane, index) => drawLane(context, lane, index * LANE_HEIGHT, beatToX, width, currentBeat));
+    lanes.forEach((lane, index) => {
+      const top = index * LANE_HEIGHT;
+      drawLane(context, lane, top, beatToX, lanesEnd, currentBeat);
+      if (hasReadout && currentBeat !== null) {
+        drawReadout(context, lane, top + LANE_HEIGHT / 2, lanesEnd + 10, currentBeat);
+      }
+    });
     if (currentBeat !== null) {
       context.fillStyle = COLORS.playhead;
       context.fillRect(Math.round(beatToX(currentBeat)), 0, 1, height);
@@ -66,7 +79,13 @@ function lanesOf(song) {
     .filter(({ notes }) => notes.length > 0)
     .map(({ channel, notes }) => {
       const pitches = notes.map(note => note.midi);
-      return { label: toLabel(channel), notes, lowest: Math.min(...pitches), highest: Math.max(...pitches) };
+      return {
+        label: toLabel(channel),
+        notes,
+        lowest: Math.min(...pitches),
+        highest: Math.max(...pitches),
+        moves: effectMoves(song, channel)
+      };
     });
 }
 
@@ -86,6 +105,7 @@ function drawBarLines(context, song, beatToX, height) {
 function drawLane(context, lane, top, beatToX, width, currentBeat) {
   context.fillStyle = COLORS.lane;
   context.fillRect(LABEL_WIDTH, top + 1, width - LABEL_WIDTH, LANE_HEIGHT - 2);
+  drawMoves(context, lane.moves, top, beatToX);
   let isSounding = false;
   for (const note of lane.notes) {
     const isActive = currentBeat !== null && currentBeat >= note.beat && currentBeat < note.beat + note.duration;
@@ -97,6 +117,42 @@ function drawLane(context, lane, top, beatToX, width, currentBeat) {
   }
   context.fillStyle = isSounding ? COLORS.labelActive : COLORS.label;
   context.fillText(lane.label, 0, top + LANE_HEIGHT / 2);
+}
+
+/** Every effect move as a wedge behind the notes, rising as the effect is turned up. */
+function drawMoves(context, moves, top, beatToX) {
+  const bottom = top + LANE_HEIGHT - 1;
+  const height = LANE_HEIGHT - 2;
+  context.globalAlpha = 0.55;
+  for (const move of moves) {
+    context.fillStyle = EFFECTS[move.effect].color;
+    context.beginPath();
+    context.moveTo(beatToX(move.from), bottom);
+    context.lineTo(beatToX(move.rampEnd), bottom - height * move.level);
+    context.lineTo(beatToX(move.to), bottom - height * move.level);
+    context.lineTo(beatToX(move.to), bottom);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+}
+
+/** The effect being turned up on this track and the gate of its latest note, in percent. */
+function drawReadout(context, lane, y, x, beat) {
+  const move = lane.moves.find(({ from, to }) => beat >= from && beat < to);
+  if (move) {
+    const { label, color } = EFFECTS[move.effect];
+    context.fillStyle = color;
+    context.fillText(`${label} ${toPercent(moveLevelAt(move, beat))}`, x + GATE_COLUMN, y);
+  }
+  const latest = lane.notes.findLast(note => note.beat <= beat);
+  if (latest?.gate !== undefined && beat - latest.beat < 1) {
+    context.fillStyle = GATE.color;
+    context.fillText(`${GATE.label} ${toPercent(latest.gate)}`, x, y);
+  }
+}
+
+function toPercent(share) {
+  return `${Math.round(share * 100)} %`;
 }
 
 /** Higher notes sit higher in the lane; a lane with a single pitch keeps them in the middle. */

@@ -48,16 +48,21 @@
           <canvas id="notes" aria-hidden="true"></canvas>
         </section>
       </div>
-      <h2>Tracks</h2>
+      <div class="tracks-heading">
+        <h2>Tracks and effects</h2>
+        <ul id="effect-legend" class="legend"></ul>
+      </div>
       <canvas id="arrangement" aria-hidden="true"></canvas>
       <div class="transport" id="transport" hidden>
         <span id="time" class="time">0:00 / 0:00</span>
         <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the song" />
       </div>
-      <p class="status" id="now-playing" aria-live="polite">Press play.</p>
     </main>
 
-    <footer>Lyrebird by JP Hakoluoto · GPLv3</footer>
+    <footer>
+      <p class="status" id="now-playing" aria-live="polite">Press play.</p>
+      <p>Lyrebird <span id="version"></span> by JP Hakoluoto · GPLv3</p>
+    </footer>
 
     <script type="module" src="demo.js"></script>
   </body>

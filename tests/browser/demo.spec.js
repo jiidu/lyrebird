@@ -24,6 +24,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await page.goto(url);
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
+    await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
     const cards = page.locator('.track');
     await expect(cards).toHaveCount(1);
 

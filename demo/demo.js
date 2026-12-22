@@ -1,8 +1,9 @@
 /* The Lyrebird website: the demo track with play, stop and seeking, over a rally stage that follows the beat. */
 
-import { Lyrebird } from '../src/index.js';
+import { Lyrebird, VERSION } from '../src/index.js';
 import { DEMO_TRACKS } from './tracks.js';
 import { createArrangementView } from './arrangement-view.js';
+import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
 import { createPerformanceView } from './performance-view.js';
 import { createSpectrumView } from './spectrum-view.js';
@@ -125,6 +126,15 @@ function updateTransport(now) {
   requestAnimationFrame(updateTransport);
 }
 
+function buildEffectLegend() {
+  for (const { label, color } of Object.values(EFFECTS)) {
+    const item = document.createElement('li');
+    item.textContent = label;
+    item.style.color = color;
+    document.getElementById('effect-legend').append(item);
+  }
+}
+
 function buildTrackList() {
   for (const track of DEMO_TRACKS) {
     const card = document.createElement('article');
@@ -152,6 +162,8 @@ function buildTrackList() {
   }
 }
 
+document.getElementById('version').textContent = VERSION;
+buildEffectLegend();
 buildTrackList();
 const firstSong = sound.generate(DEMO_TRACKS[0].genre, DEMO_TRACKS[0].options);
 showSong(firstSong);
