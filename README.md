@@ -50,6 +50,11 @@ one more step towards it.
 The algorithms that the demo page plays have names. The first one, **lyre-1**, is the endless one-minute form of `techno`:
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`.
 
+Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
+types it in, or opens the page with `#lyre-1.6.3` in the address, hears the same round. In code it is
+`sound.generate('techno', { seed: 6, form: 'short', round: 2 })`, where rounds count from 0. A later version of Lyrebird
+may compose something else from the same code, because the algorithms keep changing.
+
 ## What is in it
 
 - **10 electronic genres**, led by the sound of late-90s games: ambient drum & bass (atmospheric jungle), rally

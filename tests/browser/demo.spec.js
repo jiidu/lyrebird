@@ -197,3 +197,29 @@ test('the page links to its source code', async ({ page }) => {
   const link = page.getByRole('link', { name: 'GitHub' });
   await expect(link).toHaveAttribute('href', 'https://github.com/jiidu/lyrebird');
 });
+
+test('a song code in the address or in the field plays its round, and a wrong one is refused', async ({ page }) => {
+  const errors = collectErrors(page);
+  const melody = () =>
+    page.evaluate(() => window.lyrebird.music.song?.events.map(({ midi, beat }) => [midi, beat]).join() ?? '');
+  await page.goto('/demo/index.html#lyre-1.42.3');
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  await expect(field).toHaveValue('lyre-1.42.3');
+  await expect(page.locator('#now-playing')).toContainText('round 3');
+  await expect.poll(melody).not.toBe('');
+  const linked = await melody();
+
+  await field.fill('lyre-1.7.1');
+  await field.press('Enter');
+  await expect(page.locator('#now-playing')).toContainText('round 1');
+  await expect.poll(melody).not.toBe(linked);
+  await field.fill('lyre-1.42.3');
+  await field.press('Enter');
+  await expect.poll(melody).toBe(linked);
+
+  await field.fill('nonsense');
+  await field.press('Enter');
+  expect(await field.evaluate(input => input.validity.valid)).toBe(false);
+  expect(await melody()).toBe(linked);
+  expect(errors).toEqual([]);
+});

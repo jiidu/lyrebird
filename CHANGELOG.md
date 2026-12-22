@@ -6,6 +6,11 @@
 - Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 
+## 0.2.29
+
+- Every round has a song code, such as lyre-1.6.3, that plays the same music again for anyone with the same version of
+  Lyrebird. Copy it, type one in, or open the page with it in the address.
+
 ## 0.2.28
 
 - The demo page fits a phone: bigger buttons for fingers, visualizers in one row that scrolls sideways, and a play

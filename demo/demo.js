@@ -7,6 +7,7 @@ import { EFFECTS } from './effects.js';
 import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
+import { formatSongCode, parseSongCode } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
 
@@ -26,6 +27,8 @@ const elements = {
   arrangement: document.getElementById('arrangement'),
   play: document.getElementById('play'),
   algorithm: document.getElementById('algorithm'),
+  songCode: document.getElementById('song-code'),
+  copyCode: document.getElementById('copy-code'),
   hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
@@ -34,6 +37,8 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+/** How long the copy button tells that it has copied. */
+const COPIED_MILLISECONDS = 1500;
 const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
 const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
@@ -72,6 +77,7 @@ async function startSong(song, algorithm, startBeat = 0) {
   startsByItself = false;
   elements.hint.hidden = true;
   playing = { song, algorithm };
+  showCode(algorithm, song.round);
   markPlaying(true);
   elements.transport.hidden = false;
   showSong(song);
@@ -87,7 +93,7 @@ async function startSong(song, algorithm, startBeat = 0) {
  */
 function startWhenAllowed() {
   if (startsByItself && sound.isUnlocked) {
-    startChosenAlgorithm();
+    startFromCode();
   }
 }
 
@@ -110,6 +116,7 @@ function showNextRound({ song }) {
   }
   playing.song = song;
   showSong(song);
+  showCode(playing.algorithm, song.round);
   // The first section of the round may have been announced a moment before the round itself.
   showStatus();
 }
@@ -207,42 +214,88 @@ function buildAlgorithmMenu() {
   elements.algorithm.append(...ALGORITHMS.map(({ name }) => new Option(name)));
 }
 
-function chosenAlgorithm() {
-  return ALGORITHMS[elements.algorithm.selectedIndex];
+function composeWith({ genre, options }, round) {
+  return sound.generate(genre, { ...options, round });
 }
 
-function composeWith({ genre, options }) {
-  return sound.generate(genre, options);
+/** Puts a round's code in the field, unless the visitor is typing there. */
+function showCode({ name, options }, round) {
+  if (document.activeElement !== elements.songCode) {
+    elements.songCode.value = formatSongCode({ name, seed: options.seed, round });
+  }
 }
 
-function startChosenAlgorithm() {
-  const algorithm = chosenAlgorithm();
-  startSong(composeWith(algorithm), algorithm);
+/** The code field decides what plays, so stopping and starting again repeats the round that was heard last. */
+function startFromCode() {
+  const chosen = parseSongCode(elements.songCode.value);
+  elements.songCode.setCustomValidity(chosen ? '' : 'A song code looks like lyre-1.6.3');
+  if (!chosen) {
+    elements.songCode.reportValidity();
+    return;
+  }
+  elements.algorithm.value = chosen.algorithm.name;
+  startSong(composeWith(chosen.algorithm, chosen.round), chosen.algorithm);
+}
+
+function playTypedCode(event) {
+  event.preventDefault();
+  elements.songCode.blur();
+  startFromCode();
+}
+
+/** On a web server the whole address is copied, so that a friend only has to open it; from disk only the code. */
+async function copyCode() {
+  const code = elements.songCode.value;
+  const isOnline = location.protocol.startsWith('http');
+  const text = isOnline ? `${location.origin}${location.pathname}#${code}` : code;
+  try {
+    await navigator.clipboard.writeText(text);
+    elements.copyCode.textContent = 'Copied';
+  } catch {
+    // Without permission to use the clipboard, the visitor can still copy the selected code by hand.
+    elements.songCode.select();
+    return;
+  }
+  setTimeout(() => {
+    elements.copyCode.textContent = 'Copy';
+  }, COPIED_MILLISECONDS);
 }
 
 function togglePlaying() {
   if (playing) {
     stopSong();
   } else {
-    startChosenAlgorithm();
+    startFromCode();
   }
 }
 
 /** Music that is playing changes to the new algorithm; otherwise only its notes are shown. */
 function changeAlgorithm() {
+  showRound(ALGORITHMS[elements.algorithm.selectedIndex]);
   if (playing) {
-    startChosenAlgorithm();
-  } else {
-    showSong(composeWith(chosenAlgorithm()));
+    startFromCode();
   }
+}
+
+function showRound(algorithm, round = 0) {
+  const song = composeWith(algorithm, round);
+  showCode(algorithm, round);
+  showSong(song);
+  return song;
+}
+
+/** Opens the round in the page's address (#lyre-1.6.3), or else the first algorithm from its start. */
+function openFirstSong() {
+  const linked = parseSongCode(decodeURIComponent(location.hash.slice(1)));
+  const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
+  elements.algorithm.value = algorithm.name;
+  return showRound(algorithm, round);
 }
 
 document.getElementById('version').textContent = VERSION;
 buildEffectLegend();
 buildAlgorithmMenu();
-const firstSong = composeWith(chosenAlgorithm());
-showSong(firstSong);
-performanceView.measureAudioLoad(firstSong);
+performanceView.measureAudioLoad(openFirstSong());
 const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
 buildScenePicker();
 setUpPatchNotes({
@@ -254,6 +307,12 @@ setUpPatchNotes({
 
 elements.play.addEventListener('click', togglePlaying);
 elements.algorithm.addEventListener('change', changeAlgorithm);
+document.getElementById('song-code-form').addEventListener('submit', playTypedCode);
+elements.copyCode.addEventListener('click', copyCode);
+window.addEventListener('hashchange', () => {
+  openFirstSong();
+  startFromCode();
+});
 elements.seek.addEventListener('input', () => {
   seeking = true;
   if (playing) {

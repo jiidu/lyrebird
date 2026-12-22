@@ -44,6 +44,17 @@
           <p id="start-hint" class="hint">Click anywhere to start the music</p>
           <p id="now-playing" class="status" aria-live="polite"></p>
         </div>
+        <form id="song-code-form" class="song-code" novalidate>
+          <label for="song-code">Song code</label>
+          <input
+            id="song-code"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
+          />
+          <button id="copy-code" type="button" class="chip">Copy</button>
+        </form>
         <label class="algorithm">
           <span>Algorithm</span>
           <select id="algorithm"></select>
