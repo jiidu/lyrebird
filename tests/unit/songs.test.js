@@ -62,3 +62,19 @@ test('racing genres carry console era colouring that options can change or remov
   assert.equal(generateSong('liquidDnb', { seed: 1, era: null }).era, null);
   assert.equal(generateSong('trance', { seed: 1, era: 'ps1' }).era, 'ps1');
 });
+
+test('the techno acid line sweeps its filter open through the acid section', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const acidSection = song.markers.find(marker => marker.name === 'acid');
+  const notes = song.events.filter(event => event.channel === 'acid' && event.beat >= acidSection.beat);
+  const firstBar = notes.filter(note => note.beat < acidSection.beat + 4);
+  const laterBar = notes.filter(note => note.beat >= acidSection.beat + 80 && note.beat < acidSection.beat + 84);
+  assert.ok(firstBar.length > 0 && laterBar.length > 0);
+  assert.ok(Math.min(...laterBar.map(note => note.cutoffScale)) > Math.max(...firstBar.map(note => note.cutoffScale)));
+});
+
+test('songs with an invalid filter sweep are rejected', () => {
+  const song = generateSong('techno', { seed: 6 });
+  const broken = { ...song, events: [...song.events, { ...song.events[0], cutoffScale: 0 }] };
+  assert.throws(() => validateSong(broken), /cutoffScale/);
+});

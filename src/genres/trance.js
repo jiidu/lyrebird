@@ -15,7 +15,8 @@ import {
   arpeggiate,
   addNotes,
   notesBetween,
-  addSnareRoll
+  addSnareRoll,
+  INTRO_BASS_BAR
 } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
@@ -100,7 +101,8 @@ export function generateTrance(options = {}) {
     range: LEAD_RANGE,
     velocity: 0.78
   });
-  const variedTheme = ornamentMelody(random.fork('variation'), theme, { key, timeline });
+  // The variation only adds the odd passing note: the theme must stay recognisable and simple.
+  const variedTheme = ornamentMelody(random.fork('variation'), theme, { key, timeline, amount: 0.15 });
   const arpPattern = random.pick(['up', 'upDown', 'broken', 'rolling']);
   const arp = arpeggiate(timeline, {
     low: 57,
@@ -152,7 +154,7 @@ function addDrums(builder, sections) {
 /** Rolling trance bass: three 16ths after every kick, on the chord root. */
 function addBass(builder, sections, timeline) {
   for (const section of sectionsNamed(sections, 'intro', 'build', 'drop', 'bridge', 'drop2', 'outro')) {
-    const startBar = section.name === 'intro' ? section.startBar + 8 : section.startBar;
+    const startBar = section.name === 'intro' ? section.startBar + INTRO_BASS_BAR : section.startBar;
     const endBar = section.name === 'outro' ? section.startBar + 8 : section.endBar;
     for (let beat = beatOf(startBar); beat < beatOf(endBar); beat++) {
       const root = rootInRange(chordAt(timeline, beat), BASS_LOW);
@@ -163,8 +165,8 @@ function addBass(builder, sections, timeline) {
   }
   // The intro's bass fades in through an opening filter.
   const intro = sectionsNamed(sections, 'intro')[0];
-  builder.automate('bass', beatOf(intro.startBar + 8), 'cutoff', 300);
-  builder.automate('bass', beatOf(intro.startBar + 8), 'cutoff', 18000, beatOf(8));
+  builder.automate('bass', beatOf(intro.startBar + INTRO_BASS_BAR), 'cutoff', 300);
+  builder.automate('bass', beatOf(intro.startBar + INTRO_BASS_BAR), 'cutoff', 18000, beatOf(INTRO_BASS_BAR));
 }
 
 function addPadsAndArps(builder, sections, pads, arp) {
@@ -199,20 +201,16 @@ function addPadsAndArps(builder, sections, pads, arp) {
 
 function addThemes(builder, sections, theme, variedTheme, timeline, pads) {
   const [breakdown, breakdown2] = sectionsNamed(sections, 'breakdown', 'breakdown2');
-  // Breakdown: the theme on solo piano an octave down, over low sustained roots.
-  addNotes(
-    builder,
-    'piano',
-    moveMelody(theme, { beats: beatOf(breakdown.startBar), octaves: -1, velocityScale: 0.85 })
-  );
+  // Breakdown: the theme on solo piano in the lead's own register (an octave lower it turns dull and
+  // guitar-like), over low sustained roots.
+  addNotes(builder, 'piano', moveMelody(theme, { beats: beatOf(breakdown.startBar), velocityScale: 0.8 }));
   addPianoRoots(builder, timeline, breakdown);
   addNotes(
     builder,
     'piano',
     moveMelody(notesBetween(variedTheme, 0, beatOf(8)), {
       beats: beatOf(breakdown2.startBar),
-      octaves: -1,
-      velocityScale: 0.85
+      velocityScale: 0.8
     })
   );
   addPianoRoots(builder, timeline, breakdown2);

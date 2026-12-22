@@ -51,26 +51,8 @@ export const RHYTHM_STYLES = {
           [1.5, 0.5]
         ]
       },
-      { weight: 1.5, span: 1, notes: [[0, 1]] },
-      { weight: 1, span: 1, notes: [[0.5, 0.5]] },
-      {
-        weight: 1,
-        span: 1,
-        notes: [
-          [0, 0.25],
-          [0.25, 0.25],
-          [0.5, 0.5]
-        ]
-      },
-      {
-        weight: 1,
-        span: 2,
-        notes: [
-          [0, 0.5],
-          [0.5, 1],
-          [1.5, 0.5]
-        ]
-      }
+      { weight: 3, span: 1, notes: [[0, 1]] },
+      { weight: 1.5, span: 2, notes: [[0, 2]] }
     ],
     cadences: [
       [
@@ -100,14 +82,6 @@ export const RHYTHM_STYLES = {
           [0, 0.75],
           [0.75, 0.75],
           [1.5, 0.5]
-        ]
-      },
-      {
-        weight: 2,
-        span: 1,
-        notes: [
-          [0.25, 0.5],
-          [0.75, 0.25]
         ]
       },
       {
@@ -237,7 +211,7 @@ export const RHYTHM_STYLES = {
 };
 
 /** Weighted melodic steps in scale degrees: mostly steps, some thirds, few larger leaps. */
-const STEP_WEIGHTS = { 0: 0.7, 1: 3, 2: 1.4, 3: 0.5, 4: 0.3, 5: 0.12 };
+const STEP_WEIGHTS = { 0: 1.2, 1: 3, 2: 1.2, 3: 0.3, 4: 0.15, 5: 0.05 };
 const LEAP_SIZE = 3;
 const MAX_REPEATED_NOTES = 2;
 const ARCH_HEIGHT_STEPS = 3;
@@ -247,18 +221,17 @@ const RHYTHM_ATTEMPTS = 12;
 /** The motif plan for a phrase of the given length; '*' marks a sequence (motif moved to fit a new chord). */
 export function phrasePlan(bars) {
   if (bars <= 4) {
-    return ['A', 'B', 'A*', 'END'].slice(-bars);
-  }
-  if (bars === 8) {
-    return ['A', 'B', 'A*', 'HALF', 'A', 'B', 'C', 'END'];
+    return ['A', 'B', 'A', 'END'].slice(-bars);
   }
   if (bars === 16) {
-    return ['A', 'B', 'A*', 'C', 'A', 'B', 'D', 'HALF', 'A', 'B', 'A*', 'C', 'E', 'F', 'E*', 'END'];
+    // Two eight-bar halves, the second lifting its last motif a step (A*) before the final cadence.
+    return ['A', 'B', 'A', 'C', 'A', 'B', 'A', 'HALF', 'A', 'B', 'A', 'C', 'A', 'B', 'A*', 'END'];
   }
+  // Few motifs, repeated exactly: a dance tune is remembered by repetition, and only the cadences change.
   const plan = [];
   for (let unit = 0; unit < Math.ceil(bars / 4); unit++) {
     const isLast = unit === Math.ceil(bars / 4) - 1;
-    plan.push('A', 'B', 'A*', isLast ? 'END' : unit % 2 === 0 ? 'HALF' : 'C');
+    plan.push('A', 'B', 'A', isLast ? 'END' : 'HALF');
   }
   return plan.slice(0, bars);
 }
@@ -660,7 +633,7 @@ function shapeDynamics(notes, startBeat, lengthBeats, baseVelocity, random) {
  * Varies a melody for a later repeat: passing tones fill some thirds, so the tune is recognisably the
  * same but not identical. amount 0–1 is the share of eligible places that get ornamented.
  */
-export function ornamentMelody(random, notes, { key, timeline, amount = 0.35 }) {
+export function ornamentMelody(random, notes, { key, timeline, amount = 0.2 }) {
   const result = [];
   notes.forEach((note, position) => {
     const next = notes[position + 1];

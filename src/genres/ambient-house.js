@@ -7,7 +7,7 @@
 
 import { PROGRESSIONS, voiceTimeline, chordAt } from '../compose/harmony.js';
 import { generateMelody, ornamentMelody, moveMelody } from '../compose/melody.js';
-import { startGenreSong, rootInRange, addNotes, chordsIn } from '../compose/arrangement.js';
+import { startGenreSong, rootInRange, addNotes, chordsIn, introBassPart } from '../compose/arrangement.js';
 
 const BARS_PER_CHORD = 2;
 const MELODY_BARS = 8;
@@ -84,6 +84,9 @@ export function generateAmbientHouse(options = {}) {
     if (part.name !== 'float') {
       builder.pattern('kick', start, 'x...x...x...x...', { bars: part.bars });
       builder.pattern('closedHat', start, 'g.o.g.o.g.o.g.o.', { bars: part.bars });
+    }
+    if (part.name === 'intro') {
+      addBass(builder, timeline, introBassPart(part), beatOf);
     }
     if (isGroove) {
       builder.pattern('openHat', start, '..o...o...o...o.', { bars: part.bars });

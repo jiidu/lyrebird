@@ -9,7 +9,14 @@ import { PROGRESSIONS, voiceTimeline, chordAt } from '../compose/harmony.js';
 import { generateMelody, ornamentMelody, moveMelody } from '../compose/melody.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
-import { startGenreSong, rootInRange, addNotes, chordsIn, addSnareRoll } from '../compose/arrangement.js';
+import {
+  startGenreSong,
+  rootInRange,
+  addNotes,
+  chordsIn,
+  addSnareRoll,
+  introBassPart
+} from '../compose/arrangement.js';
 
 const BARS_PER_CHORD = 2;
 const HOOK_BARS = 8;
@@ -86,6 +93,9 @@ export function generateBreakbeat(options = {}) {
     const start = beatOf(part.startBar);
     if (part.name !== 'break') {
       addBreakbeat(builder, breakbeat, DRUM_CHANNELS, part.startBar, part.bars);
+    }
+    if (part.name === 'intro') {
+      addBass(builder, timeline, introBassPart(part), beatOf);
     }
     if (part.name === 'drop' || part.name.startsWith('verse')) {
       builder.pattern('openHat', start, '..x.......x.....', { bars: part.bars });

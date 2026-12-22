@@ -17,7 +17,7 @@ function melodyFor(style, seed, mode = 'minor', bars = 8) {
 }
 
 test('a phrase plan is a period: question at the middle, answer at the end', () => {
-  assert.deepEqual(phrasePlan(8), ['A', 'B', 'A*', 'HALF', 'A', 'B', 'C', 'END']);
+  assert.deepEqual(phrasePlan(8), ['A', 'B', 'A', 'HALF', 'A', 'B', 'A', 'END']);
   assert.equal(phrasePlan(16).length, 16);
   assert.equal(phrasePlan(16).at(-1), 'END');
 });

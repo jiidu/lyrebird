@@ -5,7 +5,8 @@
  *   title, bpm, beatsPerBar, lengthBeats, loopStartBeat,
  *   reverb: 'hall', delay: { beats: 0.75, feedback: 0.35 },
  *   channels: { name: { instrument, volume, pan, reverb, delay, sidechain, sidechainSource, ... } },
- *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom? }],
+ *   events: [{ beat, channel, midi, duration (beats), velocity, glideFrom?, cutoffScale? }],
+ *     cutoffScale multiplies a synth's filter cutoff for that note: the knob turned during a filter sweep.
  *   automation: [{ beat, channel, param, value, rampBeats }],
  *   markers: [{ beat, name }]
  * }

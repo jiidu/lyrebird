@@ -98,7 +98,9 @@ function playVoice(context, destination, { config, oscillators, filter, amp }, t
 function createVoiceFilter(context, filter, note, velocity, time, end, destination, nodes) {
   const keyTracking = Math.pow(2, (filter.keyTrack * (note.midi - KEY_TRACK_CENTER_MIDI)) / 12);
   const velocityTracking = Math.pow(2, filter.velocity * (velocity - 0.5) * 2);
-  const base = clampFrequency(filter.frequency * keyTracking * velocityTracking, context.sampleRate);
+  // A per-note cutoff scale turns the filter knob itself, so the resonance sweeps with it (the 303 sound).
+  const sweep = note.cutoffScale ?? 1;
+  const base = clampFrequency(filter.frequency * keyTracking * velocityTracking * sweep, context.sampleRate);
   const peak = clampFrequency(base * Math.pow(2, filter.envelope), context.sampleRate);
   // A 24 dB slope is two 12 dB filters in series: the steeper, more "synth" sound of a ladder filter.
   const stages = filter.slope === 24 ? 2 : 1;

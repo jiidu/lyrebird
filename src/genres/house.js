@@ -9,7 +9,14 @@
 import { PROGRESSIONS, chordAt, voiceTimeline } from '../compose/harmony.js';
 import { generateMelody, ornamentMelody, moveMelody } from '../compose/melody.js';
 import { parsePattern } from '../music/notation.js';
-import { startGenreSong, sectionsNamed, rootInRange, addNotes, notesBetween } from '../compose/arrangement.js';
+import {
+  startGenreSong,
+  sectionsNamed,
+  rootInRange,
+  addNotes,
+  notesBetween,
+  INTRO_BASS_BAR
+} from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 1;
@@ -159,9 +166,10 @@ function addDrums(builder, sections) {
 }
 
 function addBass(builder, sections, timeline, pattern) {
-  for (const section of sectionsNamed(sections, 'verse', 'drop', 'verse2', 'outro')) {
+  for (const section of sectionsNamed(sections, 'intro', 'verse', 'drop', 'verse2', 'outro')) {
+    const startBar = section.name === 'intro' ? section.startBar + INTRO_BASS_BAR : section.startBar;
     const endBar = section.name === 'outro' ? section.startBar + 8 : section.endBar;
-    for (let bar = section.startBar; bar < endBar; bar++) {
+    for (let bar = startBar; bar < endBar; bar++) {
       const root = rootInRange(chordAt(timeline, beatOf(bar)), BASS_LOW);
       for (const [step, interval, duration] of pattern) {
         builder.note(

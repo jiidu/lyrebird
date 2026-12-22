@@ -197,6 +197,17 @@ export function startGenreSong(options, spec) {
   };
 }
 
+/**
+ * Bars of drums alone before the bass joins an intro: enough to set the tempo, short enough that the
+ * groove arrives quickly.
+ */
+export const INTRO_BASS_BAR = 4;
+
+/** The part of an intro that the bass plays in. */
+export function introBassPart(intro) {
+  return { ...intro, startBar: intro.startBar + INTRO_BASS_BAR, bars: intro.bars - INTRO_BASS_BAR };
+}
+
 /** The voiced chords that start inside a section. */
 export function chordsIn(voiced, section, beatsPerBar = 4) {
   return voiced.filter(

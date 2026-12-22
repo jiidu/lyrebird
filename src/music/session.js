@@ -118,7 +118,8 @@ export function createSession(context, song, destination) {
       midi: event.midi,
       duration: event.duration * secondsPerBeat,
       velocity: event.velocity,
-      glideFrom: event.glideFrom
+      glideFrom: event.glideFrom,
+      cutoffScale: event.cutoffScale
     });
     if (track.config.sidechainSource) {
       for (const ducked of duckedTracks) {
@@ -273,6 +274,10 @@ export function validateSong(song) {
     if (!song.channels[item.channel]) {
       throw new Error(`The song uses channel "${item.channel}" but does not define it`);
     }
+  }
+  const badCutoff = song.events.find(event => event.cutoffScale !== undefined && !(event.cutoffScale > 0));
+  if (badCutoff) {
+    throw new Error(`cutoffScale must be a positive number (beat ${badCutoff.beat}, channel "${badCutoff.channel}")`);
   }
   if (song.loopStartBeat !== null && song.loopStartBeat !== undefined && song.loopStartBeat >= song.lengthBeats) {
     throw new Error('loopStartBeat must be before the end of the song');

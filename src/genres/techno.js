@@ -10,7 +10,14 @@
 import { PROGRESSIONS, chordTimeline, chordAt, voiceTimeline } from '../compose/harmony.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { parsePattern } from '../music/notation.js';
-import { startGenreSong, sectionsNamed, rootInRange, addNotes, addSnareRoll } from '../compose/arrangement.js';
+import {
+  startGenreSong,
+  sectionsNamed,
+  rootInRange,
+  addNotes,
+  addSnareRoll,
+  INTRO_BASS_BAR
+} from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
@@ -19,6 +26,20 @@ const STEP_BEATS = 0.25;
 const ACID_PATTERN_BARS = 2;
 const ACID_MUTATION_BARS = 8;
 const RUMBLE_LOW = 31;
+/**
+ * Acid filter sweeps per section, as multiples of the preset's cutoff: [start, end]. The sweep covers
+ * the first three quarters of a section and holds; groove 2 closes the filter again towards the outro.
+ * The acid line first enters in the second half of the groove, filter almost shut.
+ */
+const ACID_SWEEPS = {
+  groove: [0.45, 0.9],
+  acid: [0.7, 3.5],
+  breakdown: [1, 2.2],
+  peak: [0.9, 6],
+  groove2: [3, 0.8]
+};
+const ACID_GROOVE_ENTRY_BAR = 16;
+const SWEEP_SHARE = 0.75;
 
 const FORM = [
   { name: 'intro', bars: 16 },
@@ -40,7 +61,16 @@ const CHANNELS = {
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
   rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
   tom: { instrument: 'tom', volume: -14, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
-  acid: { instrument: 'acid', volume: -10, delay: 0.18, reverb: 0.12, sidechain: 0.3, highpass: 60, minIntensity: 0.4 },
+  acid: {
+    instrument: 'acid',
+    volume: -8,
+    delay: 0.18,
+    reverb: 0.1,
+    sidechain: 0.2,
+    highpass: 45,
+    minIntensity: 0.4,
+    inserts: [{ type: 'saturation', drive: 3, mix: 0.45 }]
+  },
   stab: { instrument: 'stab', volume: -14, delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.5, highpass: 300 },
   pad: { instrument: 'warmPad', volume: -13, reverb: 0.6, highpass: 150 },
   snare: { instrument: 'snare', volume: -13, reverb: 0.3 },
@@ -123,9 +153,10 @@ function addDrums(builder, sections, random) {
 
 /** The rumble: low sub notes on the off-16ths, ducked hard by the kick so it breathes around it. */
 function addRumble(builder, sections, timeline) {
-  for (const section of sectionsNamed(sections, 'groove', 'acid', 'peak', 'groove2', 'outro')) {
+  for (const section of sectionsNamed(sections, 'intro', 'groove', 'acid', 'peak', 'groove2', 'outro')) {
+    const startBar = section.name === 'intro' ? section.startBar + INTRO_BASS_BAR : section.startBar;
     const endBar = section.name === 'outro' ? section.startBar + 8 : section.endBar;
-    for (let beat = beatOf(section.startBar); beat < beatOf(endBar); beat++) {
+    for (let beat = beatOf(startBar); beat < beatOf(endBar); beat++) {
       const root = rootInRange(chordAt(timeline, beat), RUMBLE_LOW);
       [0.25, 0.5, 0.75].forEach((offset, index) =>
         builder.note('rumble', beat + offset, root, 0.24, [0.6, 0.8, 0.7][index])
@@ -164,22 +195,31 @@ function mutateAcidPattern(random, pattern) {
 
 function addAcid(builder, sections, timeline, key, random) {
   let pattern = createAcidPattern(random);
-  const acidSections = sectionsNamed(sections, 'acid', 'breakdown', 'peak', 'groove2');
+  const acidSections = sectionsNamed(sections, ...Object.keys(ACID_SWEEPS));
   for (const section of acidSections) {
-    for (let bar = section.startBar; bar < section.endBar; bar += ACID_PATTERN_BARS) {
-      if ((bar - section.startBar) % ACID_MUTATION_BARS === 0 && bar !== acidSections[0].startBar) {
+    const entryBar = section.name === 'groove' ? section.startBar + ACID_GROOVE_ENTRY_BAR : section.startBar;
+    const sweep = sweepFor(section, entryBar);
+    for (let bar = entryBar; bar < section.endBar; bar += ACID_PATTERN_BARS) {
+      if ((bar - entryBar) % ACID_MUTATION_BARS === 0 && bar !== acidSections[0].startBar + ACID_GROOVE_ENTRY_BAR) {
         pattern = mutateAcidPattern(random, pattern);
       }
-      addAcidBars(builder, pattern, beatOf(bar), timeline, key);
+      addAcidBars(builder, pattern, beatOf(bar), timeline, key, sweep);
     }
-    // Filter sweeps: open slowly over the section, then pull back for the next one.
-    const start = beatOf(section.startBar);
-    builder.automate('acid', start, 'cutoff', section.name === 'breakdown' ? 700 : 350);
-    builder.automate('acid', start, 'cutoff', section.name === 'peak' ? 12000 : 4500, beatOf(section.bars) * 0.75);
   }
 }
 
-function addAcidBars(builder, pattern, startBeat, timeline, key) {
+/** The filter knob over a section: an exponential turn from start to end, since cutoff is heard in octaves. */
+function sweepFor(section, entryBar) {
+  const [from, to] = ACID_SWEEPS[section.name];
+  const startBeat = beatOf(entryBar);
+  const sweepBeats = beatOf(section.endBar - entryBar) * SWEEP_SHARE;
+  return beat => {
+    const progress = Math.min(1, (beat - startBeat) / sweepBeats);
+    return from * Math.pow(to / from, progress);
+  };
+}
+
+function addAcidBars(builder, pattern, startBeat, timeline, key, sweep) {
   let previousMidi = null;
   pattern.forEach((step, index) => {
     if (!step.plays) {
@@ -193,7 +233,10 @@ function addAcidBars(builder, pattern, startBeat, timeline, key) {
     const next = pattern[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
     const duration = step.slide && next?.plays ? STEP_BEATS * 1.05 : STEP_BEATS * 0.55;
-    const extra = previousMidi !== null && pattern[index - 1]?.slide ? { glideFrom: previousMidi } : {};
+    const extra = { cutoffScale: sweep(beat) };
+    if (previousMidi !== null && pattern[index - 1]?.slide) {
+      extra.glideFrom = previousMidi;
+    }
     builder.note('acid', beat, midi, duration, step.accent ? 1 : 0.6, extra);
     previousMidi = midi;
   });

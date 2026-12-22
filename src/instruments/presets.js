@@ -88,23 +88,25 @@ const SYNTHS = {
   acid: {
     category: 'bass',
     engine: 'synth',
-    oscillators: [{ wave: 'sawtooth' }],
+    // A 303-style voice: one saw into a resonant 24 dB filter whose envelope does the talking, then
+    // overdrive, which is what makes an acid line bite rather than whistle.
+    oscillators: [{ wave: 'sawtooth' }, { wave: 'sine', octave: -1, gain: 0.35 }],
     filter: {
-      frequency: 220,
-      q: 11,
+      frequency: 260,
+      q: 15,
       slope: 24,
-      envelope: 3.4,
-      decay: 0.2,
-      sustain: 0,
+      envelope: 4,
+      decay: 0.24,
+      sustain: 0.05,
       release: 0.08,
       keyTrack: 0.3,
-      velocity: 1.4
+      velocity: 1.6
     },
-    amp: { attack: 0.002, decay: 0.3, sustain: 0.65, release: 0.06 },
+    amp: { attack: 0.002, decay: 0.3, sustain: 0.7, release: 0.06 },
     glide: 0.07,
-    velocity: 0.5,
-    body: { drive: 2.5 },
-    gain: 0.24
+    velocity: 0.45,
+    body: { drive: 3.4 },
+    gain: 0.26
   },
   subBass: {
     category: 'bass',

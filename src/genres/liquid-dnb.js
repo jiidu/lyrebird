@@ -8,7 +8,7 @@
 import { PROGRESSIONS, voiceTimeline, chordAt } from '../compose/harmony.js';
 import { generateMelody, ornamentMelody, moveMelody } from '../compose/melody.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
-import { startGenreSong, rootInRange, addNotes, chordsIn } from '../compose/arrangement.js';
+import { startGenreSong, rootInRange, addNotes, chordsIn, introBassPart } from '../compose/arrangement.js';
 
 const BARS_PER_CHORD = 2;
 const THEME_BARS = 16;
@@ -80,6 +80,9 @@ export function generateLiquidDnb(options = {}) {
   for (const part of sections) {
     const start = beatOf(part.startBar);
     const hasBeat = ['drop', 'roll', 'drop2', 'outro'].includes(part.name);
+    if (part.name === 'intro') {
+      addSub(builder, timeline, introBassPart(part), beatOf);
+    }
     if (hasBeat) {
       const pattern = part.name === 'roll' ? BREAKBEATS.rolling : BREAKBEATS.twoStep;
       addBreakbeat(builder, pattern, DRUM_CHANNELS, part.startBar, part.bars);

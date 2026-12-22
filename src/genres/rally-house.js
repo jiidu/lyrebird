@@ -11,7 +11,14 @@ import { PROGRESSIONS, voiceTimeline, chordAt } from '../compose/harmony.js';
 import { generateMelody, ornamentMelody, moveMelody } from '../compose/melody.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { parsePattern } from '../music/notation.js';
-import { startGenreSong, rootInRange, addNotes, chordsIn, addSnareRoll } from '../compose/arrangement.js';
+import {
+  startGenreSong,
+  rootInRange,
+  addNotes,
+  chordsIn,
+  addSnareRoll,
+  introBassPart
+} from '../compose/arrangement.js';
 
 const BARS_PER_CHORD = 1;
 const HOOK_BARS = 8;
@@ -129,6 +136,9 @@ export function generateRallyHouse(options = {}) {
       // The break layer under the straight kick gives the rally swagger.
       addBreakbeat(builder, breakbeat, { kick: 'breakKick', snare: 'snare' }, part.startBar, part.bars);
       builder.pattern('openHat', start, '..x...x...x...x.', { bars: part.bars });
+    }
+    if (part.name === 'intro') {
+      addBass(builder, timeline, introBassPart(part), beatOf);
     }
     if (full) {
       builder.pattern('clap', start, '....x.......x...', { bars: part.bars });
