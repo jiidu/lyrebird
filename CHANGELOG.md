@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16
+
+- The README tells what Lyrebird is for, where it comes from and how it composes, with a picture of the demo page.
+
 ## 0.2.15
 
 - An arpeggiator takes over techno's stab chords now and then and changes its speed on every beat, from eighths to

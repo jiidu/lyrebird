@@ -1,11 +1,46 @@
 # Lyrebird
 
-A sound engine for browser games: electronic music and sound effects that are composed and synthesized live with the
-Web Audio API. There are no samples or recordings, and no runtime dependencies. One file to include.
+**A music algorithm for browser games.** Lyrebird composes electronic music and plays it live in the browser: it picks
+the chords, writes the melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio
+API. There are no recordings, no samples and no runtime dependencies. One file to include.
 
-**The idea:** to bring music in the style of the good old days of rally games into any game, as easily as possible:
-late-90s breakbeats, rolling acid bass and atmospheric pads, with no dependencies and no samples.
-The project started from the author's own rally game, Sisu Rally, which needed exactly that kind of music.
+![The demo page: a live spectrum, the notes, every track with its effects, and a visualizer behind them](docs/demo-page.png)
+
+Every seed gives a different song, and the same seed always gives the same one. An endless techno song goes further: each
+time it comes around, it gets new chords and a new melody over the same groove, so it is less a finished track than an
+algorithm that keeps on playing.
+
+## Why
+
+The first goal was to bring the music of the good old days of rally games into any game, as easily as possible: late-90s
+breakbeats, rolling acid bass and atmospheric pads. The project started from the author's own rally game, Sisu Rally,
+which needed exactly that kind of music.
+
+The point is not to add more AI slop to the world. There is no AI model in Lyrebird and nothing in it is trained on other
+people's music. It is a music algorithm in the old sense: music theory, rules and seeded chance, written down as code
+that anyone can read and change. The aim is music that is interesting to listen to.
+
+## Background
+
+The author, JP Hakoluoto, was already making music some twenty years ago with Jeskola Buzz, and has used trackers such as
+Renoise and DAWs such as Reason, FruityLoops and REAPER. The same way of working shows in Lyrebird: patterns and steps,
+chopped breaks, filters that keep moving, and effects played as if they were instruments.
+
+Letting a program do the composing is not new here either. The author wrote their first automatic music algorithms around
+2014, with a Nokia Lumia phone generating the music.
+
+## How it composes
+
+1. **Seed.** A number decides everything that is left to chance, so any song can be played again.
+2. **Harmony.** A key and a chord progression that suit the genre. The parts are written over the same chords.
+3. **Parts.** Drums, bass lines, melodies, chords and pads, each from rules of its own: which steps may play, where a
+   line may leap, when a break is chopped, when a fill is due.
+4. **Arrangement.** Sections that build up, drop and breathe, as in a real track.
+5. **Movement.** Filters, gate lengths, echoes and other effects change while the song plays, so a loop does not stay
+   the same for long. The `techno` genre, which the demo page plays, takes this furthest.
+6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
+
+## What is in it
 
 - **10 electronic genres**, led by the sound of late-90s games: ambient drum & bass (atmospheric jungle), rally
   themes, techno, trance, house, ambient house, rally house, breakbeat, liquid drum & bass and ambient. Every seed
@@ -25,8 +60,8 @@ The project started from the author's own rally game, Sisu Rally, which needed e
 - **Game-friendly playback**: adaptive intensity, crossfades, beat/bar/section callbacks, and a sample-accurate
   scheduler that keeps playing in background tabs.
 
-Open `dist/lyrebird-demo.html` after `npm run build` (one self-contained file that works straight from disk) to hear the
-demo track.
+To hear it, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one self-contained file that
+works straight from disk.
 
 ## Quick start
 
@@ -66,7 +101,7 @@ await sound.playMusic('liquidDnb', { seed: 7, fadeIn: 2 });
 // Options every genre takes: seed, key, mode, bpm, era. techno also takes form: 'short' for a one-minute loop.
 await sound.playMusic('house', { seed: 3, key: 'F', mode: 'minor', bpm: 122, era: 'ps2' });
 
-// Music that never repeats itself: each time the song loops, new chords and a new melody are composed (techno).
+// Music that keeps composing itself: each time the song loops, new chords and a new melody are composed (techno).
 await sound.playMusic('techno', { seed: 6, form: 'short', endless: true });
 
 // Change songs with a crossfade, for example when the race starts.
@@ -205,7 +240,7 @@ The source is plain JavaScript (ES modules, JSDoc types):
 | `src/mix`         | Mixer channels and the master bus                                               |
 | `src/instruments` | Synth, FM, rendered (piano, plucks, mallets) and drum voices, and presets       |
 | `src/music`       | Song format, builder, notation, scheduler session and player                    |
-| `src/compose`     | Harmony, melody, arrangement and breakbeat helpers                              |
+| `src/compose`     | Harmony, melody, arrangement, breakbeats, gates, arpeggios and effect moves     |
 | `src/genres`      | One generator per genre                                                         |
 | `src/sfx`         | Sound effect presets                                                            |
 
