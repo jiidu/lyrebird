@@ -353,12 +353,12 @@ test('techno leaves gaps in its rhythm but always plays downbeats and the first 
   }
 });
 
-test('the techno acid gate goes from full notes to very short ones and moves within every bar', () => {
+test('the techno acid gate goes from full notes to very short ones', () => {
   const acid = generateSong('techno', { seed: 6, form: 'short' }).events.filter(event => event.channel === 'acid');
   const gates = acid.map(event => event.gate);
-  assert.ok(Math.min(...gates) < 0.1);
+  assert.equal(Math.min(...gates), 0.2);
   assert.equal(Math.max(...gates), 1);
-  const isVeryShort = event => event.gate < 0.2;
+  const isVeryShort = event => event.gate <= 0.3;
   const share = acid.filter(isVeryShort).length / acid.length;
   assert.ok(share > 0.15 && share < 0.6, `${Math.round(share * 100)} % of the notes are very short`);
 });

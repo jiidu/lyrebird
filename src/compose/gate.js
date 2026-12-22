@@ -13,14 +13,14 @@ const GATE_MOTIONS = [
   [1, 1],
   [0.5, 0.25]
 ];
-/** For a lead line: down to clicks, with wide sweeps between the extremes. */
+/** For a lead line: down to short stabs, with wide sweeps between the extremes. */
 export const AGGRESSIVE_GATE_MOTIONS = [
-  [0.08, 0.08],
-  [0.08, 1],
-  [1, 0.08],
+  [0.2, 0.2],
+  [0.2, 1],
+  [1, 0.2],
   [1, 1],
-  [0.35, 0.08],
-  [0.18, 0.18]
+  [0.45, 0.2],
+  [0.3, 0.3]
 ];
 
 /**

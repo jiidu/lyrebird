@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.17
+
+- The shortest notes of techno's acid line are a little longer.
+
 ## 0.2.16
 
 - The README tells what Lyrebird is for, where it comes from and how it composes, with a picture of the demo page.
