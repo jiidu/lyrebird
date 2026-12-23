@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.59
+
+- The soft lead of drum and bass is a warm analogue synth instead of a flute.
+
 ## 0.2.58
 
 - The page has an icon of its own in the browser's tab.

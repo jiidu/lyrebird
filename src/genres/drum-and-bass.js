@@ -258,13 +258,16 @@ const SHORT_SAW_LEAD = {
   amp: { attack: 0.004, decay: 0.25, sustain: 0.55, release: 0.2 },
   vibrato: null
 };
-/** A round, muted lead: warm enough to sit over the basses without ringing. */
+/** A muted analogue lead: detuned saws over a lower square. Purer waves with a slow start would sound like a flute. */
 const SOFT_LEAD = {
   engine: 'synth',
-  oscillators: [{ wave: 'triangle' }, { wave: 'sawtooth', unison: 2, spread: 12, width: 0.4, gain: 0.35 }],
-  filter: { frequency: 1500, q: 0.8, envelope: 0.6, decay: 0.3, sustain: 0.5, keyTrack: 0.4 },
-  amp: { attack: 0.012, decay: 0.3, sustain: 0.7, release: 0.25 },
-  gain: 0.3
+  oscillators: [
+    { wave: 'sawtooth', unison: 3, spread: 18, width: 0.5 },
+    { wave: 'square', octave: -1, gain: 0.35 }
+  ],
+  filter: { frequency: 1300, q: 1.4, envelope: 1.5, decay: 0.22, sustain: 0.3, keyTrack: 0.4 },
+  amp: { attack: 0.004, decay: 0.3, sustain: 0.55, release: 0.2 },
+  gain: 0.4
 };
 
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
