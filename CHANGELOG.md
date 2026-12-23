@@ -12,8 +12,8 @@
   lyre-6.
 - A new genre, Psychedelic trance: built like Trance but faster and stranger, with a rolling bass on one note, sequences that
   drift against the beat, and zaps and bubbles in the echo. Its song codes begin with lyre-7.
-- Drum and bass and Hardstyle are out of the genre menu until they sound better. Their song codes and shared links still
-  play. Liquid drum and bass stays.
+- Techno, Drum and bass and Hardstyle are out of the genre menu until they sound better. Their song codes and shared links
+  still play. Liquid drum and bass stays.
 
 ## 0.2.68
 

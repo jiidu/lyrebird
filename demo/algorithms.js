@@ -9,6 +9,7 @@ export const ALGORITHMS = [
     name: 'lyre-1',
     label: 'Techno',
     genre: 'techno',
+    isHidden: true,
     options: { seed: 6, form: 'short' }
   },
   {

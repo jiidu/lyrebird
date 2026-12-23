@@ -321,8 +321,10 @@ function newSongOf(algorithm) {
   return chosen;
 }
 
+/** A song code may have brought up a hidden genre, and the next song leaves it. */
 function playNewSong() {
-  showRound(newSongOf(chosenAlgorithm()));
+  const chosen = chosenAlgorithm();
+  showRound(newSongOf(chosen.isHidden ? anyAlgorithm() : chosen));
   startFromCode();
 }
 

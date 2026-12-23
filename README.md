@@ -1,7 +1,7 @@
 # Lyrebird: a procedural music generator and Web Audio engine for games
 
 **A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes electronic
-music, techno, trance, psytrance, rally house and drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
+music, trance, psytrance, rally house and liquid drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
 recordings, no samples and no runtime dependencies. One file to include.
 
@@ -65,8 +65,8 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
-`rallyHouse` and **lyre-7** for `psytrance`. The menu leaves out lyre-2 and lyre-4 until they sound better, but their
-codes still play.
+`rallyHouse` and **lyre-7** for `psytrance`. The menu leaves out lyre-1, lyre-2 and lyre-4 until they sound
+better, but their codes still play.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
