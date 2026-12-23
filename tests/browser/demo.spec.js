@@ -173,13 +173,12 @@ test('every visualizer draws its own moving picture, and full view hides the pla
   const errors = collectErrors(page);
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
-  const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
-  await expect(buttons).toHaveCount(10);
-  await expect(buttons.first()).toHaveText('Random');
-  await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
-  for (const button of await buttons.all()) {
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const menu = page.getByRole('combobox', { name: 'Visualizer' });
+  await expect(menu).toHaveValue('random');
+  const names = await menu.locator('option').allTextContents();
+  expect(names).toHaveLength(10);
+  for (const name of names) {
+    await menu.selectOption(name);
     const drawn = await snapshot();
     await expect.poll(snapshot).not.toBe(drawn);
     // Settings left on the shared canvas would tear the next visualizer's polygons apart.
@@ -189,7 +188,6 @@ test('every visualizer draws its own moving picture, and full view hides the pla
     });
     expect(settings).toEqual({ lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', globalAlpha: 1 });
   }
-  await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
 
   const fullView = page.getByRole('button', { name: 'Full view' });
   await fullView.click();
@@ -342,7 +340,8 @@ test('the export button downloads the round as a WAV file at the chosen tempo', 
   await page.locator('#play').click();
   await expect(page.locator('#play')).toHaveAccessibleName('Play');
   await page.getByRole('slider', { name: 'Tempo' }).fill('200');
-  const button = page.locator('#export');
+  await page.getByRole('button', { name: 'Share or save' }).click();
+  const button = page.getByRole('dialog').locator('#export');
   const downloading = page.waitForEvent('download');
   await button.click();
   await expect(button).toBeDisabled();
@@ -369,9 +368,10 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await page.goto('/demo/index.html?song=lyre-2.6.2');
   const good = page.getByRole('button', { name: 'Good song' });
   const bad = page.getByRole('button', { name: 'Not for me' });
-  const openList = page.getByRole('button', { name: /^Rated/ });
-  const send = page.getByRole('link', { name: /^Send to GitHub/ });
+  const openList = page.getByRole('button', { name: /^Your ratings/ });
+  const send = page.getByRole('link', { name: /^Send my ratings/ });
   const field = page.getByRole('textbox', { name: 'Song code' });
+  const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
   await expect(openList).toBeHidden();
   await expect(send).toBeHidden();
   await bad.click();
@@ -382,7 +382,8 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await page.goto('/demo/index.html?song=lyre-1.7.1');
   await expect(good).toHaveAttribute('aria-pressed', 'false');
   await bad.click();
-  await expect(send).toHaveText('Send to GitHub (2)');
+  await openList.click();
+  await expect(send).toHaveText('Send my ratings (2)');
   const [issue] = await Promise.all([context.waitForEvent('page'), send.click()]);
   const report = new URL(issue.url());
   expect(report.origin + report.pathname).toBe('https://github.com/jiidu/lyrebird/issues/new');
@@ -391,16 +392,16 @@ test('rated songs are remembered, can be played again and are ready to send to G
   );
   await issue.close();
   await expect(send).toBeHidden();
+  await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();
   await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
   await openList.click();
-  const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
   await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await expect(dialog).toBeHidden();
   await expect(field).toHaveValue('lyre-2.6.2');
   await good.click();
-  await expect(openList).toHaveText('Rated (1)');
+  await expect(openList).toHaveText('Your ratings (1)');
   expect(errors).toEqual([]);
 });
 
@@ -442,8 +443,8 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`${url}?song=lyre-2.42.3`);
     await page.getByRole('slider', { name: 'Tempo' }).fill('150');
-    await page.getByRole('button', { name: 'Share' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Share this song' });
+    await page.getByRole('button', { name: 'Share or save' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share or save this song' });
     await expect(dialog.getByRole('listitem')).toHaveCount(3);
     await expect(dialog).toContainText(/Drum and bass · 150 bpm · round \d · lyre-2\.42\.\d/);
     await expect(dialog.getByRole('textbox')).toHaveValue(SHARED_LINK);

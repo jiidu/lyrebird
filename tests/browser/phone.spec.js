@@ -14,7 +14,10 @@ test('the page fits a phone and its controls are big enough', async ({ page }) =
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBe(width);
   }
-  for (const control of await page.locator('.hero button, .hero a, #play').all()) {
+  await page.getByRole('button', { name: 'Good song' }).click();
+  for (const control of await page
+    .locator('.hero button, .hero a, .hero select, .launch button, .settings button, .settings select')
+    .all()) {
     const { height } = await control.boundingBox();
     expect(height, await control.textContent()).toBeGreaterThanOrEqual(MIN_TOUCH_HEIGHT);
   }

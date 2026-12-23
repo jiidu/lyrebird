@@ -45,7 +45,10 @@
         <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
         <p class="credits"><span id="version"></span> by JP Hakoluoto · GPLv3</p>
         <div class="visualizers">
-          <div id="scenes" class="scenes" role="group" aria-label="Visualizer"></div>
+          <label class="setting">
+            <span>Visualizer</span>
+            <select id="scenes"></select>
+          </label>
           <button id="full-view" class="chip" aria-pressed="false">Full view</button>
         </div>
       </div>
@@ -73,20 +76,7 @@
           <p id="now-playing" class="status" aria-live="polite"></p>
           <p id="version-note" class="status" hidden></p>
         </div>
-        <form id="song-code-form" class="song-code" novalidate>
-          <label for="song-code">Song code</label>
-          <input
-            id="song-code"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
-          />
-          <button id="open-share" type="button" class="chip">Share</button>
-          <button id="export" type="button" class="chip">Export WAV</button>
-          <button id="new-song" type="button" class="chip">New song</button>
-        </form>
-        <div class="ratings">
+        <div class="song-actions">
           <button
             id="rate-good"
             type="button"
@@ -105,25 +95,32 @@
           >
             ✕ Not for me
           </button>
-          <button id="open-ratings" type="button" class="chip" hidden>Rated</button>
-          <a
-            id="report-ratings"
-            class="chip"
-            target="_blank"
-            rel="noopener"
-            title="Opens a ready-made message to the developer, which you can read and change before you send it"
-            hidden
-            >Send to GitHub</a
-          >
+          <button id="new-song" type="button">New song</button>
         </div>
-        <label class="genre">
+      </div>
+      <div class="settings">
+        <label class="setting">
           <span>Genre</span>
           <select id="genre"></select>
         </label>
-        <div class="tempo">
+        <div class="setting tempo">
           <label for="tempo">Tempo</label>
           <input id="tempo" type="range" min="80" max="200" step="1" value="128" />
           <button id="tempo-reset" type="button" class="chip" title="Back to the song's own tempo">128 bpm</button>
+        </div>
+        <form id="song-code-form" class="setting song-code" novalidate>
+          <label for="song-code">Song code</label>
+          <input
+            id="song-code"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
+          />
+        </form>
+        <div class="setting windows">
+          <button id="open-share" type="button" class="chip">Share or save</button>
+          <button id="open-ratings" type="button" class="chip" hidden>Your ratings</button>
         </div>
       </div>
       <dl class="performance">
@@ -175,7 +172,7 @@
 
     <dialog id="share" class="window" aria-labelledby="share-title">
       <form method="dialog" class="window-heading">
-        <h2 id="share-title">Share this song</h2>
+        <h2 id="share-title">Share or save this song</h2>
         <button class="chip">Close</button>
       </form>
       <div class="window-content share">
@@ -194,6 +191,9 @@
           The link holds the song code, the genre, the tempo and the version of Lyrebird. A later version may play the
           song a little differently, and then the page says so.
         </p>
+        <h3>Save as a file</h3>
+        <p>The same round as a WAV file, which every music program opens. This takes about half a minute.</p>
+        <button id="export" type="button">Export WAV</button>
       </div>
     </dialog>
 
@@ -211,6 +211,14 @@
         <section id="bad-section">
           <h3>Not for me</h3>
           <ul id="bad-songs" class="rated-songs"></ul>
+        </section>
+        <section id="report-section">
+          <h3>Help improve the music</h3>
+          <p>
+            Your ratings show what to keep and what to fix. The button opens them on GitHub, where you can read them
+            through before you send them.
+          </p>
+          <a id="report-ratings" class="chip" target="_blank" rel="noopener">Send my ratings</a>
         </section>
       </div>
     </dialog>

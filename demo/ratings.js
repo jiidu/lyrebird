@@ -67,11 +67,11 @@ export function setUpRatings({ buttons, listButton, reportLink, dialog, version,
     for (const [verdict, button] of Object.entries(buttons)) {
       button.setAttribute('aria-pressed', String(current?.verdict === verdict));
     }
-    listButton.textContent = `Rated (${ratings.length})`;
+    listButton.textContent = `Your ratings (${ratings.length})`;
     listButton.hidden = ratings.length === 0;
     const waiting = unreported();
-    reportLink.textContent = `Send to GitHub (${waiting.length})`;
-    reportLink.hidden = waiting.length === 0;
+    reportLink.textContent = `Send my ratings (${waiting.length})`;
+    dialog.querySelector('#report-section').hidden = waiting.length === 0;
     reportLink.href = reportAddress(waiting);
   }
 

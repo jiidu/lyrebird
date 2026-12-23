@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.57
+
+- A calmer page: the buttons for listening are on top, the settings on a row of their own, and the visualizers in a menu.
+  Export WAV has moved to the Share or save window.
+- Your ratings opens the songs you have rated, and tells how sending them helps to improve the music.
+
 ## 0.2.56
 
 - New visualizers: Night drive, a synthwave city with a neon road and windows that light up with the music, and four

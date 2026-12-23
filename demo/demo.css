@@ -190,18 +190,12 @@ h3 {
   color: var(--muted);
 }
 
-/* The visualizer buttons fill the empty end of the logo's row. */
+/* The visualizer menu fills the empty end of the logo's row. */
 .visualizers {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 6px auto;
-}
-
-.scenes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
 }
 
 h1 {
@@ -281,31 +275,30 @@ h1 {
   color: var(--accent);
 }
 
-.genre {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.song-code,
-.tempo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.ratings {
+/* What a listener does all the time: one bigger button among the smaller ones. */
+.song-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
-.ratings [hidden] {
-  display: none;
+/* What is set now and then stays on a quieter row of its own. */
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 14px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .rated-songs {
@@ -316,7 +309,7 @@ h1 {
 }
 
 .tempo input {
-  width: 150px;
+  width: 110px;
   accent-color: var(--accent);
 }
 
@@ -326,11 +319,11 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-.song-code input {
-  width: 158px;
-  padding: 8px 12px;
+.song-code input,
+select {
+  padding: 6px 10px;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   background: var(--ink);
@@ -338,20 +331,15 @@ h1 {
   border-radius: 6px;
 }
 
-.genre select {
-  min-width: 120px;
-  padding: 8px 12px;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+.song-code input {
+  width: 128px;
+}
+
+select {
   cursor: pointer;
 }
 
-.genre select:hover {
+select:hover {
   border-color: var(--text);
 }
 
@@ -534,16 +522,13 @@ h2 {
 
   .visualizers {
     flex: 1 0 100%;
-    flex-wrap: nowrap;
-    min-width: 0;
-    max-width: 100%;
+    justify-content: space-between;
     margin: 6px 0 0;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
-  .scenes {
-    flex-wrap: nowrap;
+  .visualizers .setting,
+  .visualizers select {
+    min-width: 0;
   }
 
   .chip {
@@ -594,61 +579,41 @@ h2 {
     line-height: 1.35;
   }
 
-  .genre {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    font-size: 0.75rem;
-  }
-
-  .ratings,
-  .song-code,
-  .tempo {
-    order: 1;
+  .song-actions {
     flex: 1 1 100%;
-    min-width: 0;
-    font-size: 0.75rem;
+    gap: 8px;
   }
 
-  .song-code {
-    flex-wrap: wrap;
-  }
-
-  .song-code input {
-    flex-basis: 100%;
-  }
-
-  .song-code button {
-    flex: 1;
-    min-width: 0;
-    text-align: center;
+  .song-actions button {
+    flex: 1 1 auto;
     justify-content: center;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 0.85rem;
   }
 
-  .tempo input {
+  .settings {
+    display: grid;
+    justify-content: stretch;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings select,
+  .settings input {
     flex: 1;
     min-width: 0;
   }
 
-  /* The field needs the room; screen readers still get its name. */
-  .song-code label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .song-code input {
-    min-width: 0;
-    padding: 6px 8px;
-    font-size: 16px;
+  .settings .setting > :first-child:not(button) {
+    flex: 0 0 72px;
   }
 
   /* iOS zooms the page into a field whose text is smaller than 16 px. */
-  .genre select {
-    min-width: 96px;
-    padding: 6px 8px;
+  .song-code input,
+  select {
+    min-height: 40px;
     font-size: 16px;
   }
 

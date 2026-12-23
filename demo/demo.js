@@ -215,20 +215,10 @@ function currentBeat() {
   return playing ? (sound.music.getPosition()?.beat ?? null) : null;
 }
 
-/** One button per visualizer; the pressed one is showing. */
 function buildScenePicker() {
-  const buttons = Object.entries(SCENES).map(([name, { label }], index) => {
-    const button = document.createElement('button');
-    button.className = 'chip';
-    button.textContent = label;
-    button.setAttribute('aria-pressed', String(index === 0));
-    button.addEventListener('click', () => {
-      stage.show(name);
-      buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
-    });
-    return button;
-  });
-  document.getElementById('scenes').append(...buttons);
+  const menu = document.getElementById('scenes');
+  menu.append(...Object.entries(SCENES).map(([name, { label }]) => new Option(label, name)));
+  menu.addEventListener('change', () => stage.show(menu.value));
 }
 
 /** Hides the player to show only the visualizer, and brings it back. */
