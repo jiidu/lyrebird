@@ -299,12 +299,27 @@ test('techno leaves gaps in its percussion but not in the acid line', () => {
     barStarts.some(start => beatsOf('shaker', start).length < shakersInFirstBar),
     'the shaker rests somewhere'
   );
-  // The acid line plays the same steps in every pass of its two-bar loop.
-  const acidSteps = start => beatsOf('acid', start).map(event => event.beat - start);
   for (const start of barStarts) {
-    const isSecondBar = (start / 4) % 2 === 1;
-    assert.deepEqual(acidSteps(start), acidSteps(isSecondBar ? 4 : 0), 'the acid line has no gaps');
+    assert.ok(beatsOf('acid', start).length > 0, `the acid line plays in the bar at beat ${start}`);
   }
+});
+
+test('the techno acid line takes a new rhythm every four bars and loops it for as long', () => {
+  const { events, markers } = generateSong('techno', { seed: 6, form: 'short' });
+  const isRest = beat => markers.findLast(marker => marker.beat <= beat).name === 'ambient';
+  const stepsFrom = (start, beats) =>
+    events
+      .filter(event => event.channel === 'acid' && event.beat >= start && event.beat < start + beats)
+      .map(event => event.beat - start)
+      .join();
+  const rhythms = [];
+  for (let phrase = 0; phrase < 128; phrase += 16) {
+    if (!isRest(phrase)) {
+      rhythms.push(stepsFrom(phrase, 8));
+      assert.equal(stepsFrom(phrase + 8, 8), rhythms.at(-1), 'both passes of the loop have the same rhythm');
+    }
+  }
+  assert.equal(new Set(rhythms).size, rhythms.length, 'no rhythm returns within the round');
 });
 
 test('the techno acid gate goes from full notes to very short ones', () => {

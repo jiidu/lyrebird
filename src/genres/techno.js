@@ -3,12 +3,12 @@
  *   intro → groove → acid → breakdown → peak → groove 2 → outro
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
- * acid line over the chord's own notes that mutates a few steps every eight bars while its filter sweeps, a
+ * acid line over the chord's own notes that takes a new rhythm every four bars while its filter sweeps, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
 import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, voiceTimeline } from '../compose/harmony.js';
-import { addAcidLine } from '../compose/acid.js';
+import { addAcidLine, createAcidRhythms } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
@@ -443,7 +443,8 @@ export function generateTechno(options = {}) {
       motions: ACID_GLIDE_MOTIONS,
       beatsPerMotion: ACID_GLIDE_BEATS
     }),
-    voiceAt: createAcidVoices(roundRandom('acid voice'))
+    voiceAt: createAcidVoices(roundRandom('acid voice')),
+    rhythmAt: createAcidRhythms(roundRandom('acid rhythm'))
   });
   addReese(builder, {
     sections: sectionsNamed(sections, ...Object.keys(REESE_OPENNESS)),

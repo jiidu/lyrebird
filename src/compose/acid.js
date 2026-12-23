@@ -1,11 +1,13 @@
 /*
  * 303-style acid lines: a rolling loop of 16ths on the chord root that follows the chords. The notes stay
  * put like a programmed loop, so the line locks into the groove; what evolves is the accents and slides,
- * a few at a time, and the synth's own resonant filter sweeping open and closed section by section.
+ * a few at a time, the rhythm the loop is played in, and the synth's own resonant filter sweeping open and closed
+ * section by section.
  */
 
 import { chordAt } from './harmony.js';
 import { scaleIndexToMidi } from '../core/theory.js';
+import { parsePattern } from '../music/notation.js';
 
 const BEATS_PER_BAR = 4;
 const STEPS_PER_BAR = 16;
@@ -35,8 +37,42 @@ const PORTAMENTO_SECONDS = 0.08;
 /** Two octaves below the middle register, in scale steps: the acid bass range. */
 const REGISTER_OFFSET = -14;
 
+/**
+ * Rhythms that the loop can be played in, two bars each: X is an accent, x a step that keeps its own. The notes come
+ * from the loop, so a new rhythm sounds like the same line phrased another way.
+ */
+const ACID_RHYTHMS = {
+  gallop: 'X.xx X.xx X.xx X.xx  X.xx X.xx X.xx Xxxx',
+  /** The three 16ths between the kicks. */
+  betweenKicks: '.xxX .xxX .xxX .xxX  .xxX .xxX .xXx XxXx',
+  /** Every third 16th, running over the bar line. */
+  threes: 'X..x ..X. .x.. X..x  ..X. .x.. X..x ..Xx',
+  syncopated: 'X..x X..x ..X. x..x  X..x X..x ..X. xxXx',
+  /** A busy first half, answered by silence and a run into the next pass. */
+  question: 'Xxxx X.x. X... ....  ..xx X.x. X... XxXx',
+  stutter: 'XX.. XX.. x.x. XXxx  XX.. XX.. XxXx X...',
+  offBeat: 'x.X. .xX. ..X. .xX.  x.X. .xX. ..X. xxXx',
+  halfTime: 'X... x.X. ..x. X.x.  X... x.X. ..xx Xxxx'
+};
+/** The loop as it was composed, a nearly unbroken roll of 16ths, takes its turn among the rhythms. */
+const OWN_RHYTHM = null;
+const DEFAULT_RHYTHM_BARS = 4;
+/** In a rhythm with rests, a slide holds its note over a rest of at most this many steps. */
+const LONGEST_HELD_REST = 2;
+
 /** Scale steps above the chord root that pull a line away from it: the seventh and, an octave up, the third. */
 const COLOR_DEGREES = [6, 9];
+
+/**
+ * A rhythm for every few bars, in an order drawn from the seed: each is heard once before any comes back.
+ * @param {object} random
+ * @param {number} [barsPerRhythm]
+ * @returns {(bar:number) => string|null} The rhythmAt of addAcidLine.
+ */
+export function createAcidRhythms(random, barsPerRhythm = DEFAULT_RHYTHM_BARS) {
+  const rhythms = random.shuffle([OWN_RHYTHM, ...Object.values(ACID_RHYTHMS)]);
+  return bar => rhythms[Math.floor(bar / barsPerRhythm) % rhythms.length];
+}
 
 /**
  * Writes an evolving acid line through the given sections.
@@ -50,6 +86,8 @@ const COLOR_DEGREES = [6, 9];
  * @param {number} [options.mutationBars] How often a few steps change.
  * @param {(bar:number) => boolean} [options.playsAt] Whether the line plays in a bar: an arrangement can
  *   rest it for a while without restarting its sweeps or its pattern.
+ * @param {(bar:number) => string|null} [options.rhythmAt] The two-bar rhythm from a bar on, or null for the loop's
+ *   own; see createAcidRhythms.
  * @param {number} [options.tension] How many off-beat steps per bar jump to the chord's seventh or high third,
  *   accented and slid out of. Every note of the line belongs to the chord and the key.
  * @param {(beat:number) => number} [options.gateAt] Scales the length of the notes at a beat; slides stay tied.
@@ -73,6 +111,7 @@ export function addAcidLine(
     gateAt = null,
     glideAt = null,
     voiceAt = null,
+    rhythmAt = () => OWN_RHYTHM,
     playsAt = () => true
   }
 ) {
@@ -86,7 +125,7 @@ export function addAcidLine(
         pattern = mutateAcidPattern(random, pattern);
       }
       firstBar = false;
-      const steps = pattern.map((step, index) =>
+      const steps = inRhythm(pattern, rhythmAt(bar)).map((step, index) =>
         playsAt(bar + Math.floor(index / STEPS_PER_BAR)) ? step : { ...step, plays: false }
       );
       addAcidBars(builder, {
@@ -143,6 +182,20 @@ function addTension(pattern, count, random) {
   });
 }
 
+/** The loop's notes on the steps of a rhythm. */
+function inRhythm(pattern, rhythm) {
+  if (rhythm === OWN_RHYTHM) {
+    return pattern;
+  }
+  const velocities = new Map(parsePattern(rhythm).map(({ step, velocity }) => [step, velocity]));
+  return pattern.map((step, index) => ({
+    ...step,
+    plays: velocities.has(index),
+    accent: step.accent || velocities.get(index) === 1,
+    holdsOverRests: true
+  }));
+}
+
 /** Moves one or two accents or slides: the notes stay, so the loop keeps its identity. */
 function mutateAcidPattern(random, pattern) {
   const mutated = pattern.map(step => ({ ...step }));
@@ -178,32 +231,37 @@ function sweepFor(section, entryBar, [from, to]) {
 
 function addAcidBars(builder, { channel, steps: pattern, startBeat, timeline, key, sweep, gateAt, glideAt, voiceAt }) {
   const steps = glideAt ? withPortamento(pattern, startBeat, glideAt) : pattern;
-  let previousMidi = null;
+  let slideFrom = null;
   steps.forEach((step, index) => {
     if (!step.plays) {
-      previousMidi = null;
       return;
     }
     const beat = startBeat + index * STEP_BEATS;
     const chord = chordAt(timeline, beat);
     const { octave = 0, cutoff = 1, ...sound } = voiceAt?.(beat) ?? {};
     const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET) + octave * SEMITONES_PER_OCTAVE;
-    const next = steps[index + 1];
     // A slide ties into the next note and glides to it, the signature 303 sound.
-    const isTied = step.slide && next?.plays;
+    const restSteps = restAfter(steps, index);
+    const isTied = step.slide && restSteps <= (step.holdsOverRests ? LONGEST_HELD_REST : 0);
     const gate = isTied || !gateAt ? 1 : gateAt(beat);
-    const duration = STEP_BEATS * (isTied ? SLIDE_GATE : NOTE_GATE * gate);
+    const duration = STEP_BEATS * (isTied ? restSteps + SLIDE_GATE : NOTE_GATE * gate);
     const extra = { cutoffScale: sweep(beat) * cutoff, ...sound };
     if (gateAt) {
       extra.gate = gate;
     }
-    if (previousMidi !== null && steps[index - 1]?.slide) {
-      extra.glideFrom = previousMidi;
+    if (slideFrom !== null) {
+      extra.glideFrom = slideFrom;
       if (glideAt) {
         extra.glide = glideAt(beat);
       }
     }
     builder.note(channel, beat, midi, duration, step.accent ? 1 : 0.6, extra);
-    previousMidi = midi;
+    slideFrom = isTied ? midi : null;
   });
+}
+
+/** How many steps are silent between a step and the next note: Infinity when no note follows. */
+function restAfter(steps, index) {
+  const next = steps.findIndex((step, candidate) => candidate > index && step.plays);
+  return next === -1 ? Infinity : next - index - 1;
 }

@@ -7,6 +7,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.42
+
+- The techno acid line takes a new rhythm every four bars: gallops, off-beats, stutters, threes that run over the bar
+  line, and questions with room for an answer. Slides can hold a note over a rest.
+
 ## 0.2.41
 
 - The techno kick never skips a beat any more: its fills and variations only add hits, at most one double on each beat.
