@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.61
+
+- Opening or reloading the page always brings a new song: the address no longer remembers the last one. Share gives a link
+  to the song that plays.
+
 ## 0.2.60
 
 - The page fits the narrowest phones whatever their font is.
