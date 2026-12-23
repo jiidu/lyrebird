@@ -13,7 +13,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
-import { addLead } from '../compose/lead.js';
+import { addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -424,7 +424,6 @@ const CHANNELS = {
 
 const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
-const LEAD_RANGE = { low: 65, high: 84, voices: 5 };
 
 const STAB_BEATS = 0.4;
 /** Stabs and their arpeggios take turns in phrases of this length. */
@@ -492,11 +491,11 @@ export function generateTechno(options = {}) {
     random: roundRandom('stabs'),
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
-  const leadVoicings = voiceTimeline(seventhTimeline, LEAD_RANGE);
   addLead(builder, {
+    hook: createHook(roundRandom('hook')),
     channels: LEAD_CHANNELS,
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
-    chordNotesAt: beat => notesAt(leadVoicings, beat),
+    timeline: seventhTimeline,
     random: roundRandom('lead')
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {

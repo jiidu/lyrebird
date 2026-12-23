@@ -1,90 +1,142 @@
 /*
- * A lead hook: a short two-bar melody over the chord's own notes that comes in for a phrase now and then, each
- * time with another sound. It repeats itself, so that it is remembered, and its second pass ends differently.
+ * A lead hook: a short melody that is easy to follow and comes in for a phrase now and then, each time with
+ * another sound. It is put together from shapes chosen by hand rather than from free chance:
+ *   - few notes, with silence after them, and only small steps from one to the next;
+ *   - a statement that ends openly and an answer that begins the same way but comes to rest;
+ *   - every note belongs to the chord, and the seventh and off-beat entries keep it from sounding like a nursery rhyme.
  */
 
+import { chordAt } from './harmony.js';
 import { parsePattern } from '../music/notation.js';
+import { mod } from '../core/units.js';
 
 const BEATS_PER_BAR = 4;
-const STEP_BEATS = 0.25;
-const HOOK_BARS = 2;
-const PHRASE_BARS = 4;
-const HOOK_BEATS = HOOK_BARS * BEATS_PER_BAR;
-/** Two bars each, with rests long enough for the echoes to answer. */
-const HOOK_RHYTHMS = [
-  'X..x ..x. X... ....  X..x ..x. x.x. ....',
-  '..X. .x.. X..x ....  ..X. .x.. X.x. x...',
-  'X... ..x. ..X. ....  X... ..x. x..X ....',
-  'x.xX ..x. .... ....  x.xX ..x. X..x ..x.',
-  'X..x ..X. .x.. X...  .... ..x. X..x ....'
+const SEMITONES_PER_OCTAVE = 12;
+const STEPS_PER_BAR = 16;
+/** One bar of four notes that states the idea, and one of two notes that ends it. */
+const OPENING_RHYTHMS = ['X..x ..x. x... ....', 'X... x..x ..x. ....', '..X. .x.. x..x ....', 'X..x .... X..x ....'];
+const ENDING_RHYTHMS = ['X..x .... .... ....', '..X. ..x. .... ....', 'X... ..x. .... ....'];
+/** The places of a chord's notes among its intervals. */
+const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
+const OPENINGS = [
+  [FIFTH, FIFTH, SEVENTH, FIFTH],
+  [THIRD, FIFTH, THIRD, ROOT],
+  [ROOT, THIRD, FIFTH, THIRD],
+  [FIFTH, THIRD, FIFTH, SEVENTH],
+  [SEVENTH, FIFTH, THIRD, FIFTH]
 ];
-/** How far the melody moves between notes, counted in notes of the voiced chord. */
-const MOVES = [-2, -1, -1, 0, 1, 1, 2];
-/** The notes of the hook's end that the second pass replaces. */
-const ANSWER_NOTES = 2;
-/** A note is held until the next one, but no longer than this. */
-const LONGEST_NOTE_BEATS = 1;
+const OPEN_ENDINGS = [
+  [SEVENTH, FIFTH],
+  [THIRD, FIFTH],
+  [ROOT, SEVENTH]
+];
+const RESTFUL_ENDINGS = [
+  [FIFTH, THIRD],
+  [SEVENTH, ROOT],
+  [THIRD, ROOT]
+];
+/** E4 to A5: above the chords, but never shrill. */
+const RANGE = { low: 64, high: 81 };
 const NOTE_SHARE = 0.85;
+/** The last note rings on for this many steps. */
+const LAST_NOTE_STEPS = 6;
 const DEFAULT_CHANCE = 0.5;
 const VELOCITY = 0.9;
+/** A 16th note at techno's tempo. */
+const DEFAULT_STEP_BEATS = 0.25;
+/** Bars of the hook in its own steps: a statement and an answer, two bars each. */
+const HOOK_PATTERN_BARS = 4;
 
 /**
+ * @param {object} random
+ * @param {number} [stepBeats] How long a step of the rhythm is: longer at fast tempos, so that the tune stays calm.
+ * @returns {{bars:number, notes:Array<object>}} The melody as notes of whatever chord sounds when it is played.
+ */
+export function createHook(random, stepBeats = DEFAULT_STEP_BEATS) {
+  const rhythm = parsePattern(`${random.pick(OPENING_RHYTHMS)} ${random.pick(ENDING_RHYTHMS)}`);
+  const opening = random.pick(OPENINGS);
+  const halves = [random.pick(OPEN_ENDINGS), random.pick(RESTFUL_ENDINGS)].map(ending => [...opening, ...ending]);
+  const notes = halves.flatMap((tones, half) =>
+    rhythm.map(({ step, velocity }, index) => {
+      const nextStep = rhythm[index + 1]?.step ?? step + LAST_NOTE_STEPS;
+      return {
+        offset: (half * 2 * STEPS_PER_BAR + step) * stepBeats,
+        duration: Math.min(LAST_NOTE_STEPS, nextStep - step) * stepBeats * NOTE_SHARE,
+        velocity: velocity * VELOCITY,
+        tone: tones[index]
+      };
+    })
+  );
+  return { bars: (HOOK_PATTERN_BARS * STEPS_PER_BAR * stepBeats) / BEATS_PER_BAR, notes };
+}
+
+/** Plays the hook once over seventh chords, in the octaves that make it move as little as possible. */
+export function addHook(builder, { hook, channel, startBar, timeline, level = 1 }) {
+  const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
+  const pitches = smoothestMelody(
+    hook.notes.map(({ tone }, index) => {
+      const chord = chordAt(timeline, beats[index]);
+      return notesInRange(chord.rootPc + chord.intervals[tone]);
+    })
+  );
+  hook.notes.forEach(({ duration, velocity }, index) => {
+    builder.note(channel, beats[index], pitches[index], duration, velocity * level);
+  });
+}
+
+/** Every note of a pitch class within the range of the melody. */
+function notesInRange(pitchClass) {
+  const lowest = RANGE.low + mod(pitchClass - RANGE.low, SEMITONES_PER_OCTAVE);
+  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= RANGE.high);
+}
+
+/**
+ * Picks one of the choices for each note so that the squares of the steps add up to the least: two small steps
+ * are easier to follow than one leap.
+ * @param {number[][]} choicesPerNote
+ */
+function smoothestMelody(choicesPerNote) {
+  let melodies = choicesPerNote[0].map(midi => ({ cost: 0, notes: [midi] }));
+  for (const choices of choicesPerNote.slice(1)) {
+    melodies = choices.map(midi => {
+      const continued = melodies.map(({ cost, notes }) => ({
+        cost: cost + (midi - notes.at(-1)) ** 2,
+        notes: [...notes, midi]
+      }));
+      return cheapest(continued);
+    });
+  }
+  return cheapest(melodies).notes;
+}
+
+function cheapest(melodies) {
+  return melodies.reduce((best, melody) => (melody.cost < best.cost ? melody : best));
+}
+
+/**
+ * Lets the hook visit some phrases of the sections.
  * @param {object} builder
  * @param {object} options
+ * @param {{bars:number, notes:Array<object>}} options.hook From createHook.
  * @param {string[]} options.channels The lead sounds, which take turns phrase by phrase.
  * @param {Array<object>} options.sections The sections the lead may play in. It never opens one, and never plays
  *   two phrases in a row.
- * @param {(beat:number) => number[]} options.chordNotesAt The voiced chord at a beat, from low to high.
+ * @param {Array<object>} options.timeline Seventh chords.
  * @param {object} options.random
  * @param {number} [options.chance] How likely a phrase that may have the lead gets it.
  */
-export function addLead(builder, { channels, sections, chordNotesAt, random, chance = DEFAULT_CHANCE }) {
-  const hook = createHook(random, chordNotesAt(0).length);
+export function addLead(builder, { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE }) {
   const sounds = random.shuffle(channels);
   let phraseCount = 0;
   for (const section of sections) {
     let rested = false;
-    for (let bar = section.startBar; bar + PHRASE_BARS <= section.endBar; bar += PHRASE_BARS) {
+    for (let startBar = section.startBar; startBar + hook.bars <= section.endBar; startBar += hook.bars) {
       const plays = rested && random.chance(chance);
       rested = !plays;
       if (plays) {
-        const channel = sounds[phraseCount % sounds.length];
-        const startBeat = bar * BEATS_PER_BAR;
-        addHook(builder, { channel, startBeat, notes: hook.statement, chordNotesAt });
-        addHook(builder, { channel, startBeat: startBeat + HOOK_BEATS, notes: hook.answer, chordNotesAt });
+        addHook(builder, { hook, channel: sounds[phraseCount % sounds.length], startBar, timeline });
         phraseCount++;
       }
     }
-  }
-}
-
-/** The melody as steps of the voiced chord: a statement, and an answer with another ending. */
-function createHook(random, chordSize) {
-  const hits = parsePattern(random.pick(HOOK_RHYTHMS));
-  let position = random.int(0, chordSize - 1);
-  const statement = hits.map((hit, index) => {
-    position = moveWithin(position, random.pick(MOVES), chordSize);
-    const nextStep = hits[index + 1]?.step ?? Infinity;
-    const beats = Math.min(LONGEST_NOTE_BEATS, (nextStep - hit.step) * STEP_BEATS);
-    return { offset: hit.step * STEP_BEATS, duration: beats * NOTE_SHARE, velocity: hit.velocity, position };
-  });
-  const answer = statement.map((note, index) => {
-    const isEnding = index >= statement.length - ANSWER_NOTES;
-    // Mirrored in the chord, a high ending is answered by a low one.
-    return isEnding ? { ...note, position: chordSize - 1 - note.position } : note;
-  });
-  return { statement, answer };
-}
-
-/** Turns back at the ends of the chord instead of leaving it. */
-function moveWithin(position, move, size) {
-  const moved = position + move;
-  return moved < 0 || moved >= size ? position - move : moved;
-}
-
-function addHook(builder, { channel, startBeat, notes, chordNotesAt }) {
-  for (const { offset, duration, velocity, position } of notes) {
-    const beat = startBeat + offset;
-    builder.note(channel, beat, chordNotesAt(beat)[position], duration, velocity * VELOCITY);
   }
 }

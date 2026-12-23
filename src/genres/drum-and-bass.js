@@ -13,8 +13,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { createKnobMotion } from '../compose/gate.js';
-import { addLead } from '../compose/lead.js';
-import { addRateArp } from '../compose/rate-arp.js';
+import { addHook, addLead, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import { addRisingRoll, repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
@@ -320,8 +319,9 @@ const KEYS_BEATS = 0.8;
 /** The pads' low-pass over a beatless section, in Hz: it opens until the drop. */
 const PAD_CUTOFFS = [600, 6000];
 const DROP_PAD_VELOCITY = 0.35;
-/** Slow enough to float over the pads. */
-const BREAKDOWN_ARP = { rates: [2, 3, 4], level: 0.6 };
+/** The hook moves in eighths, half as fast as in techno: at this tempo 16ths would rush it. */
+const HOOK_STEP_BEATS = 0.5;
+const BREAKDOWN_HOOK_LEVEL = 0.8;
 const CRASH_BARS = 8;
 /** A beatless section ends in a riser and a snare roll of at most this many bars. */
 const LONGEST_RISER_BARS = 8;
@@ -377,12 +377,13 @@ export function generateDrumAndBass(options = {}) {
     }
   });
   addIntroAndOutroPads(builder, sections, timeline);
-  addBeatlessSections(builder, sectionsNamed(sections, ...BEATLESS), timeline, roundRandom('arp'));
-  const leadVoicings = voiceTimeline(timeline, { low: 65, high: 84, voices: 5 });
+  const hook = createHook(roundRandom('hook'), HOOK_STEP_BEATS);
+  addBeatlessSections(builder, sectionsNamed(sections, ...BEATLESS), timeline, hook);
   addLead(builder, {
+    hook,
     channels: LEAD_CHANNELS,
     sections: sectionsNamed(sections, ...DROPS),
-    chordNotesAt: beat => notesAt(leadVoicings, beat),
+    timeline,
     random: roundRandom('lead')
   });
   addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
@@ -507,9 +508,8 @@ function addIntroAndOutroPads(builder, sections, timeline) {
   }
 }
 
-/** Pads that open up and an arpeggio of electric piano: a rest before the next drop. */
-function addBeatlessSections(builder, sections, timeline, random) {
-  const voiced = voiceTimeline(timeline, { low: 60, high: 77, voices: 4 });
+/** Pads that open up while an electric piano plays the hook, so that it is known when a drop brings it back. */
+function addBeatlessSections(builder, sections, timeline, hook) {
   for (const section of sections) {
     const start = beatOf(section.startBar);
     const beats = beatOf(section.bars);
@@ -518,16 +518,8 @@ function addBeatlessSections(builder, sections, timeline, random) {
     builder.automate('pad', start + 1, 'cutoff', open, beats - 1);
     builder.automate('pad', start + beats, 'cutoff', builder.channelSetting('pad', 'cutoff'));
     addPads(builder, section, timeline, 0.8);
-    // The pads have the first chord to themselves.
-    const wait = beatOf(BREAKDOWN_BARS_PER_CHORD);
-    addRateArp(builder, {
-      channel: 'keys',
-      startBeat: start + wait,
-      beats: beats - wait,
-      chordNotesAt: beat => notesAt(voiced, beat),
-      random,
-      ...BREAKDOWN_ARP
-    });
+    const startBar = section.endBar - hook.bars;
+    addHook(builder, { hook, channel: 'keys', startBar, timeline, level: BREAKDOWN_HOOK_LEVEL });
   }
 }
 
