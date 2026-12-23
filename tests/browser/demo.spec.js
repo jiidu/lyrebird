@@ -212,7 +212,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno,drumAndBass,liquidDrumAndBass']);
+  expect(names).toEqual(['function', 'function', 'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -287,7 +287,13 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('option')).toHaveText(['Techno', 'Drum and bass', 'Liquid drum and bass']);
+  await expect(genre.locator('option')).toHaveText([
+    'Techno',
+    'Drum and bass',
+    'Liquid drum and bass',
+    'Hardstyle',
+    'Trance'
+  ]);
   await expect(status).toContainText('Now playing');
 
   await genre.selectOption('Drum and bass');
@@ -416,7 +422,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[123]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[1-5]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }

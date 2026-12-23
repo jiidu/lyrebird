@@ -26,6 +26,13 @@ const EVEN_RHYTHMS = [
   'X... .... .... x...  X... .... .... ....',
   'X... .... ..x. ....  X... .... .... ....'
 ];
+/** Five notes in two bars: enough to carry a whole section, still few enough to sing. */
+const ANTHEM_RHYTHMS = [
+  'X..x ..x. X... ....  X... .... .... ....',
+  'X... x..x ..x. ....  X... .... .... ....',
+  'X..x ..X. ..x. ....  X... .... .... ....',
+  'X... ..x. x... x...  X... .... .... ....'
+];
 /** The places of a chord's notes among its intervals. */
 const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
 /** The characters a hook can have: its rhythms, and which notes of the chord it is made of. */
@@ -54,6 +61,18 @@ export const HOOK_MOODS = {
     ],
     openEndings: [FIFTH],
     restfulEndings: [ROOT]
+  },
+  /** The tune of a whole section: a longer line that circles the third. */
+  anthem: {
+    rhythms: ANTHEM_RHYTHMS,
+    openings: [
+      [THIRD, THIRD, FIFTH, THIRD],
+      [FIFTH, FIFTH, THIRD, FIFTH],
+      [ROOT, THIRD, FIFTH, THIRD],
+      [FIFTH, THIRD, ROOT, THIRD]
+    ],
+    openEndings: [FIFTH],
+    restfulEndings: [ROOT, THIRD]
   }
 };
 /** D4. */

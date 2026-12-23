@@ -10,6 +10,9 @@ import { createSaturator } from '../dsp/shaper.js';
 
 const STOP_MARGIN_SECONDS = 0.05;
 const SEMITONES_PER_OCTAVE = 12;
+const HARD_KICK_ATTACK_SECONDS = 0.001;
+/** Long enough not to click where the tail is cut. */
+const HARD_KICK_FADE_SECONDS = 0.02;
 /** Drum parameters that are frequencies: re-pitching a hit multiplies them by the playback rate. */
 const FREQUENCY_PARAMS = [
   'startFrequency',
@@ -103,6 +106,33 @@ function playKick(context, destination, time, level, params) {
     schedulePercussive(clickGain.gain, { start: time, attack: 0.0005, decay: 0.012, peak: level * params.click });
     click.connect(clickFilter).connect(clickGain).connect(destination);
   }
+  voice.run(time, end);
+}
+
+/**
+ * Hardstyle kick: a punch and a long tail that go through two distortions with a boost of the middle between them, so
+ * that the second one has harmonics to tear apart. note.midi tunes the tail and note.duration cuts it.
+ */
+function playHardKick(context, destination, time, level, params, note) {
+  const voice = createVoice(context, destination);
+  const tailFrequency = midiToFrequency(note.midi);
+  const end = time + Math.min(params.longest, note.duration);
+  const body = voice.oscillator(params.wave, tailFrequency * params.punch);
+  body.frequency.setValueAtTime(tailFrequency * params.punch, time);
+  body.frequency.setTargetAtTime(tailFrequency, time, params.pitchDecay / 3);
+  const firstDrive = voice.add(createSaturator(context, params.drive));
+  const middle = voice.filter('peaking', params.middleFrequency, 1);
+  middle.gain.value = params.middleGain;
+  const secondDrive = voice.add(createSaturator(context, params.secondDrive));
+  const top = voice.filter('lowpass', params.brightness);
+  // The envelope comes after the distortion, which would otherwise flatten it.
+  const gain = voice.gain();
+  const fadeStart = Math.max(time + HARD_KICK_ATTACK_SECONDS, end - HARD_KICK_FADE_SECONDS);
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(level, time + HARD_KICK_ATTACK_SECONDS);
+  gain.gain.linearRampToValueAtTime(level * params.tailLevel, fadeStart);
+  gain.gain.linearRampToValueAtTime(0, fadeStart + HARD_KICK_FADE_SECONDS);
+  body.connect(firstDrive).connect(middle).connect(secondDrive).connect(top).connect(gain).connect(destination);
   voice.run(time, end);
 }
 
@@ -256,6 +286,7 @@ function playCowbell(context, destination, time, level, params) {
 
 const DRUM_PLAYERS = {
   kick: playKick,
+  hardKick: playHardKick,
   snare: playSnare,
   clap: playClap,
   metal: playMetal,

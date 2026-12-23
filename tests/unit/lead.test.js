@@ -8,10 +8,15 @@ import { generateSong } from '../../src/genres/index.js';
 const WIDEST_STEP = 9;
 const LEADS = {
   techno: ['sawLead', 'squareLead', 'hooverLead'],
-  drumAndBass: ['sawLead', 'softLead'],
-  liquidDrumAndBass: ['sawLead', 'softLead']
+  liquidDrumAndBass: ['sawLead', 'softLead'],
+  hardstyle: ['sawLead', 'wideLead'],
+  trance: ['sawLead', 'airyLead']
 };
-const RANGES = { techno: [48, 66], drumAndBass: [64, 77], liquidDrumAndBass: [64, 77] };
+/** These repeat the tune without a rest, and it may start over from any height. */
+const REPEATING_GENRES = ['hardstyle', 'trance'];
+const PHRASE_BEATS = 16;
+const phraseOf = beat => Math.floor(beat / PHRASE_BEATS);
+const RANGES = { techno: [48, 66], liquidDrumAndBass: [64, 77], hardstyle: [64, 77], trance: [64, 77] };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
   for (let seed = 0; seed < 50; seed++) {
@@ -35,7 +40,8 @@ for (const [genre, channels] of Object.entries(LEADS)) {
         count += melody.length;
         assert.ok(melody.every(({ midi }) => midi >= low && midi <= high));
         melody.slice(1).forEach(({ midi, beat }, index) => {
-          const step = Math.abs(midi - melody[index].midi);
+          const startsOver = REPEATING_GENRES.includes(genre) && phraseOf(beat) !== phraseOf(melody[index].beat);
+          const step = startsOver ? 0 : Math.abs(midi - melody[index].midi);
           assert.ok(step <= WIDEST_STEP, `round ${round}, beat ${beat}: ${channel} leaps ${step} semitones`);
         });
       }

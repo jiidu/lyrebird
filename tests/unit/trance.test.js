@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generateSong } from '../../src/genres/index.js';
+
+const KICKS = ['kick', 'softKick'];
+const BASSES = ['bass', 'hollowBass'];
+const ARPS = ['arp', 'pluckArp'];
+const LEADS = ['sawLead', 'airyLead'];
+const songs = [1, 2, 3, 6].flatMap(seed => [
+  ...[0, 1, 2].map(round => generateSong('trance', { seed, round, form: 'short' })),
+  generateSong('trance', { seed })
+]);
+
+/** The events of some channels, by the name of the part of the song they are in. */
+function eventsByPart(song, channels) {
+  const parts = {};
+  for (const event of song.events.filter(({ channel }) => channels.includes(channel))) {
+    const { name } = song.markers.findLast(marker => marker.beat <= event.beat);
+    (parts[name] ??= []).push(event);
+  }
+  return parts;
+}
+
+test('the tempo is that of uplifting trance', () => {
+  assert.ok(songs.every(({ bpm }) => bpm >= 135 && bpm <= 142));
+});
+
+test('the kick is on every beat and nowhere else, and the bass only plays between the kicks', () => {
+  for (const song of songs) {
+    const kicks = song.events.filter(({ channel }) => KICKS.includes(channel));
+    assert.ok(kicks.every(({ beat }) => Number.isInteger(beat)));
+    const breakdownBeats = song.markers.reduce((sum, { name, beat }, index) => {
+      const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
+      return name === 'breakdown' ? sum + end - beat : sum;
+    }, 0);
+    assert.equal(kicks.length, song.lengthBeats - breakdownBeats);
+    const basses = song.events.filter(({ channel }) => BASSES.includes(channel));
+    assert.ok(basses.length > 0 && basses.every(({ beat }) => !Number.isInteger(beat)));
+  }
+});
+
+test('the drums, the bass and the arpeggio rest in the breakdown, and the climax has them all with the lead', () => {
+  for (const song of songs) {
+    for (const channels of [KICKS, BASSES, ARPS]) {
+      const parts = eventsByPart(song, channels);
+      assert.equal(parts.breakdown, undefined);
+      assert.ok(parts.climax.length > 0);
+    }
+    assert.deepEqual(Object.keys(eventsByPart(song, LEADS)).sort(), ['breakdown', 'climax']);
+  }
+});
+
+test('songs differ in their sounds', () => {
+  const sounds = songs.map(song => {
+    const channels = new Set(song.events.map(({ channel }) => channel));
+    return [...KICKS, ...BASSES, ...ARPS, ...LEADS].filter(channel => channels.has(channel)).join();
+  });
+  assert.ok(new Set(sounds).size > 4);
+});

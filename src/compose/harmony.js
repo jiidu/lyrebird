@@ -25,6 +25,22 @@ export const PROGRESSIONS = {
     ['VI', 'VII', 'i', 'i'],
     ['i', 'VII', 'VI', 'iv']
   ],
+  /** Minor keys that keep reaching for their relative major: uplifting without sounding merry. */
+  hardstyle: [
+    ['VI', 'VII', 'i', 'i'],
+    ['i', 'VI', 'III', 'VII'],
+    ['VI', 'III', 'VII', 'i'],
+    ['i', 'VII', 'VI', 'VII'],
+    ['VI', 'iv', 'i', 'VII']
+  ],
+  /** Wide and hopeful, resting on the major chords of a minor key. */
+  trance: [
+    ['i', 'VI', 'III', 'VII'],
+    ['VI', 'VII', 'i', 'III'],
+    ['i', 'III', 'VII', 'VI'],
+    ['VI', 'III', 'i', 'VII'],
+    ['iv', 'VI', 'i', 'VII']
+  ],
   techno: [
     ['i', 'i', 'VII', 'i'],
     ['i', 'VI', 'i', 'VII'],

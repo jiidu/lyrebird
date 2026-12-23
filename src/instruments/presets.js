@@ -484,6 +484,74 @@ const DRUMS = {
     drive: 11,
     gain: 0.72
   },
+  /** The hardstyle kick: a knock and a long, singing tail. */
+  hardKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'hardKick',
+    wave: 'sine',
+    punch: 9,
+    pitchDecay: 0.07,
+    drive: 4,
+    middleFrequency: 400,
+    middleGain: 10,
+    secondDrive: 4,
+    brightness: 7000,
+    tailLevel: 0.7,
+    longest: 0.45,
+    gain: 0.6
+  },
+  /** More body and less edge, for under a melody. */
+  roundHardKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'hardKick',
+    wave: 'sine',
+    punch: 7,
+    pitchDecay: 0.07,
+    drive: 3,
+    middleFrequency: 250,
+    middleGain: 7,
+    secondDrive: 3,
+    brightness: 4500,
+    tailLevel: 0.8,
+    longest: 0.45,
+    gain: 0.6
+  },
+  /** Torn to pieces: the tail is mostly distortion. */
+  crunchHardKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'hardKick',
+    wave: 'sine',
+    punch: 11,
+    pitchDecay: 0.09,
+    drive: 9,
+    middleFrequency: 700,
+    middleGain: 16,
+    secondDrive: 8,
+    brightness: 9000,
+    tailLevel: 0.7,
+    longest: 0.45,
+    gain: 0.5
+  },
+  /** A tail that rasps like a saw, as in the newest raw tracks. */
+  sawHardKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'hardKick',
+    wave: 'sawtooth',
+    punch: 10,
+    pitchDecay: 0.08,
+    drive: 3,
+    middleFrequency: 900,
+    middleGain: 14,
+    secondDrive: 7,
+    brightness: 8000,
+    tailLevel: 0.7,
+    longest: 0.45,
+    gain: 0.5
+  },
   kick808: {
     category: 'drums',
     engine: 'drum',

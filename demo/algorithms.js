@@ -21,5 +21,17 @@ export const ALGORITHMS = [
     label: 'Liquid drum and bass',
     genre: 'liquidDrumAndBass',
     options: { seed: 545165, form: 'short' }
+  },
+  {
+    name: 'lyre-4',
+    label: 'Hardstyle',
+    genre: 'hardstyle',
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-5',
+    label: 'Trance',
+    genre: 'trance',
+    options: { seed: 6, form: 'short' }
   }
 ];

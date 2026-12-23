@@ -2,9 +2,9 @@
  * Modern drum and bass at 172–176 bpm in 16-bar blocks:
  *   intro → build → drop → breakdown → second drop → outro
  * A two-step beat with the snare on 2 and 4, ghost notes and a chopped break layered quietly on top. Under it a
- * clean sub, and over the sub a mid-range bass whose sound keeps moving. The drops of drum and bass alternate between
- * two liquid styles with chords and two hard ones: neurofunk with growls that answer each other, and bouncing jump up.
- * Liquid drum and bass is a genre of its own with only the liquid ones.
+ * clean sub, and over the sub a mid-range bass whose sound keeps moving. There are two genres of it. Drum and bass is
+ * dark and plain: one bass sound at a time rolls on nearly one note, and nothing else is melodic. Liquid drum and bass
+ * has warm basses under chords, and a short hook on a lead.
  */
 
 import { PROGRESSIONS, chordTimeline, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -93,6 +93,8 @@ const LAYER_GRID_BARS = 4;
 const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 3 };
 
+/** Nearly always the root: a bassline that wanders is heard as a melody. */
+const PLAIN_TONES = ['root', 'root', 'root', 'root', 'root', 'seventhBelow'];
 /**
  * The styles of a drop: the bassline (see compose/bass-phrases.js), how its filter moves as [start, end] of half a
  * bar, whether chords play over it and what holds them.
@@ -133,15 +135,17 @@ const STYLES = {
     hasChords: true,
     padChannel: 'choir'
   },
+  /** A growling bass that holds its notes: the moving filter is what happens. */
   neurofunk: {
-    channels: ['neuro', 'growl'],
+    channels: ['neuro'],
     rhythms: [
-      'X.....x.xx....x.  X..x..x.x...xx..',
-      'X..x..x...xx....  X.x...x..x..x.xx',
-      'X...x.x..x....x.  X..x.xx...x.x...'
+      'X.....x...x.....  X.....x...x.....',
+      'X.........x.....  X.........x.....',
+      'X.....x.........  X.....x.........'
     ],
-    longestNote: 3,
-    slideChance: 0.2,
+    longestNote: 6,
+    slideChance: 0.1,
+    tones: PLAIN_TONES,
     filterMotions: [
       [0.4, 2.5],
       [2.5, 0.5],
@@ -151,15 +155,17 @@ const STYLES = {
     ],
     hasChords: false
   },
+  /** Short, even notes that bounce off the beat. */
   jumpUp: {
-    channels: ['bounce', 'growl'],
+    channels: ['bounce'],
     rhythms: [
-      'X.x...X.x.X.....  X.x...X...x.x.x.',
-      'X...x.x...X.x...  X...x.x.X.X.X...',
-      'X..X..X...x.x...  X..X..X.X.x.....'
+      'X..x..x...x.....  X..x..x...x.....',
+      'X..x..x.........  X..x..x.........',
+      'X.....x...x..x..  X.....x...x..x..'
     ],
-    longestNote: 2,
-    slideChance: 0.35,
+    longestNote: 3,
+    slideChance: 0,
+    tones: PLAIN_TONES,
     filterMotions: [
       [0.6, 1.8],
       [1.8, 0.6],
@@ -169,8 +175,20 @@ const STYLES = {
     hasChords: false
   }
 };
+/** One of the liquid basses without anything over it: long notes that roll into each other. */
+STYLES.rolling = {
+  ...STYLES.roller,
+  rhythms: [
+    'X.....x...x..x..  X.....x...x..x..',
+    'X..x..x...x..x..  X..x..x...x..x..',
+    'X.....x..x..x...  X.....x..x..x...'
+  ],
+  slideChance: 0.15,
+  tones: PLAIN_TONES,
+  hasChords: false
+};
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
-const HARD_STYLES = [STYLES.neurofunk, STYLES.jumpUp];
+const PLAIN_STYLES = [STYLES.rolling, STYLES.neurofunk, STYLES.jumpUp];
 const FILTER_MOTION_BEATS = 2;
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -191,7 +209,6 @@ const RHYTHM_GAPS = {
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
   neuro: { wobble: 0.8, flanger: 0.5, distortion: 0.6 },
-  growl: { wobble: 0.7, crusher: 0.5, longReverb: 0.3 },
   bounce: { wobble: 0.75, distortion: 0.5, delay: 0.3 },
   reese: { phaser: 0.75, wobble: 0.5 },
   keys: { delay: 0.7, longReverb: 0.5 },
@@ -273,25 +290,6 @@ const NEURO_BASS = {
   body: { drive: 6 },
   gain: 0.3
 };
-/** A talking growl: the formants of an open vowel over a driven saw. */
-const GROWL_BASS = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 2, spread: 30 },
-    { wave: 'square', octave: 1, gain: 0.3 }
-  ],
-  filter: { frequency: 900, q: 5, envelope: 2, attack: 0.05, decay: 0.16, sustain: 0.35, keyTrack: 0.2 },
-  amp: { attack: 0.004, decay: 0.2, sustain: 0.85, release: 0.04 },
-  body: {
-    drive: 5,
-    formants: [
-      { frequency: 480, q: 3, level: 1 },
-      { frequency: 1150, q: 4, level: 0.8 },
-      { frequency: 2600, q: 5, level: 0.45 }
-    ]
-  },
-  gain: 0.8
-};
 /** The jump up bass: hollow and resonant, each note falling into its pitch. */
 const BOUNCING_BASS = {
   engine: 'synth',
@@ -358,7 +356,6 @@ const CHANNELS = {
     ...MID_BASS,
     inserts: [NOTCHES, DISTORTION, createWobble(0.5, 900), FLANGER]
   },
-  growl: { instrument: GROWL_BASS, volume: -7, ...MID_BASS, inserts: [CRUSHER, createWobble(1 / 3, 1100)] },
   bounce: { instrument: BOUNCING_BASS, volume: -6, ...MID_BASS, inserts: [DISTORTION, createWobble(0.5, 1000)] },
   keys: { instrument: 'electricPiano', volume: -11, delay: 0.35, reverb: 0.3, sidechain: 0.5, highpass: 250 },
   pad: {
@@ -406,16 +403,23 @@ const beatOf = bar => bar * BEATS_PER_BAR;
  * (0, 1, 2...) gives the same song new chords, basslines, drop styles and hooks over the same kind of drums.
  */
 export function generateDrumAndBass(options = {}) {
-  return compose(options, { title: 'Drum and bass', dropStyles: mixedStyles });
+  return compose(options, {
+    title: 'Drum and bass',
+    dropStyles: random => random.shuffle(PLAIN_STYLES),
+    isMelodic: false
+  });
 }
 
-/** The same with only liquid drops. A seed opens with the drop that it has in drum and bass, if that one is liquid. */
+/** The same beats with liquid drops, chords and a hook. */
 export function generateLiquidDrumAndBass(options = {}) {
-  return compose(options, { title: 'Liquid drum and bass', dropStyles: () => LIQUID_STYLES });
+  return compose(options, { title: 'Liquid drum and bass', dropStyles: () => LIQUID_STYLES, isMelodic: true });
 }
 
-/** dropStyles gives the styles that the drops take in turns, from round to round too. */
-function compose(options, { title, dropStyles }) {
+/**
+ * dropStyles gives the styles that the drops take in turns, from round to round too. isMelodic adds the hook, and the
+ * gaps in the hats that go with it: a plain bassline needs an unbroken beat.
+ */
+function compose(options, { title, dropStyles, isMelodic }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, romans, builder, finish } = startGenreSong(options, {
@@ -459,16 +463,20 @@ function compose(options, { title, dropStyles }) {
     }
   });
   addIntroAndOutroPads(builder, sections, timeline);
-  const hook = createHook(roundRandom('hook'), { stepBeats: HOOK_STEP_BEATS });
-  addBeatlessSections(builder, sectionsNamed(sections, ...BEATLESS), timeline, hook);
-  addLead(builder, {
-    hook,
-    channels: LEAD_CHANNELS,
-    sections: sectionsNamed(sections, ...DROPS),
-    timeline,
-    random: roundRandom('lead')
-  });
-  addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
+  const beatless = sectionsNamed(sections, ...BEATLESS);
+  addOpeningPads(builder, beatless, timeline);
+  if (isMelodic) {
+    const hook = createHook(roundRandom('hook'), { stepBeats: HOOK_STEP_BEATS });
+    introduceHook(builder, beatless, timeline, hook);
+    addLead(builder, {
+      hook,
+      channels: LEAD_CHANNELS,
+      sections: sectionsNamed(sections, ...DROPS),
+      timeline,
+      random: roundRandom('lead')
+    });
+    addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
+  }
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,
@@ -489,14 +497,6 @@ function sectionChords(key, sections, romans) {
       beatsPerChord: beatOf(barsPerChord)
     });
   });
-}
-
-/** Liquid and hard drops in turns: the liquid ones are what listeners have liked the most. */
-function mixedStyles(random) {
-  const drawn = random.shuffle([STYLES.roller, ...HARD_STYLES]);
-  const hard = drawn.filter(style => style !== STYLES.roller);
-  const startsLiquid = drawn[0] === STYLES.roller;
-  return LIQUID_STYLES.flatMap((liquid, index) => (startsLiquid ? [liquid, hard[index]] : [hard[index], liquid]));
 }
 
 /** kicks are the channels of the kick, the second one for the second drop. */
@@ -594,8 +594,7 @@ function addIntroAndOutroPads(builder, sections, timeline) {
   }
 }
 
-/** Pads that open up while an electric piano plays the hook, so that it is known when a drop brings it back. */
-function addBeatlessSections(builder, sections, timeline, hook) {
+function addOpeningPads(builder, sections, timeline) {
   for (const section of sections) {
     const start = beatOf(section.startBar);
     const beats = beatOf(section.bars);
@@ -604,6 +603,12 @@ function addBeatlessSections(builder, sections, timeline, hook) {
     builder.automate('pad', start + 1, 'cutoff', open, beats - 1);
     builder.automate('pad', start + beats, 'cutoff', builder.channelSetting('pad', 'cutoff'));
     addPads(builder, section, timeline, 0.8);
+  }
+}
+
+/** An electric piano plays the hook at the end of the sections, so that it is known when a drop brings it back. */
+function introduceHook(builder, sections, timeline, hook) {
+  for (const section of sections) {
     const startBar = section.endBar - hook.bars;
     addHook(builder, { hook, channel: 'keys', startBar, timeline, level: BREAKDOWN_HOOK_LEVEL });
   }

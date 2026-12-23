@@ -58,7 +58,7 @@ const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat'
 /** Re-chopped every fourth bar and tuned up a little, as a sampled break sped up to the tempo would be. */
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 2 };
 /** A round has two of these: one until the peak and another from there on. */
-const KICK_CHANNELS = ['kick', 'punchKick', 'deepKick', 'rawKick'];
+const KICK_CHANNELS = ['kick', 'punchKick', 'deepKick'];
 const LATE_KICK_SECTIONS = ['peak', 'groove2', 'outro'];
 /** One of these plays the round's percussion loop. */
 const PERCUSSION_CHANNELS = ['rim', 'conga', 'cowbell'];
@@ -450,7 +450,6 @@ const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, ...KICK_CHANNEL },
   punchKick: { instrument: 'punchKick', volume: -3, ...KICK_CHANNEL },
   deepKick: { instrument: 'deepKick', volume: -3, ...KICK_CHANNEL },
-  rawKick: { instrument: 'rawKick', volume: -3, ...KICK_CHANNEL },
   rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
   clap: { instrument: 'clap', volume: -11, reverb: 0.15 },
   closedHat: { instrument: 'closedHat', volume: -13, pan: 0.15 },

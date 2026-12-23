@@ -1,0 +1,384 @@
+/*
+ * Hardstyle at about 150 bpm in 16- and 32-bar blocks:
+ *   intro → reverse bass → breakdown → climax → raw → outro
+ * The kick is the main instrument: a punch and a long distorted tail that is tuned to the chords, so that it is the
+ * bassline as well, with hardly any other drums around it. The reverse bass part looks back to the early 2000s: a short
+ * kick, answered by a bass that swells up between the beats. The breakdown leaves the melody alone with the chords, the
+ * climax plays it with wide saws over the kick (the euphoric side of the genre), and the raw part trades it for screeches.
+ */
+
+import { PROGRESSIONS, chordAt } from '../compose/harmony.js';
+import { addAnthem, addAnthemBreakdown } from '../compose/anthem.js';
+import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
+import { addEffectMoves } from '../compose/effect-moves.js';
+import { HOOK_MOODS, createHook } from '../compose/lead.js';
+import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import { parsePattern } from '../music/notation.js';
+import { addNotes, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+
+const BEATS_PER_BAR = 4;
+const STEP_BEATS = 0.25;
+const STEPS_PER_BEAT = 4;
+const BARS_PER_CHORD = 2;
+/** F1, 44 Hz: the tails of the kicks and the reverse bass stay within an octave from here. */
+const KICK_LOW = 29;
+
+const FORM = [
+  { name: 'intro', bars: 16 },
+  { name: 'reverse bass', bars: 32 },
+  { name: 'breakdown', bars: 32 },
+  { name: 'climax', bars: 32 },
+  { name: 'raw', bars: 32 },
+  { name: 'outro', bars: 16 }
+];
+/** About a minute, for the demo. The rounds of an endless song take these in turn. */
+const SHORT_FORMS = [
+  [
+    { name: 'reverse bass', bars: 8 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 },
+    { name: 'raw', bars: 8 }
+  ],
+  [
+    { name: 'raw', bars: 16 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 }
+  ],
+  [
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 },
+    { name: 'reverse bass', bars: 8 },
+    { name: 'raw', bars: 8 }
+  ]
+];
+
+/** The kicks that a round can draw for its climax and for its raw part. */
+const CLIMAX_KICKS = ['kick', 'roundKick'];
+const RAW_KICKS = ['crunchKick', 'sawKick'];
+/** Kicks on each beat of a bar. No beat is ever skipped: rolls only add to them. */
+const STEADY_BAR = [1, 1, 1, 1];
+const SHORT_ROLLS = [
+  [1, 1, 1, 2],
+  [1, 1, 1, 3],
+  [1, 2, 1, 2]
+];
+const LONG_ROLLS = [
+  [1, 1, 3, 3],
+  [1, 1, 2, 4],
+  [1, 2, 3, 4],
+  [1, 3, 1, 3]
+];
+const SHORT_ROLL_BARS = 4;
+const LONG_ROLL_BARS = 8;
+/** The tail stops just before the next kick: the gap is what makes every hit land. */
+const KICK_SHARE = 0.92;
+/** The hits of a roll after the first are a little softer, so that the beat stays on top. */
+const ROLL_VELOCITY = 0.85;
+
+/** One bar of the bass between the kicks. */
+const REVERSE_BASS_RHYTHMS = ['..X...X...X...X.', '..X...X...X...XX', '..xX..xX..xX..xX', '..X...X...xX..X.'];
+const REVERSE_BASS_STEPS = { X: 2, x: 1 };
+const REVERSE_BASS_SHARE = 0.95;
+
+/** Two bars of screeches: a call, and room for the kick to answer. */
+const SCREECH_RHYTHMS = [
+  'X..x..x.X.......  ................',
+  'X.....x.x.x.....  X...............',
+  '..X...X...X..x..  X...............',
+  'X...x.x.........  ..X...X.........'
+];
+const SCREECH_BARS = 2;
+const SCREECH_LONGEST_STEPS = 4;
+/** Semitones above the root. The half step above it is what makes the raw part sound menacing. */
+const SCREECH_TONES = [0, 0, 1, 3, 7];
+/** C4: a screech is bright enough without being high. */
+const SCREECH_LOW = 60;
+const SCREECH_CHANNELS = ['screech', 'vowelScreech'];
+
+const LEAD_CHANNELS = ['sawLead', 'wideLead'];
+/** Who plays the melody first, alone over the chords. */
+const BREAKDOWN_CHANNELS = ['keys', 'pluck'];
+
+/** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
+const EFFECT_MOVES = {
+  screech: { delay: 0.6, longReverb: 0.5, phaser: 0.7 },
+  vowelScreech: { delay: 0.6, longReverb: 0.5, phaser: 0.7 },
+  reverseBass: { phaser: 0.5 },
+  keys: { delay: 0.6, longReverb: 0.4 },
+  pluck: { delay: 0.7, longReverb: 0.4 }
+};
+const EFFECT_MOVE_CHANCE = 0.4;
+
+const ROLL_BARS = 4;
+const LONGEST_RISER_BARS = 8;
+const BUILD_UPS = [
+  { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
+  { drum: 'snare', roll: ROLLS.halting, riser: 'pulseRiser' },
+  { drum: 'snare', roll: ROLLS.triplets, riser: 'reverseCymbal' },
+  { drum: 'clap', roll: ROLLS.rising, riser: 'pulseRiser' },
+  { drum: null, riser: 'riser' }
+];
+
+/** A short version of the hard techno kick: it leaves the rest of the beat to the reverse bass. */
+const SHORT_KICK = { ...INSTRUMENT_PRESETS.rawKick, hold: 0.03, decay: 0.2 };
+/** Swells up after the kick instead of hitting: the sound that the genre began with. */
+const REVERSE_BASS = {
+  engine: 'synth',
+  oscillators: [
+    { wave: 'sawtooth', unison: 2, spread: 14 },
+    { wave: 'square', gain: 0.5 },
+    { wave: 'sine', gain: 0.8 }
+  ],
+  filter: { frequency: 700, q: 1.5, envelope: 1.2, attack: 0.07, decay: 0.2, sustain: 0.6, keyTrack: 0.2 },
+  amp: { attack: 0.05, decay: 0.2, sustain: 0.9, release: 0.03 },
+  body: { drive: 6 },
+  gain: 0.3
+};
+/** The melody's sound: a wall of saws with an octave on top, and a pitch that snaps into place at the start. */
+const SAW_LEAD = {
+  ...INSTRUMENT_PRESETS.supersawLead,
+  filter: { ...INSTRUMENT_PRESETS.supersawLead.filter, frequency: 4200 },
+  amp: { attack: 0.004, decay: 0.3, sustain: 0.8, release: 0.15 },
+  pitch: { amount: 5, decay: 0.04 },
+  body: { drive: 1.8 }
+};
+/** Thicker below and softer above, with a square an octave down. */
+const WIDE_LEAD = {
+  ...SAW_LEAD,
+  oscillators: [
+    { wave: 'sawtooth', unison: 7, spread: 50, width: 0.9 },
+    { wave: 'square', octave: -1, unison: 2, spread: 12, gain: 0.35 }
+  ],
+  filter: { ...SAW_LEAD.filter, frequency: 3200 }
+};
+/** The chords under the melody: fewer and darker saws, since four notes sound at a time. */
+const CHORD_SAWS = {
+  ...INSTRUMENT_PRESETS.supersawPad,
+  oscillators: [{ wave: 'sawtooth', unison: 3, spread: 28, width: 1 }],
+  filter: { frequency: 1800, q: 0.6, envelope: 0.6, decay: 0.3, sustain: 0.6, keyTrack: 0.3 },
+  amp: { attack: 0.005, decay: 0.3, sustain: 0.8, release: 0.12 }
+};
+/** A resonant filter that whips open over an overdriven saw, while the pitch falls into place. */
+const SCREECH = {
+  engine: 'synth',
+  oscillators: [
+    { wave: 'sawtooth', unison: 2, spread: 24, width: 0.4 },
+    { wave: 'square', octave: -1, gain: 0.5 }
+  ],
+  filter: { type: 'bandpass', frequency: 900, q: 3.5, envelope: 1.6, attack: 0.04, decay: 0.16, sustain: 0.4 },
+  amp: { attack: 0.004, decay: 0.2, sustain: 0.8, release: 0.05 },
+  pitch: { amount: 7, decay: 0.09 },
+  body: { drive: 9, filters: [{ type: 'lowpass', frequency: 6500, q: 0.7 }] },
+  gain: 0.16
+};
+/** The same through the formants of an open vowel: it shouts rather than whistles. */
+const VOWEL_SCREECH = {
+  ...SCREECH,
+  filter: { frequency: 1500, q: 2, envelope: 1.4, attack: 0.05, decay: 0.2, sustain: 0.5 },
+  pitch: { amount: -5, decay: 0.12 },
+  body: {
+    drive: 8,
+    formants: [
+      { frequency: 700, q: 4, level: 1 },
+      { frequency: 1150, q: 5, level: 0.9 },
+      { frequency: 2600, q: 6, level: 0.5 }
+    ]
+  },
+  gain: 0.3
+};
+
+/** Every kick ducks the rest of the mix. */
+const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
+/** Everything melodic makes way for the kick, which fills the spectrum from the bottom to the top. */
+const LEAD_CHANNEL = { delay: 0.25, reverb: 0.35, sidechain: 0.4, highpass: 250 };
+const SCREECH_CHANNEL = {
+  delay: 0.2,
+  reverb: 0.25,
+  sidechain: 0.5,
+  highpass: 300,
+  minIntensity: 0.4,
+  inserts: [{ type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 }]
+};
+const BREAKDOWN_CHANNEL = { delay: 0.35, reverb: 0.45, highpass: 150 };
+
+const CHANNELS = {
+  kick: { instrument: 'hardKick', volume: -6, ...KICK_CHANNEL },
+  roundKick: { instrument: 'roundHardKick', volume: -6, ...KICK_CHANNEL },
+  crunchKick: { instrument: 'crunchHardKick', volume: -5, ...KICK_CHANNEL },
+  sawKick: { instrument: 'sawHardKick', volume: -5, ...KICK_CHANNEL },
+  shortKick: { instrument: SHORT_KICK, volume: -3, ...KICK_CHANNEL },
+  reverseBass: {
+    instrument: REVERSE_BASS,
+    volume: -6,
+    highpass: 32,
+    inserts: [{ type: 'phaser', rate: 0.3, stages: 4, frequency: 900, depth: 700, mix: 0 }]
+  },
+  clap: { instrument: 'clap', volume: -4, reverb: 0.2 },
+  openHat: { instrument: 'openHat', volume: 0, pan: -0.1 },
+  closedHat: { instrument: 'closedHat', volume: -6, pan: 0.15, minIntensity: 0.3 },
+  ride: { instrument: 'ride', volume: -7, pan: 0.2, minIntensity: 0.5 },
+  snare: { instrument: 'breakSnare', volume: -8, reverb: 0.25 },
+  crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
+  sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
+  wideLead: { instrument: WIDE_LEAD, volume: -2, ...LEAD_CHANNEL },
+  chords: { instrument: CHORD_SAWS, volume: -5, reverb: 0.3, sidechain: 0.7, highpass: 200 },
+  screech: { instrument: SCREECH, volume: 0, ...SCREECH_CHANNEL },
+  vowelScreech: { instrument: VOWEL_SCREECH, volume: -3, ...SCREECH_CHANNEL },
+  pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
+  keys: { instrument: 'electricPiano', volume: -6, ...BREAKDOWN_CHANNEL },
+  pluck: { instrument: 'pluck', volume: -3, ...BREAKDOWN_CHANNEL },
+  riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
+  pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
+  reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
+  impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
+};
+
+/** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
+export function generateHardstyle(options = {}) {
+  const round = options.round ?? 0;
+  const isShort = options.form === 'short';
+  const { random, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
+    genre: 'hardstyle',
+    title: 'Hardstyle',
+    keys: ['F', 'F#', 'G', 'A', 'E', 'D'],
+    mode: 'minor',
+    tempos: [148, 150, 150, 152, 155],
+    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    progressions: PROGRESSIONS.hardstyle,
+    round,
+    barsPerChord: BARS_PER_CHORD,
+    channels: CHANNELS,
+    reverb: 'plate',
+    longReverb: 'cavern',
+    delay: { beats: 0.75, feedback: 0.35 }
+  });
+  const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
+  const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.anthem, isLegato: true });
+  const leadChannel = roundRandom('lead sound').pick(LEAD_CHANNELS);
+  const kickRandom = roundRandom('kicks');
+  const kicks = { climax: kickRandom.pick(CLIMAX_KICKS), raw: kickRandom.pick(RAW_KICKS) };
+
+  for (const section of sectionsNamed(sections, 'intro', 'outro')) {
+    addHardKicks(builder, section, timeline, { channel: kicks.raw, random: kickRandom });
+    addHats(builder, section);
+  }
+  for (const section of sectionsNamed(sections, 'reverse bass')) {
+    addReverseBass(builder, section, timeline, roundRandom('reverse bass'));
+  }
+  for (const section of sectionsNamed(sections, 'breakdown')) {
+    const softChannel = roundRandom('breakdown sound').pick(BREAKDOWN_CHANNELS);
+    addAnthemBreakdown(builder, section, timeline, { hook, padChannel: 'pad', softChannel, leadChannel });
+  }
+  for (const section of sectionsNamed(sections, 'climax')) {
+    addHardKicks(builder, section, timeline, { channel: kicks.climax, random: kickRandom });
+    addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel: 'chords' });
+    builder.pattern('ride', beatOf(section.startBar), 'x...x...x...x...', { bars: section.bars });
+  }
+  for (const section of sectionsNamed(sections, 'raw')) {
+    addHardKicks(builder, section, timeline, { channel: kicks.raw, random: kickRandom });
+    addScreeches(builder, section, timeline, roundRandom('screeches'));
+  }
+  addEffectMoves(builder, {
+    moves: EFFECT_MOVES,
+    totalBars,
+    random: roundRandom('effects'),
+    chance: EFFECT_MOVE_CHANCE
+  });
+  addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
+  return finish(isShort ? undefined : 'reverse bass');
+}
+
+const beatOf = bar => bar * BEATS_PER_BAR;
+
+/** A kick on every beat, tuned to the chord, with a short roll every fourth bar and a longer one every eighth. */
+function addHardKicks(builder, section, timeline, { channel, random }) {
+  for (let bar = 0; bar < section.bars; bar++) {
+    hitsOfBar(bar, random).forEach((hits, beatInBar) => {
+      const beat = beatOf(section.startBar + bar) + beatInBar;
+      const midi = rootInRange(chordAt(timeline, beat), KICK_LOW);
+      for (let hit = 0; hit < hits; hit++) {
+        builder.note(channel, beat + hit / hits, midi, KICK_SHARE / hits, hit === 0 ? 1 : ROLL_VELOCITY);
+      }
+    });
+  }
+}
+
+function hitsOfBar(bar, random) {
+  if ((bar + 1) % LONG_ROLL_BARS === 0) {
+    return random.pick(LONG_ROLLS);
+  }
+  return (bar + 1) % SHORT_ROLL_BARS === 0 ? random.pick(SHORT_ROLLS) : STEADY_BAR;
+}
+
+function addHats(builder, section) {
+  const start = beatOf(section.startBar);
+  builder.pattern('openHat', start, '..x...x...x...x.', { bars: section.bars });
+  builder.pattern('closedHat', start, 'g.o.g.o.g.o.g.o.', { bars: section.bars });
+}
+
+function addReverseBass(builder, section, timeline, random) {
+  const start = beatOf(section.startBar);
+  builder.pattern('shortKick', start, 'X...X...X...X...', { bars: section.bars });
+  builder.pattern('clap', start, '....x.......x...', { bars: section.bars });
+  addHats(builder, section);
+  const rhythm = random.pick(REVERSE_BASS_RHYTHMS);
+  const hits = [...rhythm].flatMap((symbol, step) =>
+    symbol in REVERSE_BASS_STEPS ? [{ step, steps: REVERSE_BASS_STEPS[symbol] }] : []
+  );
+  for (let bar = section.startBar; bar < section.endBar; bar++) {
+    hits.forEach(({ step, steps }, index) => {
+      const beat = beatOf(bar) + step * STEP_BEATS;
+      const midi = rootInRange(chordAt(timeline, beat), KICK_LOW);
+      // A bass note never runs into the next one or into the kick.
+      const room = Math.min(
+        steps,
+        (hits[index + 1]?.step ?? Infinity) - step,
+        STEPS_PER_BEAT - (step % STEPS_PER_BEAT)
+      );
+      builder.note('reverseBass', beat, midi, room * STEP_BEATS * REVERSE_BASS_SHARE, 0.95);
+    });
+  }
+}
+
+/** The same call every two bars, on two sounds that take turns. */
+function addScreeches(builder, section, timeline, random) {
+  const hits = parsePattern(random.pick(SCREECH_RHYTHMS));
+  const channels = random.shuffle(SCREECH_CHANNELS);
+  const call = hits.map(({ step, velocity }, index) => ({
+    step,
+    velocity,
+    steps: Math.min(SCREECH_LONGEST_STEPS, (hits[index + 1]?.step ?? Infinity) - step),
+    tone: index === 0 ? 0 : random.pick(SCREECH_TONES)
+  }));
+  for (let bar = 0; bar < section.bars; bar += SCREECH_BARS) {
+    const channel = channels[(bar / SCREECH_BARS) % channels.length];
+    const start = beatOf(section.startBar + bar);
+    const root = rootInRange(chordAt(timeline, start), SCREECH_LOW);
+    addNotes(
+      builder,
+      channel,
+      call.map(({ step, velocity, steps, tone }, index) => ({
+        beat: start + step * STEP_BEATS,
+        midi: root + tone,
+        duration: steps * STEP_BEATS * 0.9,
+        velocity,
+        ...(index > 0 ? { glideFrom: root + call[index - 1].tone } : {})
+      }))
+    );
+  }
+}
+
+function addTransitions(builder, sections, nextBuildUp) {
+  for (const section of sectionsNamed(sections, 'breakdown')) {
+    addBuildUp(builder, nextBuildUp(), beatOf(section.endBar), {
+      rollBeats: beatOf(ROLL_BARS),
+      riserBeats: beatOf(Math.min(section.bars / 2, LONGEST_RISER_BARS))
+    });
+  }
+  for (const section of sectionsNamed(sections, 'reverse bass', 'breakdown', 'climax', 'raw')) {
+    builder.note('crash', beatOf(section.startBar), 49, 4, 0.8);
+  }
+  for (const section of sectionsNamed(sections, 'climax')) {
+    builder.note('impact', beatOf(section.startBar), 36, 4, 0.9);
+  }
+}
