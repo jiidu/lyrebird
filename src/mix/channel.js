@@ -162,6 +162,11 @@ export function createChannel(context, config, buses) {
       inserts.forEach(insert => insert.syncTo?.(time));
     },
 
+    /** Keeps the tempo-synced LFOs in step when the tempo changes. */
+    setTempo(secondsPerBeat, time) {
+      inserts.forEach(insert => insert.setTempo?.(secondsPerBeat, time));
+    },
+
     /** Sidechain ducking: dips the channel when a sidechain source, such as the kick, hits, the pumping sound of dance music. */
     duck(time, releaseSeconds) {
       if (settings.sidechain <= 0) {

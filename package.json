@@ -1,6 +1,6 @@
 {
   "name": "lyrebird",
-  "version": "0.2.46",
+  "version": "0.2.47",
   "description": "Procedural music generator and Web Audio engine for browser games: composes and synthesizes electronic music and sound effects live, without samples",
   "type": "module",
   "main": "./src/index.js",

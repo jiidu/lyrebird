@@ -30,6 +30,7 @@ function finish(parts, extraNodes, sources = []) {
     input: parts.input,
     output: parts.output,
     mix: parts.mix,
+    rate: sources[0]?.frequency,
     dispose() {
       sources.forEach(source => source.stop());
       [...parts.nodes, ...extraNodes].forEach(node => node.disconnect());
@@ -114,6 +115,7 @@ function createWobble(context, { rate = 2, frequency = 900, depth = 1.5, q = 5, 
   const insert = finish(parts, [filter, depthGain, oscillator]);
   return {
     ...insert,
+    rate: oscillator.frequency,
     syncTo(time) {
       if (!isRunning) {
         isRunning = true;
@@ -223,7 +225,7 @@ export const INSERT_TYPES = Object.keys(INSERT_FACTORIES);
 /**
  * @param {BaseAudioContext} context
  * @param {object} config type and the effect's own options. An effect with an LFO takes its rate in Hz, or
- *   its period in beats, which needs secondsPerBeat.
+ *   its period in beats, which needs secondsPerBeat. In beats it also has setTempo(secondsPerBeat, time).
  * @param {number} [secondsPerBeat]
  */
 export function createInsert(context, { type, beats, ...options }, secondsPerBeat) {
@@ -235,7 +237,12 @@ export function createInsert(context, { type, beats, ...options }, secondsPerBea
     if (!(beats > 0) || !(secondsPerBeat > 0)) {
       throw new Error(`The ${type} insert needs a positive beats value and a tempo`);
     }
-    options.rate = 1 / (beats * secondsPerBeat);
+    const rateAt = tempo => 1 / (beats * tempo);
+    const insert = factory(context, { ...options, rate: rateAt(secondsPerBeat) });
+    return {
+      ...insert,
+      setTempo: (newSecondsPerBeat, time) => insert.rate.setValueAtTime(rateAt(newSecondsPerBeat), time)
+    };
   }
   return factory(context, options);
 }

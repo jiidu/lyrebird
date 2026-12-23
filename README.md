@@ -148,8 +148,13 @@ await sound.playMusic('techno', { seed: 9, crossfade: 2 });
 // Thin the arrangement out in menus or calm moments: 0 leaves only the core parts, 1 plays everything.
 sound.setIntensity(0.3, 2);
 
+// Change the tempo while the music plays; the pitch stays.
+sound.setTempo(140);
+
 sound.stopMusic({ fadeOut: 1.5 });
 ```
+
+To save a song as a file, render it: `encodeWav(await renderSong(song, { tempo: 140 }))` gives the bytes of a WAV file.
 
 `sound.generate('techno', options)` returns the song data without playing it, and `sound.playMusic(song)` plays song data.
 

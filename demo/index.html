@@ -82,12 +82,18 @@
             title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
           />
           <button id="open-share" type="button" class="chip">Share</button>
+          <button id="export" type="button" class="chip">Export WAV</button>
           <button id="new-song" type="button" class="chip">New song</button>
         </form>
         <label class="genre">
           <span>Genre</span>
           <select id="genre"></select>
         </label>
+        <div class="tempo">
+          <label for="tempo">Tempo</label>
+          <input id="tempo" type="range" min="80" max="200" step="1" value="128" />
+          <button id="tempo-reset" type="button" class="chip" title="Back to the song's own tempo">128 bpm</button>
+        </div>
       </div>
       <dl class="performance">
         <div>

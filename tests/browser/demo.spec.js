@@ -1,6 +1,7 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -219,7 +220,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await page.getByRole('button', { name: 'Patch notes' }).click();
     const sections = dialog.locator('section');
     await expect(sections.nth(0)).toContainText('Coming next');
-    await expect(sections.nth(0)).toContainText('export button');
+    await expect(sections.nth(0)).toContainText('more algorithms');
     await expect(sections.nth(1).getByRole('heading')).toHaveText(version);
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toBeHidden();
@@ -294,6 +295,61 @@ test('the genre menu switches the music that plays, and a song code switches the
   await field.press('Enter');
   await expect(genre).toHaveValue('lyre-1');
   await expect.poll(channels).toContain('acid');
+  expect(errors).toEqual([]);
+});
+
+test("the tempo slider changes the speed while the song plays, and its button brings back the song's own", async ({
+  page
+}) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html');
+  const slider = page.getByRole('slider', { name: 'Tempo' });
+  const reset = page.locator('#tempo-reset');
+  const status = page.locator('#now-playing');
+  const tempo = () => page.evaluate(() => Math.round(window.lyrebird.music.tempo));
+  await expect(status).toContainText('Now playing');
+  await expect.poll(tempo).toBeGreaterThan(0);
+  const ownTempo = await tempo();
+  await expect(reset).toBeDisabled();
+
+  await slider.fill('180');
+  expect(await tempo()).toBe(180);
+  await expect(status).toContainText('180 bpm');
+  // Seeking, and stopping and starting the same song, keep the chosen tempo.
+  await seekTo(page, 0.5);
+  await expect.poll(tempo).toBe(180);
+  await page.locator('#play').click();
+  await page.locator('#play').click();
+  await expect.poll(tempo).toBe(180);
+
+  await reset.click();
+  expect(await tempo()).toBe(ownTempo);
+  await slider.fill('90');
+  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Drum and bass');
+  await expect(status).toContainText(/17[246] bpm/);
+  expect(errors).toEqual([]);
+});
+
+test('the export button downloads the round as a WAV file at the chosen tempo', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-2.6.1');
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveAccessibleName('Play');
+  await page.getByRole('slider', { name: 'Tempo' }).fill('200');
+  const button = page.locator('#export');
+  const downloading = page.waitForEvent('download');
+  await button.click();
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveText(/^Exporting [1-9]\d* %$/, { timeout: 30000 });
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('lyrebird-lyre-2.6.1.wav');
+  const file = await readFile(await download.path());
+  expect(file.toString('latin1', 0, 4)).toBe('RIFF');
+  // 192 beats at 200 bpm and a tail of three seconds, in 16-bit stereo at 44.1 kHz.
+  const seconds = (file.length - 44) / (44100 * 2 * 2);
+  expect(seconds).toBeCloseTo((192 * 60) / 200 + 3, 1);
+  await expect(button).toHaveText('Export WAV');
+  await expect(button).toBeEnabled();
   expect(errors).toEqual([]);
 });
 

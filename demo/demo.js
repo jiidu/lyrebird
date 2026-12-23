@@ -4,6 +4,7 @@ import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
 import { ALGORITHMS } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
+import { setUpExport } from './export.js';
 import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
@@ -11,6 +12,7 @@ import { isOnline, setUpSharing } from './share.js';
 import { addressWithCode, codeInAddress, formatSongCode, parseSongCode, withNewSeed } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
+import { createTempoControl } from './tempo.js';
 
 const sound = new Lyrebird();
 sound.unlockOnFirstGesture();
@@ -44,14 +46,25 @@ const songViews = [createNotesView(elements.notes), createArrangementView(elemen
 
 /** What is playing: { song, algorithm, section } or null. */
 let playing = null;
+/** The round on the page, playing or not: { song, code }. */
+let shown = null;
 /** True until the song has started for the first time, by itself or from the button. */
 let startsByItself = true;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
 let seeking = false;
 
+const tempo = createTempoControl({
+  slider: document.getElementById('tempo'),
+  resetButton: document.getElementById('tempo-reset'),
+  onChange(bpm) {
+    sound.setTempo(bpm);
+    showStatus();
+  }
+});
+
 function describe(song) {
   const era = song.era ? ` · ${song.era.toUpperCase()} colour` : '';
-  return `${song.bpm} bpm · round ${song.round + 1}${era}`;
+  return `${tempo.bpm} bpm · round ${song.round + 1}${era}`;
 }
 
 function showStatus() {
@@ -74,13 +87,16 @@ async function startSong(song, algorithm, startBeat = 0) {
   startsByItself = false;
   elements.hint.hidden = true;
   playing = { song, algorithm };
-  showCode(algorithm, song.round);
+  showSong(song, algorithm);
   markPlaying(true);
   elements.transport.hidden = false;
-  showSong(song);
   showStatus();
   await sound.unlock();
-  await sound.music.play(song, { startBeat, nextRound: createRoundComposer(algorithm.genre, algorithm.options) });
+  await sound.music.play(song, {
+    startBeat,
+    tempo: tempo.bpm,
+    nextRound: createRoundComposer(algorithm.genre, algorithm.options)
+  });
   performanceView.startSong();
 }
 
@@ -101,8 +117,10 @@ function leaveStartToButton({ target }) {
   }
 }
 
-function showSong(song) {
+function showSong(song, algorithm) {
+  shown = { song, code: codeOf(algorithm, song.round) };
   songViews.forEach(view => view.show(song));
+  showCode(shown.code);
 }
 
 /** The song has come around with a new melody: show its notes. */
@@ -112,8 +130,7 @@ function showNextRound({ song }) {
     return;
   }
   playing.song = song;
-  showSong(song);
-  showCode(playing.algorithm, song.round);
+  showSong(song, playing.algorithm);
   // The first section of the round may have been announced a moment before the round itself.
   showStatus();
 }
@@ -139,7 +156,7 @@ function formatTime(seconds) {
 }
 
 function showTime(beat) {
-  const secondsPerBeat = SECONDS_PER_MINUTE / playing.song.bpm;
+  const secondsPerBeat = SECONDS_PER_MINUTE / tempo.bpm;
   elements.time.textContent = `${formatTime(beat * secondsPerBeat)} / ${formatTime(playing.song.lengthBeats * secondsPerBeat)}`;
 }
 
@@ -215,9 +232,12 @@ function composeWith({ genre, options }, round) {
   return sound.generate(genre, { ...options, round });
 }
 
+function codeOf({ name, options }, round) {
+  return formatSongCode({ name, seed: options.seed, round });
+}
+
 /** Puts a round's code in the page's address and in the field, unless the visitor is typing there. */
-function showCode({ name, options }, round) {
-  const code = formatSongCode({ name, seed: options.seed, round });
+function showCode(code) {
   if (document.activeElement !== elements.songCode) {
     elements.songCode.value = code;
   }
@@ -236,7 +256,12 @@ function startFromCode() {
     return;
   }
   elements.genre.value = chosen.algorithm.name;
-  startSong(composeWith(chosen.algorithm, chosen.round), chosen.algorithm);
+  const song = composeWith(chosen.algorithm, chosen.round);
+  // The same song keeps the tempo that the visitor has given it; another one starts at its own.
+  if (codeOf(chosen.algorithm, chosen.round) !== shown.code) {
+    tempo.show(song);
+  }
+  startSong(song, chosen.algorithm);
 }
 
 function playTypedCode(event) {
@@ -272,8 +297,8 @@ function changeGenre() {
 
 function showRound(algorithm, round = 0) {
   const song = composeWith(algorithm, round);
-  showCode(algorithm, round);
-  showSong(song);
+  tempo.show(song);
+  showSong(song, algorithm);
   return song;
 }
 
@@ -295,6 +320,10 @@ setUpSharing({
   button: document.getElementById('open-share'),
   dialog: document.getElementById('share'),
   getCode: () => elements.songCode.value
+});
+setUpExport({
+  button: document.getElementById('export'),
+  getExport: () => ({ song: shown.song, tempo: tempo.bpm, name: `lyrebird-${shown.code}` })
 });
 setUpPatchNotes({
   button: document.getElementById('open-patch-notes'),

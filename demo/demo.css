@@ -284,12 +284,24 @@ h1 {
   color: var(--muted);
 }
 
-.song-code {
+.song-code,
+.tempo {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.tempo input {
+  width: 150px;
+  accent-color: var(--accent);
+}
+
+/* Wide enough for any tempo, so that nothing moves while the slider does. */
+.tempo button {
+  min-width: 88px;
+  font-variant-numeric: tabular-nums;
 }
 
 .song-code input {
@@ -567,11 +579,32 @@ h2 {
     font-size: 0.75rem;
   }
 
-  .song-code {
+  .song-code,
+  .tempo {
     order: 1;
     flex: 1 1 100%;
     min-width: 0;
     font-size: 0.75rem;
+  }
+
+  .song-code {
+    flex-wrap: wrap;
+  }
+
+  .song-code input {
+    flex-basis: 100%;
+  }
+
+  .song-code button {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .tempo input {
+    flex: 1;
+    min-width: 0;
   }
 
   /* The field needs the room; screen readers still get its name. */
@@ -584,7 +617,6 @@ h2 {
   }
 
   .song-code input {
-    flex: 1;
     min-width: 0;
     padding: 6px 8px;
     font-size: 16px;

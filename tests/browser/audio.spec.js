@@ -111,6 +111,42 @@ test('every genre renders a healthy mix at its start and in its busiest section'
   }
 });
 
+test('a change of tempo keeps the beat: no note is lost, and every one after it follows the new tempo', async ({
+  page
+}) => {
+  const result = await page.evaluate(async () => {
+    const { createSession } = await import('/src/music/session.js');
+    const { generateSong } = await import('/src/index.js');
+    const context = new OfflineAudioContext(2, 44100, 44100);
+    const session = createSession(
+      context,
+      generateSong('drumAndBass', { seed: 6, form: 'short' }),
+      context.destination,
+      {
+        tempo: 120
+      }
+    );
+    session.start(1, 0);
+    session.scheduleUntil(3);
+    const beatAtChange = session.timeToBeat(3);
+    session.setTempo(180);
+    return {
+      beatAtChange,
+      tempo: session.tempo,
+      before: session.timeToBeat(2),
+      at: session.timeToBeat(3),
+      after: session.timeToBeat(4),
+      timeOfBeat7: session.beatToTime(7)
+    };
+  });
+  expect(result.beatAtChange).toBeCloseTo(4);
+  expect(result.tempo).toBeCloseTo(180);
+  expect(result.before).toBeCloseTo(2);
+  expect(result.at).toBeCloseTo(4);
+  expect(result.after).toBeCloseTo(7);
+  expect(result.timeOfBeat7).toBeCloseTo(4);
+});
+
 test('WAV export produces a valid file header', async ({ page }) => {
   const header = await page.evaluate(async () => {
     const { renderSfx, encodeWav } = await import('/src/index.js');

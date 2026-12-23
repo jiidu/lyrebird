@@ -2,9 +2,14 @@
 
 ## Coming next
 
-- An export button.
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
+
+## 0.2.47
+
+- A tempo slider changes the speed of the music while it plays, from 80 to 200 bpm, without changing its pitch. The
+  button beside it brings back the song's own tempo. In code it is `sound.setTempo(140)`.
+- An export button saves the round you hear, at the tempo you have chosen, as a lossless WAV file.
 
 ## 0.2.46
 
