@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.49
+
+- The melodies are much simpler in both genres: three notes ask, three answer, and the last one is held. The techno
+  arpeggios stay quiet while a lead plays.
+- Drum and bass has a soft, warm lead in place of the glassy bell.
+
 ## 0.2.48
 
 - The development server's front page, http://localhost:8317, opens the demo page with its styles and scripts.

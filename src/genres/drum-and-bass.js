@@ -166,7 +166,7 @@ const EFFECT_MOVES = {
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
   breakHat: { flanger: 0.6, crusher: 0.5 },
-  glassLead: { delay: 0.7, longReverb: 0.6 },
+  softLead: { delay: 0.7, longReverb: 0.6 },
   sawLead: { delay: 0.65, phaser: 0.6 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
@@ -258,6 +258,14 @@ const SHORT_SAW_LEAD = {
   amp: { attack: 0.004, decay: 0.25, sustain: 0.55, release: 0.2 },
   vibrato: null
 };
+/** A round, muted lead: warm enough to sit over the basses without ringing. */
+const SOFT_LEAD = {
+  engine: 'synth',
+  oscillators: [{ wave: 'triangle' }, { wave: 'sawtooth', unison: 2, spread: 12, width: 0.4, gain: 0.35 }],
+  filter: { frequency: 1500, q: 0.8, envelope: 0.6, decay: 0.3, sustain: 0.5, keyTrack: 0.4 },
+  amp: { attack: 0.012, decay: 0.3, sustain: 0.7, release: 0.25 },
+  gain: 0.3
+};
 
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
@@ -302,13 +310,13 @@ const CHANNELS = {
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
-  glassLead: { instrument: 'fmBell', volume: -8, ...LEAD_CHANNEL },
+  softLead: { instrument: SOFT_LEAD, volume: -8, ...LEAD_CHANNEL },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -8, reverb: 0.4 }
 };
 
-const LEAD_CHANNELS = ['glassLead', 'sawLead'];
+const LEAD_CHANNELS = ['softLead', 'sawLead'];
 const KEYS_RHYTHMS = [
   'X.....x.........  ..x.....x.......',
   '..X.....x..x....  ..X.......x.....',

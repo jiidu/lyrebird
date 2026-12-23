@@ -6,7 +6,7 @@ import { generateSong } from '../../src/genres/index.js';
 const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
 const MID_BASSES = ['reese', 'neuro', 'growl', 'bounce'];
-const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'glassLead', 'sawLead'];
+const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'softLead', 'sawLead'];
 
 const shortSongs = SEEDS.flatMap(seed =>
   ROUNDS.map(round => generateSong('drumAndBass', { seed, round, form: 'short' }))

@@ -1,7 +1,7 @@
 /*
  * A lead hook: a short melody that is easy to follow and comes in for a phrase now and then, each time with
  * another sound. It is put together from shapes chosen by hand rather than from free chance:
- *   - few notes, with silence after them, and only small steps from one to the next;
+ *   - three notes at a time, with silence after them, and only small steps from one to the next;
  *   - a statement that ends openly and an answer that begins the same way but comes to rest;
  *   - every note belongs to the chord, and the seventh and off-beat entries keep it from sounding like a nursery rhyme.
  */
@@ -13,33 +13,28 @@ import { mod } from '../core/units.js';
 const BEATS_PER_BAR = 4;
 const SEMITONES_PER_OCTAVE = 12;
 const STEPS_PER_BAR = 16;
-/** One bar of four notes that states the idea, and one of two notes that ends it. */
-const OPENING_RHYTHMS = ['X..x ..x. x... ....', 'X... x..x ..x. ....', '..X. .x.. x..x ....', 'X..x .... X..x ....'];
-const ENDING_RHYTHMS = ['X..x .... .... ....', '..X. ..x. .... ....', 'X... ..x. .... ....'];
+/** Two bars with three notes: two that state the idea and one that is held to end it. */
+const RHYTHMS = [
+  'X... ..x. .... ....  X... .... .... ....',
+  'X..x .... .... ....  X... .... .... ....',
+  '..X. ..x. .... ....  X... .... .... ....',
+  'X... .... x... ....  X... .... .... ....'
+];
 /** The places of a chord's notes among its intervals. */
 const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
 const OPENINGS = [
-  [FIFTH, FIFTH, SEVENTH, FIFTH],
-  [THIRD, FIFTH, THIRD, ROOT],
-  [ROOT, THIRD, FIFTH, THIRD],
-  [FIFTH, THIRD, FIFTH, SEVENTH],
-  [SEVENTH, FIFTH, THIRD, FIFTH]
-];
-const OPEN_ENDINGS = [
-  [SEVENTH, FIFTH],
-  [THIRD, FIFTH],
-  [ROOT, SEVENTH]
-];
-const RESTFUL_ENDINGS = [
   [FIFTH, THIRD],
-  [SEVENTH, ROOT],
-  [THIRD, ROOT]
+  [THIRD, FIFTH],
+  [ROOT, THIRD],
+  [THIRD, THIRD]
 ];
+const OPEN_ENDINGS = [FIFTH, SEVENTH];
+const RESTFUL_ENDINGS = [ROOT, THIRD];
 /** E4 to A5: above the chords, but never shrill. */
 const RANGE = { low: 64, high: 81 };
 const NOTE_SHARE = 0.85;
 /** The last note rings on for this many steps. */
-const LAST_NOTE_STEPS = 6;
+const LAST_NOTE_STEPS = 8;
 const DEFAULT_CHANCE = 0.5;
 const VELOCITY = 0.9;
 /** A 16th note at techno's tempo. */
@@ -53,9 +48,9 @@ const HOOK_PATTERN_BARS = 4;
  * @returns {{bars:number, notes:Array<object>}} The melody as notes of whatever chord sounds when it is played.
  */
 export function createHook(random, stepBeats = DEFAULT_STEP_BEATS) {
-  const rhythm = parsePattern(`${random.pick(OPENING_RHYTHMS)} ${random.pick(ENDING_RHYTHMS)}`);
+  const rhythm = parsePattern(random.pick(RHYTHMS));
   const opening = random.pick(OPENINGS);
-  const halves = [random.pick(OPEN_ENDINGS), random.pick(RESTFUL_ENDINGS)].map(ending => [...opening, ...ending]);
+  const halves = [random.pick(OPEN_ENDINGS), random.pick(RESTFUL_ENDINGS)].map(ending => [...opening, ending]);
   const notes = halves.flatMap((tones, half) =>
     rhythm.map(({ step, velocity }, index) => {
       const nextStep = rhythm[index + 1]?.step ?? step + LAST_NOTE_STEPS;
@@ -124,9 +119,11 @@ function cheapest(melodies) {
  * @param {Array<object>} options.timeline Seventh chords.
  * @param {object} options.random
  * @param {number} [options.chance] How likely a phrase that may have the lead gets it.
+ * @returns {(bar:number) => boolean} Whether the lead plays in a bar, so that other parts can make room for it.
  */
 export function addLead(builder, { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE }) {
   const sounds = random.shuffle(channels);
+  const leadBars = new Set();
   let phraseCount = 0;
   for (const section of sections) {
     let rested = false;
@@ -136,7 +133,11 @@ export function addLead(builder, { hook, channels, sections, timeline, random, c
       if (plays) {
         addHook(builder, { hook, channel: sounds[phraseCount % sounds.length], startBar, timeline });
         phraseCount++;
+        for (let bar = startBar; bar < startBar + hook.bars; bar++) {
+          leadBars.add(bar);
+        }
       }
     }
   }
+  return bar => leadBars.has(bar);
 }

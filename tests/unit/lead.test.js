@@ -6,16 +6,16 @@ import { generateSong } from '../../src/genres/index.js';
 
 /** A sixth: anything wider is hard to sing back. */
 const WIDEST_STEP = 9;
-const LEADS = { techno: ['sawLead', 'squareLead', 'hooverLead'], drumAndBass: ['sawLead', 'glassLead'] };
+const LEADS = { techno: ['sawLead', 'squareLead', 'hooverLead'], drumAndBass: ['sawLead', 'softLead'] };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
   for (let seed = 0; seed < 50; seed++) {
     const { bars, notes } = createHook(createRandom(seed));
     assert.equal(bars, 4);
-    assert.equal(notes.length, 12);
-    const [statement, answer] = [notes.slice(0, 6), notes.slice(6)].map(half => half.map(note => note.tone));
-    assert.deepEqual(answer.slice(0, 4), statement.slice(0, 4));
-    assert.notDeepEqual(answer.slice(4), statement.slice(4));
+    assert.equal(notes.length, 6);
+    const [statement, answer] = [notes.slice(0, 3), notes.slice(3)].map(half => half.map(note => note.tone));
+    assert.deepEqual(answer.slice(0, 2), statement.slice(0, 2));
+    assert.notDeepEqual(answer.at(-1), statement.at(-1));
   }
 });
 
@@ -37,3 +37,12 @@ for (const [genre, channels] of Object.entries(LEADS)) {
     assert.ok(count > 0);
   });
 }
+
+test('the techno arpeggiator is silent while a lead plays', () => {
+  for (let round = 0; round < 24; round++) {
+    const { events } = generateSong('techno', { seed: 6, form: 'short', round });
+    const phraseOf = event => Math.floor((event.beat + 1e-6) / 16);
+    const leadPhrases = new Set(events.filter(event => LEADS.techno.includes(event.channel)).map(phraseOf));
+    assert.ok(!events.some(event => event.arpRate && leadPhrases.has(phraseOf(event))), `round ${round}`);
+  }
+});

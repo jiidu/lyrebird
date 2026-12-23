@@ -487,16 +487,17 @@ export function generateTechno(options = {}) {
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
-  addStabsAndPads(builder, sections, seventhTimeline, {
-    random: roundRandom('stabs'),
-    gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
-  });
-  addLead(builder, {
+  const leadPlaysAt = addLead(builder, {
     hook: createHook(roundRandom('hook')),
     channels: LEAD_CHANNELS,
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
     timeline: seventhTimeline,
     random: roundRandom('lead')
+  });
+  addStabsAndPads(builder, sections, seventhTimeline, {
+    random: roundRandom('stabs'),
+    leadPlaysAt,
+    gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
     key,
@@ -636,15 +637,17 @@ function addReese(builder, { sections, timeline, gateAt }) {
   }
 }
 
-function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
+function addStabsAndPads(builder, sections, timeline, { random, gateAt, leadPlaysAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
-      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then.
-      if (bar > startBar && random.chance(ARP_CHANCE)) {
+      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then, but never over
+      // the lead: two melodies at once would be hard to follow.
+      const drawsArp = bar > startBar && random.chance(ARP_CHANCE);
+      if (drawsArp && !leadPlaysAt(bar)) {
         addRateArp(builder, {
           channel: 'stab',
           startBeat: beatOf(bar),
