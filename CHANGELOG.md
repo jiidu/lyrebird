@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.68
+
+- Drum and bass flows better: the basslines have no gaps, their filter swells slowly instead of jumping, and dark held
+  chords with an echoing stab tie the beat and the bass together.
+- Hardstyle holds together: chords run under every part, the screeches now shout the melody of the song, and the melody
+  itself is lower.
+
 ## 0.2.67
 
 - Trance is darker and made for a club. It takes the rolling basses, echoing stabs and dark leads of the techno songs that

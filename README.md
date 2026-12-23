@@ -76,8 +76,8 @@ may play the same code a little differently, because the algorithms keep changin
 - **Techno.** Three kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
-- **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under one mid-range
-  bass that stays close to one note while its sound moves, at 172–176 bpm.
+- **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under one torn
+  bass that stays close to one note, and dark held chords, at 172–176 bpm.
 - **Liquid drum and bass.** The same beats with warm basses under electric piano, pads and choir, and a short hook.
 - **Hardstyle.** Long distorted kicks tuned to the chords, a reverse bass between short ones, screeches, and a melody that
   the breakdown introduces and the climax plays on wide saws.

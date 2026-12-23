@@ -58,7 +58,7 @@ test('the reverse bass stays between the kicks', () => {
   }
 });
 
-test('the breakdown introduces the melody of the climax, and the raw part has screeches instead', () => {
+test('the breakdown introduces the melody of the climax, and the raw part shouts it in screeches', () => {
   for (const song of songs) {
     const [breakdown] = partsNamed(song, 'breakdown');
     const [climax] = partsNamed(song, 'climax');
@@ -67,7 +67,23 @@ test('the breakdown introduces the melody of the climax, and the raw part has sc
     assert.deepEqual(rhythmOf(['keys', 'pluck'], breakdown), rhythmOf(LEADS, climax));
     for (const raw of partsNamed(song, 'raw')) {
       assert.equal(eventsIn(song, LEADS, raw).length, 0);
-      assert.ok(eventsIn(song, SCREECHES, raw).length > 0);
+      assert.deepEqual(rhythmOf(SCREECHES, raw), rhythmOf(LEADS, climax));
+    }
+  }
+});
+
+test('chords are held under every part', () => {
+  for (const song of songs) {
+    for (const name of new Set(song.markers.map(marker => marker.name))) {
+      for (const [start, end] of partsNamed(song, name)) {
+        const chords = eventsIn(song, ['heldChords', 'pad'], [start, end]);
+        const starts = new Set(chords.map(({ beat }) => beat));
+        const heldBeats = [...starts].reduce(
+          (sum, start) => sum + chords.find(({ beat }) => beat === start).duration,
+          0
+        );
+        assert.equal(heldBeats, end - start, name);
+      }
     }
   }
 });
