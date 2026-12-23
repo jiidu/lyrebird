@@ -85,8 +85,8 @@ may play the same code a little differently, because the algorithms keep changin
   the breakdown introduces and the climax plays on wide saws.
 - **Trance.** Dark and hypnotic, for a club: a driven bass between the kicks, a low sequence that circles the root while its
   filter opens, echoing stabs, gated chords and a slow, low melody.
-- **Psychedelic trance.** Trance's faster, stranger sibling: three bass notes between every two kicks, a squelching acid line
-  whose filter never stops turning, sequences that drift against the beat, and zaps that dissolve in the echo.
+- **Psychedelic trance.** Trance's faster, stranger sibling: three bass notes between every two kicks, sequences
+  that drift against the beat, and zaps that dissolve in the echo.
 - **Rally house.** The house music of PlayStation-era rally games: a shuffled 909 beat, a bouncing bass, piano and synth
   stabs over deep minor chords, a chopped break, and the sound of the console itself.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.

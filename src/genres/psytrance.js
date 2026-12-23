@@ -3,11 +3,11 @@
  *   intro → groove → breakdown → climax → groove 2 → outro
  * Under it all, three short bass notes on the root fill the gap after every kick. The harmony is a drone in the Phrygian
  * mode, whose second note is only a semitone above the tonic and gives the music its eastern colour. What moves is the
- * sound: an acid line squelches while its filter turns in a cycle that does not fit the bars, a sequence drifts
- * through a phaser, and zaps and bubbles fly past and dissolve in the echo. The melody is as low and calm as in trance.
+ * sound: a sequence drifts through a phaser and against the bars, and zaps and bubbles fly past and dissolve in the echo.
+ * The melody is as low and calm as in trance. There is no acid line: listeners found that it does not fit here.
  */
 
-import { PROGRESSIONS, chordAt, diatonicSevenths } from '../compose/harmony.js';
+import { PROGRESSIONS, diatonicSevenths } from '../compose/harmony.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
@@ -28,7 +28,6 @@ import {
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
-const STEPS_PER_BEAT = 4;
 const BARS_PER_CHORD = 4;
 
 /** The round draws one of each of these. */
@@ -66,29 +65,6 @@ const ARP_CUTOFFS = {
   outro: [900, 300]
 };
 
-/** Acid lines in 16ths as steps of the scale above the chord's root, null being a rest. 1 is the Phrygian second. */
-const ACID_LINES = [
-  [0, null, 0, 7, 0, 1, null, 0, 0, null, 7, 0, 4, 1, 0, null],
-  [0, 0, null, 1, 0, null, 7, 8, 7, null, 0, 0, null, 1, 0, 4],
-  [0, null, 7, 0, null, 0, 1, 0, null, 4, 0, null],
-  [0, 0, 7, null, 0, 1, 0, null, 0, 6, 7, null]
-];
-/** F2: the line starts just above the bass. */
-const ACID_LOW = 41;
-const HIGHEST_DEGREE_ABOVE = 3;
-const ACID_SLIDE_CHANCE = 0.3;
-const ACID_ACCENT_CHANCE = 0.3;
-const ACID_VELOCITIES = { plain: 0.7, accented: 1 };
-const ACID_NOTE_SHARES = { plain: 0.6, sliding: 1.05 };
-const SLIDE_SECONDS = 0.05;
-/** The filter turns once in six beats, against the bars, while a slower swell opens and closes it over eight bars. */
-const SQUELCH_CYCLES = [
-  { beats: 6, octaves: 0.7 },
-  { beats: 32, octaves: 0.8 }
-];
-/** The acid line gives way to the melody in the climax. */
-const CLIMAX_ACID_LEVEL = 0.75;
-
 const FLYING_CHANNELS = ['zap', 'bubble'];
 /** Where in the second bar of every two a zap or a bubble may start: away from the beats. */
 const FLYING_STEPS = [3, 6, 7, 10, 11, 14];
@@ -104,7 +80,6 @@ const DRONE_VELOCITY = 0.7;
 const DRONE_LOW = 45;
 
 const EFFECT_MOVES = {
-  acid: { delay: 0.7, longReverb: 0.5, flanger: 0.6 },
   arp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
@@ -176,21 +151,8 @@ const CHANNELS = {
   ride: { instrument: 'ride', volume: -9, pan: 0.2, minIntensity: 0.5 },
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.3 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
-  acid: {
-    instrument: 'acid',
-    volume: -4.5,
-    pan: 0.1,
-    delay: 0.3,
-    reverb: 0.15,
-    sidechain: 0.5,
-    highpass: 160,
-    inserts: [
-      { type: 'distortion', drive: 12, lowCut: 200, tone: 6500, mix: 0.35 },
-      { type: 'flanger', rate: 0.09, feedback: 0.6, mix: 0 }
-    ]
-  },
-  arp: { instrument: 'arpSynth', volume: -4.5, pan: -0.15, ...ARP_CHANNEL },
-  bellArp: { instrument: METAL_LEAD, volume: -7.5, pan: -0.15, ...ARP_CHANNEL },
+  arp: { instrument: 'arpSynth', volume: -2.5, pan: -0.15, ...ARP_CHANNEL },
+  bellArp: { instrument: METAL_LEAD, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
   zap: { instrument: flyingSound({ semitones: 26, seconds: 0.16 }), volume: -4, ...FLYING_CHANNEL },
   bubble: { instrument: flyingSound({ semitones: -22, seconds: 0.12 }), volume: -4, ...FLYING_CHANNEL },
   drone: {
@@ -261,7 +223,6 @@ export function generatePsytrance(options = {}) {
     cutoffs: ARP_CUTOFFS,
     random: roundRandom('arpeggio')
   });
-  addAcidLine(builder, acidParts(sections), chords, { key, random: roundRandom('acid') });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
@@ -304,64 +265,6 @@ function addDrone(builder, sections, timeline) {
       builder.chord('drone', beat, [root, root + chord.intervals[2]], duration, DRONE_VELOCITY);
     }
   }
-}
-
-/** The acid line joins halfway through a groove, once the ear knows the sequence, and stays through the climax. */
-function acidParts(sections) {
-  return sectionsNamed(sections, ...GROOVES, 'climax').map(({ name, startBar, endBar }) => ({
-    startBar: name === 'climax' ? startBar : (startBar + endBar) / 2,
-    endBar,
-    level: name === 'climax' ? CLIMAX_ACID_LEVEL : 1
-  }));
-}
-
-function addAcidLine(builder, parts, timeline, { key, random }) {
-  const line = random.pick(ACID_LINES).map(degree => ({
-    degree,
-    isAccented: random.chance(ACID_ACCENT_CHANCE),
-    slides: random.chance(ACID_SLIDE_CHANCE)
-  }));
-  for (const { startBar, endBar, level } of parts) {
-    const start = beatOf(startBar);
-    const stepCount = (endBar - startBar) * BEATS_PER_BAR * STEPS_PER_BEAT;
-    let previous = null;
-    for (let step = 0; step < stepCount; step++) {
-      const { degree, isAccented, slides } = line[step % line.length];
-      if (degree === null) {
-        previous = null;
-        continue;
-      }
-      const beat = start + step * STEP_BEATS;
-      const midi = scaleNoteAbove(key, chordAt(timeline, beat), degree);
-      const isSliding = slides && previous !== null;
-      builder.note(
-        'acid',
-        beat,
-        midi,
-        STEP_BEATS * (isSliding ? ACID_NOTE_SHARES.sliding : ACID_NOTE_SHARES.plain),
-        level * (isAccented ? ACID_VELOCITIES.accented : ACID_VELOCITIES.plain),
-        { cutoffScale: squelchAt(beat), ...(isSliding ? { glideFrom: previous, glide: SLIDE_SECONDS } : {}) }
-      );
-      previous = midi;
-    }
-  }
-}
-
-/** How far the acid line's filter is open at a beat, as a multiple of its own cutoff. */
-function squelchAt(beat) {
-  const octaves = SQUELCH_CYCLES.map(cycle => cycle.octaves * Math.sin((2 * Math.PI * beat) / cycle.beats));
-  return 2 ** octaves.reduce((sum, octave) => sum + octave, 0);
-}
-
-/** A note of the key so many scale steps above the chord's root, counted from the tonic nearest above ACID_LOW. */
-function scaleNoteAbove(key, chord, degree) {
-  // The chords high in the scale are taken from below the tonic, so that the line does not jump up with them.
-  const chordDegree = chord.degree > HIGHEST_DEGREE_ABOVE ? chord.degree - key.intervals.length : chord.degree;
-  return tonicAbove(key, ACID_LOW) + scaleIndexToMidi(key, chordDegree + degree) - scaleIndexToMidi(key, 0);
-}
-
-function tonicAbove(key, low) {
-  return rootInRange({ rootPc: key.tonicPc }, low);
 }
 
 /** Single zaps and bubbles, or a few in a row, through the whole song: the echo turns them into a texture. */
