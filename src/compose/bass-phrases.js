@@ -1,6 +1,6 @@
 /*
- * Drum and bass basslines: a two-bar loop in which a mid-range sound calls in the first bar and the same or another
- * sound answers in the second, over a clean sub that plays every note. The sub carries the weight and stays still
+ * Basslines in phrases: a two-bar loop in which a mid-range sound calls in the first bar and the same or another
+ * sound answers in the second, over a clean sub that can play every note. The sub carries the weight and stays still
  * in tone; all the movement is in the mid-range.
  */
 
@@ -32,7 +32,7 @@ const MID_VELOCITY = 0.9;
 /**
  * @param {object} builder
  * @param {object} options
- * @param {string} options.subChannel
+ * @param {string} [options.subChannel] Left out when something else already carries the low end.
  * @param {{startBar:number, endBar:number, bars:number}} options.section
  * @param {Array<object>} options.timeline Seventh chords.
  * @param {number} options.low The lowest root of the sub; the mid-range plays an octave above it.
@@ -83,7 +83,9 @@ function addLoop(builder, { loop, startBeat, subChannel, timeline, low, cutoffAt
     const chord = chordAt(timeline, beat);
     const midi = rootInRange(chord, low) + TONES[tone](chord);
     const slideFrom = octave => (slides ? { glideFrom: previous + octave, glide: GLIDE_SECONDS } : {});
-    builder.note(subChannel, beat, midi, duration, velocity * SUB_VELOCITY, slideFrom(0));
+    if (subChannel) {
+      builder.note(subChannel, beat, midi, duration, velocity * SUB_VELOCITY, slideFrom(0));
+    }
     builder.note(channel, beat, midi + SEMITONES_PER_OCTAVE, duration, velocity * MID_VELOCITY, {
       cutoffScale: cutoffAt(beat),
       ...slideFrom(SEMITONES_PER_OCTAVE)

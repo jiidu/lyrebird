@@ -7,7 +7,7 @@ import { generateSong } from '../../src/genres/index.js';
 /** A sixth: anything wider is hard to sing back. */
 const WIDEST_STEP = 9;
 const LEADS = { techno: ['sawLead', 'squareLead', 'hooverLead'], drumAndBass: ['sawLead', 'softLead'] };
-const RANGES = { techno: [48, 72], drumAndBass: [64, 81] };
+const RANGES = { techno: [48, 66], drumAndBass: [64, 77] };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
   for (let seed = 0; seed < 50; seed++) {
