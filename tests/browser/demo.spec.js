@@ -287,17 +287,11 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('option')).toHaveText([
-    'Techno',
-    'Drum and bass',
-    'Liquid drum and bass',
-    'Hardstyle',
-    'Trance'
-  ]);
+  await expect(genre.locator('option:not([hidden])')).toHaveText(['Techno', 'Liquid drum and bass', 'Trance']);
   await expect(status).toContainText('Now playing');
 
-  await genre.selectOption('Drum and bass');
-  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await genre.selectOption('Liquid drum and bass');
+  await expect(field).toHaveValue(/^lyre-3\.\d{1,6}\.1$/);
   await expect(status).toContainText(/17[246] bpm/);
   const channels = () => page.evaluate(() => Object.keys(window.lyrebird.music.song.channels));
   await expect.poll(channels).toContain('sub');
@@ -305,7 +299,7 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect.poll(beat).toBeGreaterThan(1);
 
   await page.getByRole('button', { name: 'New song' }).click();
-  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-3\.\d{1,6}\.1$/);
   await field.fill('lyre-1.6.1');
   await field.press('Enter');
   await expect(genre).toHaveValue('lyre-1');
@@ -340,7 +334,7 @@ test("the tempo slider changes the speed while the song plays, and its button br
   await reset.click();
   expect(await tempo()).toBe(ownTempo);
   await slider.fill('90');
-  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Drum and bass');
+  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Liquid drum and bass');
   await expect(status).toContainText(/17[246] bpm/);
   expect(errors).toEqual([]);
 });
@@ -422,7 +416,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[1-5]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[135]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }
