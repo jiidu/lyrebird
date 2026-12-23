@@ -86,17 +86,35 @@
           <button id="export" type="button" class="chip">Export WAV</button>
           <button id="new-song" type="button" class="chip">New song</button>
         </form>
-        <div class="likes">
+        <div class="ratings">
           <button
-            id="like"
+            id="rate-good"
             type="button"
             class="chip"
             aria-pressed="false"
-            title="New song will bring more songs like the ones you mark"
+            title="New song will bring more songs like the ones you mark as good"
           >
             ♥ Good song
           </button>
-          <button id="open-likes" type="button" class="chip" hidden>Liked</button>
+          <button
+            id="rate-bad"
+            type="button"
+            class="chip"
+            aria-pressed="false"
+            title="New song will stay away from songs like the ones you mark"
+          >
+            ✕ Not for me
+          </button>
+          <button id="open-ratings" type="button" class="chip" hidden>Rated</button>
+          <a
+            id="report-ratings"
+            class="chip"
+            target="_blank"
+            rel="noopener"
+            title="Opens a ready-made message to the developer, which you can read and change before you send it"
+            hidden
+            >Send to GitHub</a
+          >
         </div>
         <label class="genre">
           <span>Genre</span>
@@ -179,19 +197,21 @@
       </div>
     </dialog>
 
-    <dialog id="likes" class="window" aria-labelledby="likes-title">
+    <dialog id="ratings" class="window" aria-labelledby="ratings-title">
       <form method="dialog" class="window-heading">
-        <h2 id="likes-title">Songs you like</h2>
+        <h2 id="ratings-title">Songs you have rated</h2>
         <button class="chip">Close</button>
       </form>
       <div class="window-content">
-        <p>New song now looks for songs like these. The list stays in this browser.</p>
-        <ul id="liked-songs" class="liked-songs"></ul>
-        <p>
-          Help the algorithm grow in the right direction:
-          <a id="report-likes" target="_blank" rel="noopener">send the list to the developer on GitHub</a>. You can read
-          and change it before you send it.
-        </p>
+        <p>New song looks for songs like the good ones and unlike the others. The list stays in this browser.</p>
+        <section id="good-section">
+          <h3>Good</h3>
+          <ul id="good-songs" class="rated-songs"></ul>
+        </section>
+        <section id="bad-section">
+          <h3>Not for me</h3>
+          <ul id="bad-songs" class="rated-songs"></ul>
+        </section>
       </div>
     </dialog>
 

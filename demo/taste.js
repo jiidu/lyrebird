@@ -1,6 +1,6 @@
 /*
- * What the visitor likes, as numbers: how much each part of a song plays and how long its notes are. New songs are
- * drawn from several candidates, preferring the one most like a song that was liked. The composing itself does not
+ * The visitor's taste, as numbers: how much each part of a song plays and how long its notes are. New songs are drawn
+ * from several candidates, preferring one that is like the good songs and unlike the bad ones. The composing itself does not
  * change, so a song code still means the same music for everyone.
  */
 
@@ -36,21 +36,29 @@ export function distanceBetween(traits, otherTraits) {
 }
 
 /**
+ * How well a song suits a taste; the larger, the better. It is compared with the closest rated song, not with the
+ * average: a taste for two styles is not one for their mix.
+ */
+export function suitability(traits, { good, bad }) {
+  const nearest = songs => (songs.length === 0 ? 0 : Math.min(...songs.map(song => distanceBetween(traits, song))));
+  return nearest(bad) - nearest(good);
+}
+
+/**
  * The algorithm with the seed of a new song.
  * @param {object} algorithm
- * @param {Array<Object<string, number>>} likedTraits Of the songs liked in the same genre.
+ * @param {{good:Array<object>, bad:Array<object>}} taste The traits of the songs rated in the same genre.
  * @param {(algorithm:object) => object} compose Composes the first round.
  * @param {() => number} [random]
  */
-export function withSeedToTaste(algorithm, likedTraits, compose, random = Math.random) {
-  if (likedTraits.length === 0 || random() < SURPRISE_CHANCE) {
+export function withSeedToTaste(algorithm, taste, compose, random = Math.random) {
+  const hasTaste = taste.good.length + taste.bad.length > 0;
+  if (!hasTaste || random() < SURPRISE_CHANCE) {
     return withNewSeed(algorithm);
   }
   const candidates = Array.from({ length: CANDIDATE_COUNT }, () => {
     const candidate = withNewSeed(algorithm);
-    const traits = traitsOf(compose(candidate));
-    // Compared with the closest liked song, not with their average: a taste for two styles is not one for their mix.
-    return { candidate, distance: Math.min(...likedTraits.map(liked => distanceBetween(traits, liked))) };
+    return { candidate, score: suitability(traitsOf(compose(candidate)), taste) };
   });
-  return candidates.reduce((best, other) => (other.distance < best.distance ? other : best)).candidate;
+  return candidates.reduce((best, other) => (other.score > best.score ? other : best)).candidate;
 }

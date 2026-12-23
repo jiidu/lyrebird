@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.53
+
+- The page opens with a new song every time, in either genre, and so does changing the genre. A link with a song in it
+  still opens that song.
+- A Not for me button beside Good song: New song stays away from songs like the ones you mark. Send to GitHub collects
+  the ratings you have not sent yet into a ready-made message to the developer.
+
 ## 0.2.52
 
 - Techno sounds less sweet and wears out less quickly: its leads are lower, darker and rarer, and play bare signals of

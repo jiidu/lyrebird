@@ -31,7 +31,7 @@ const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).hr
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
   test(`${url}: the algorithm plays at once, seeks and stops`, async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto(url);
+    await page.goto(`${url}?song=lyre-1.6.1`);
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
@@ -280,7 +280,7 @@ test('a song code in the address or in the field plays its round, and a wrong on
 
 test('the genre menu switches the music that plays, and a song code switches the menu', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/demo/index.html');
+  await page.goto('/demo/index.html?song=lyre-1.6.1');
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
@@ -288,7 +288,7 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect(status).toContainText('Now playing');
 
   await genre.selectOption('Drum and bass');
-  await expect(field).toHaveValue('lyre-2.6.1');
+  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
   await expect(status).toContainText(/17[246] bpm/);
   const channels = () => page.evaluate(() => Object.keys(window.lyrebird.music.song.channels));
   await expect.poll(channels).toContain('sub');
@@ -308,7 +308,7 @@ test("the tempo slider changes the speed while the song plays, and its button br
   page
 }) => {
   const errors = collectErrors(page);
-  await page.goto('/demo/index.html');
+  await page.goto('/demo/index.html?song=lyre-1.6.1');
   const slider = page.getByRole('slider', { name: 'Tempo' });
   const reset = page.locator('#tempo-reset');
   const status = page.locator('#now-playing');
@@ -359,32 +359,59 @@ test('the export button downloads the round as a WAV file at the chosen tempo', 
   expect(errors).toEqual([]);
 });
 
-test('a song marked as good is remembered, can be played again and reported', async ({ page }) => {
+test('rated songs are remembered, can be played again and are ready to send to GitHub once', async ({
+  page,
+  context
+}) => {
   const errors = collectErrors(page);
+  // The test must not depend on GitHub, nor send anything there.
+  await context.route('https://github.com/**', route => route.fulfill({ body: 'GitHub' }));
   await page.goto('/demo/index.html?song=lyre-2.6.2');
-  const like = page.getByRole('button', { name: 'Good song' });
-  const openList = page.getByRole('button', { name: /^Liked/ });
+  const good = page.getByRole('button', { name: 'Good song' });
+  const bad = page.getByRole('button', { name: 'Not for me' });
+  const openList = page.getByRole('button', { name: /^Rated/ });
+  const send = page.getByRole('link', { name: /^Send to GitHub/ });
   const field = page.getByRole('textbox', { name: 'Song code' });
-  await expect(like).toHaveAttribute('aria-pressed', 'false');
   await expect(openList).toBeHidden();
-  await like.click();
-  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await expect(send).toBeHidden();
+  await bad.click();
+  await good.click();
+  await expect(good).toHaveAttribute('aria-pressed', 'true');
+  await expect(bad).toHaveAttribute('aria-pressed', 'false');
 
-  await page.goto('/demo/index.html?song=lyre-2.7.1');
-  await expect(like).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'New song' }).click();
-  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
-  await openList.click();
-  const dialog = page.getByRole('dialog', { name: 'Songs you like' });
-  const report = new URL(await dialog.getByRole('link').getAttribute('href'));
+  await page.goto('/demo/index.html?song=lyre-1.7.1');
+  await expect(good).toHaveAttribute('aria-pressed', 'false');
+  await bad.click();
+  await expect(send).toHaveText('Send to GitHub (2)');
+  const [issue] = await Promise.all([context.waitForEvent('page'), send.click()]);
+  const report = new URL(issue.url());
   expect(report.origin + report.pathname).toBe('https://github.com/jiidu/lyrebird/issues/new');
-  expect(report.searchParams.get('body')).toContain('lyre-2.6.2');
+  expect(report.searchParams.get('body')).toMatch(
+    /sound good:\s+- `lyre-2\.6\.2`.*do not sound good:\s+- `lyre-1\.7\.1`/s
+  );
+  await issue.close();
+  await expect(send).toBeHidden();
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
+  await openList.click();
+  const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
   await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await expect(dialog).toBeHidden();
   await expect(field).toHaveValue('lyre-2.6.2');
-  await like.click();
-  await expect(openList).toBeHidden();
+  await good.click();
+  await expect(openList).toHaveText('Rated (1)');
   expect(errors).toEqual([]);
+});
+
+test('without a song in the address the page opens with a new one', async ({ page, context }) => {
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  await page.goto('/demo/index.html');
+  await expect(field).toHaveValue(/^lyre-[12]\.\d{1,6}\.\d$/);
+  const first = await field.inputValue();
+  const another = await context.newPage();
+  await another.goto('/demo/index.html');
+  await expect(another.getByRole('textbox', { name: 'Song code' })).not.toHaveValue(first);
 });
 
 test('the new song button plays another song from its first round, also when nothing plays', async ({ page }) => {

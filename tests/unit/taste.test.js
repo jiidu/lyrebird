@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALGORITHMS } from '../../demo/algorithms.js';
-import { distanceBetween, traitsOf, withSeedToTaste } from '../../demo/taste.js';
+import { distanceBetween, suitability, traitsOf, withSeedToTaste } from '../../demo/taste.js';
 import { generateSong } from '../../src/index.js';
 
 const compose = ({ genre, options }) => generateSong(genre, options);
@@ -18,18 +18,26 @@ test('a song is no distance from itself and some distance from another', () => {
 
 for (const algorithm of ALGORITHMS) {
   test(`${algorithm.name}: new songs are closer to a liked one than songs drawn freely`, () => {
-    const liked = [traitsOf(compose(algorithm))];
+    const liked = traitsOf(compose(algorithm));
+    const taste = { good: [liked], bad: [] };
     const distances = random =>
       Array.from({ length: 12 }, () => {
-        const song = compose(withSeedToTaste(algorithm, liked, compose, random));
-        return distanceBetween(traitsOf(song), liked[0]);
+        const song = compose(withSeedToTaste(algorithm, taste, compose, random));
+        return distanceBetween(traitsOf(song), liked);
       });
     assert.ok(average(distances(never)) < average(distances(always)));
   });
 }
 
-test('without likes nothing is composed for comparison', () => {
+test('without ratings nothing is composed for comparison', () => {
   const refuse = () => assert.fail('composed a candidate');
-  const { options } = withSeedToTaste(ALGORITHMS[0], [], refuse, never);
+  const { options } = withSeedToTaste(ALGORITHMS[0], { good: [], bad: [] }, refuse, never);
   assert.ok(Number.isInteger(options.seed));
+});
+
+test('a song suits a taste better the closer it is to good songs and the further from bad ones', () => {
+  const [good, bad] = [6, 7].map(seed => traitsOf(generateSong('techno', { seed, form: 'short' })));
+  const taste = { good: [good], bad: [bad] };
+  assert.ok(suitability(good, taste) > suitability(bad, taste));
+  assert.ok(suitability(good, { good: [], bad: [bad] }) > suitability(bad, { good: [], bad: [bad] }));
 });

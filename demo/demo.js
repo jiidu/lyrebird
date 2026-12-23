@@ -5,10 +5,10 @@ import { ALGORITHMS } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { setUpExport } from './export.js';
-import { setUpLikes } from './likes.js';
 import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
+import { setUpRatings } from './ratings.js';
 import { isOnline, setUpSharing } from './share.js';
 import { addressWithSong, formatSongCode, parseSongCode, songInAddress } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
@@ -69,10 +69,11 @@ const tempo = createTempoControl({
   onSettled: () => showCode(shown.code)
 });
 
-const likes = setUpLikes({
-  likeButton: document.getElementById('like'),
-  listButton: document.getElementById('open-likes'),
-  dialog: document.getElementById('likes'),
+const ratings = setUpRatings({
+  buttons: { good: document.getElementById('rate-good'), bad: document.getElementById('rate-bad') },
+  listButton: document.getElementById('open-ratings'),
+  reportLink: document.getElementById('report-ratings'),
+  dialog: document.getElementById('ratings'),
   version: VERSION,
   getSong: () => ({ code: shown.code, name: shown.algorithm.name, traits: traitsOf(shown.song) }),
   playCode(code) {
@@ -140,7 +141,7 @@ function showSong(song, algorithm) {
   shown = { song, code: codeOf(algorithm, song.round), algorithm };
   songViews.forEach(view => view.show(song));
   showCode(shown.code);
-  likes.update();
+  ratings.update();
   elements.versionNote.hidden = shown.code !== linkedOldCode;
 }
 
@@ -300,19 +301,27 @@ function togglePlaying() {
   }
 }
 
+function anyAlgorithm() {
+  return ALGORITHMS[Math.floor(Math.random() * ALGORITHMS.length)];
+}
+
 function chosenAlgorithm() {
   return ALGORITHMS[elements.genre.selectedIndex];
 }
 
+/** A song that the page has not chosen before, to the visitor's taste. */
+function newSongOf(algorithm) {
+  return withSeedToTaste(algorithm, ratings.tasteFor(algorithm.name), composeWith);
+}
+
 function playNewSong() {
-  const algorithm = chosenAlgorithm();
-  showRound(withSeedToTaste(algorithm, likes.traitsFor(algorithm.name), composeWith));
+  showRound(newSongOf(chosenAlgorithm()));
   startFromCode();
 }
 
 /** Music that is playing changes to the new genre; otherwise only its notes are shown. */
 function changeGenre() {
-  showRound(chosenAlgorithm());
+  showRound(newSongOf(chosenAlgorithm()));
   if (playing) {
     startFromCode();
   }
@@ -325,11 +334,11 @@ function showRound(algorithm, round = 0) {
   return song;
 }
 
-/** Opens the round in the page's address (?song=lyre-1.6.3), or else the first algorithm from its start. */
+/** Opens the round in the page's address (?song=lyre-1.6.3), or else a new song in any genre. */
 function openFirstSong() {
   const link = songInAddress(location.href);
   const linked = parseSongCode(link.code);
-  const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
+  const { algorithm, round } = linked ?? { algorithm: newSongOf(anyAlgorithm()), round: 0 };
   elements.genre.value = algorithm.name;
   const song = showRound(algorithm, round);
   if (linked && link.tempo) {

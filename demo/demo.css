@@ -298,20 +298,21 @@ h1 {
   color: var(--muted);
 }
 
-.likes {
+.ratings {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
-.liked-songs {
+.ratings [hidden] {
+  display: none;
+}
+
+.rated-songs {
   display: grid;
   gap: 8px;
   padding: 0;
   list-style: none;
-}
-
-.window-content a:not(.chip) {
-  color: var(--accent);
 }
 
 .tempo input {
@@ -600,7 +601,7 @@ h2 {
     font-size: 0.75rem;
   }
 
-  .likes,
+  .ratings,
   .song-code,
   .tempo {
     order: 1;
