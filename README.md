@@ -81,8 +81,8 @@ may play the same code a little differently, because the algorithms keep changin
 - **Liquid drum and bass.** The same beats with warm basses under electric piano, pads and choir, and a short hook.
 - **Hardstyle.** Long distorted kicks tuned to the chords, a reverse bass between short ones, screeches, and a melody that
   the breakdown introduces and the climax plays on wide saws.
-- **Trance.** A bass that rolls between the kicks, a running arpeggio with an opening filter, gated chords and one melody
-  that grows from a breakdown without drums to the climax.
+- **Trance.** Dark and hypnotic, for a club: a driven bass between the kicks, a low sequence that circles the root while its
+  filter opens, echoing stabs, gated chords and a slow, low melody.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

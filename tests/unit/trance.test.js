@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
 
 const KICKS = ['kick', 'softKick'];
-const BASSES = ['bass', 'hollowBass'];
+const BASSES = ['rollingBass', 'drivingBass', 'metalBass'];
 const ARPS = ['arp', 'pluckArp'];
-const LEADS = ['sawLead', 'airyLead'];
+const LEADS = ['sawLead', 'squareLead', 'hooverLead'];
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2].map(round => generateSong('trance', { seed, round, form: 'short' })),
   generateSong('trance', { seed })
@@ -21,8 +21,8 @@ function eventsByPart(song, channels) {
   return parts;
 }
 
-test('the tempo is that of uplifting trance', () => {
-  assert.ok(songs.every(({ bpm }) => bpm >= 135 && bpm <= 142));
+test('the tempo is that of a dark club', () => {
+  assert.ok(songs.every(({ bpm }) => bpm >= 130 && bpm <= 138));
 });
 
 test('the kick is on every beat and nowhere else, and the bass only plays between the kicks', () => {
@@ -56,4 +56,21 @@ test('songs differ in their sounds', () => {
     return [...KICKS, ...BASSES, ...ARPS, ...LEADS].filter(channel => channels.has(channel)).join();
   });
   assert.ok(new Set(sounds).size > 4);
+});
+
+test('the music stays low and dark: no lead above F#4, and most of the sequence on one note of the chord', () => {
+  const chordBeats = 16;
+  for (const song of songs) {
+    assert.ok(song.events.filter(({ channel }) => LEADS.includes(channel)).every(({ midi }) => midi <= 66));
+    const start = song.markers.find(({ name }) => name === 'climax').beat;
+    const sequence = song.events.filter(
+      ({ channel, beat }) => ARPS.includes(channel) && beat >= start && beat < start + chordBeats
+    );
+    const lowest = Math.min(...sequence.map(({ midi }) => midi));
+    assert.ok(sequence.filter(({ midi }) => midi === lowest).length >= sequence.length / 2);
+    assert.ok(
+      sequence.every(({ midi }) => ![3, 4].includes(midi - lowest)),
+      'no thirds'
+    );
+  }
 });

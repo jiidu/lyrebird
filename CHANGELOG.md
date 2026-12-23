@@ -5,6 +5,15 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.67
+
+- Trance is darker and made for a club. It takes the rolling basses, echoing stabs and dark leads of the techno songs that
+  sound the most like trance, and has minor chords that hardly move, a low sequence instead of the cheerful arpeggio and a
+  slow, low melody.
+- The basses of drum and bass are much dirtier and more distorted. Those of Liquid drum and bass have not changed.
+- An electric piano replaces the soft lead of Liquid drum and bass.
+- The kicks, the reverse bass and the screeches of Hardstyle are dirtier too.
+
 ## 0.2.66
 
 - A new genre, Hardstyle: long distorted kicks tuned to the chords, a reverse bass, screeches and a melody on wide saws.

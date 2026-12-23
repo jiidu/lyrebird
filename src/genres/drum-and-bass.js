@@ -175,9 +175,10 @@ const STYLES = {
     hasChords: false
   }
 };
-/** One of the liquid basses without anything over it: long notes that roll into each other. */
+/** The roller without its chords and with a torn sound: long notes that run into each other. */
 STYLES.rolling = {
   ...STYLES.roller,
+  channels: ['tornReese'],
   rhythms: [
     'X.....x...x..x..  X.....x...x..x..',
     'X..x..x...x..x..  X..x..x...x..x..',
@@ -208,14 +209,15 @@ const RHYTHM_GAPS = {
 };
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
-  neuro: { wobble: 0.8, flanger: 0.5, distortion: 0.6 },
-  bounce: { wobble: 0.75, distortion: 0.5, delay: 0.3 },
+  neuro: { wobble: 0.8, flanger: 0.5, distortion: 1, crusher: 0.7 },
+  bounce: { wobble: 0.75, distortion: 1, crusher: 0.7 },
   reese: { phaser: 0.75, wobble: 0.5 },
+  tornReese: { phaser: 0.75, wobble: 0.5, distortion: 1 },
   keys: { delay: 0.7, longReverb: 0.5 },
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
   breakHat: { flanger: 0.6, crusher: 0.5 },
-  softLead: { delay: 0.7, longReverb: 0.6 },
+  keysLead: { delay: 0.7, longReverb: 0.6 },
   sawLead: { delay: 0.65, phaser: 0.6 },
   warmBass: { phaser: 0.5 }
 };
@@ -223,7 +225,9 @@ const EFFECT_MOVE_CHANCE = 0.4;
 
 const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
-const DISTORTION = { type: 'distortion', mix: 0 };
+/** The basses of the plain drops are always dirty; their effect moves only make it worse. */
+const CONSTANT_DISTORTION = { type: 'distortion', mix: 0.7 };
+const CONSTANT_CRUSHER = { type: 'crusher', bits: 3, mix: 0.3 };
 const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
 /** Always on: its moving notches keep the neurofunk bass changing even on a held note. */
 const NOTCHES = { type: 'phaser', rate: 0.7, stages: 6, frequency: 900, depth: 700, q: 1.2, mix: 0.5 };
@@ -269,6 +273,16 @@ const ROLLING_REESE = {
   filter: { frequency: 620, q: 1.6, slope: 24, envelope: 0.8, decay: 0.35, sustain: 0.5, keyTrack: 0.3 },
   body: { drive: 2.6 }
 };
+/** The same bass for the plain drops: wider, brighter and overdriven until it breaks up. */
+const TORN_REESE = {
+  ...ROLLING_REESE,
+  oscillators: [
+    { wave: 'sawtooth', unison: 4, spread: 64, width: 0.4 },
+    { wave: 'square', detune: -22, gain: 0.5 }
+  ],
+  filter: { ...ROLLING_REESE.filter, frequency: 1100, q: 3 },
+  body: { drive: 12 }
+};
 /** Round and soft: mostly its fundamental, with just enough saw to be heard on small speakers. */
 const WARM_BASS = {
   engine: 'synth',
@@ -278,29 +292,30 @@ const WARM_BASS = {
   body: { drive: 1.6 },
   gain: 0.4
 };
-/** Wide saws and a square, driven hard. */
+/** Saws detuned until they beat against each other, with a dissonant edge on top, driven until they tear. */
 const NEURO_BASS = {
   engine: 'synth',
   oscillators: [
-    { wave: 'sawtooth', unison: 3, spread: 48, width: 0.35 },
-    { wave: 'square', detune: 14, gain: 0.45 }
+    { wave: 'sawtooth', unison: 3, spread: 70, width: 0.35 },
+    { wave: 'square', detune: 24, gain: 0.6 },
+    { wave: 'sawtooth', octave: 1, detune: -35, gain: 0.4 }
   ],
-  filter: { frequency: 700, q: 4, slope: 24, envelope: 1.6, decay: 0.18, sustain: 0.45, keyTrack: 0.2 },
+  filter: { frequency: 900, q: 6, slope: 24, envelope: 1.8, decay: 0.18, sustain: 0.45, keyTrack: 0.2 },
   amp: { attack: 0.004, decay: 0.2, sustain: 0.85, release: 0.04 },
-  body: { drive: 6 },
+  body: { drive: 14 },
   gain: 0.3
 };
-/** The jump up bass: hollow and resonant, each note falling into its pitch. */
+/** The jump up bass: resonant and overdriven, each note falling into its pitch. */
 const BOUNCING_BASS = {
   engine: 'synth',
   oscillators: [
-    { wave: 'square', unison: 2, spread: 14 },
-    { wave: 'sawtooth', octave: 1, gain: 0.25 }
+    { wave: 'square', unison: 2, spread: 30 },
+    { wave: 'sawtooth', octave: 1, detune: 25, gain: 0.5 }
   ],
-  filter: { frequency: 480, q: 7, slope: 24, envelope: 2.4, decay: 0.14, sustain: 0.2, keyTrack: 0.3 },
+  filter: { frequency: 700, q: 9, slope: 24, envelope: 2.4, decay: 0.14, sustain: 0.2, keyTrack: 0.3 },
   amp: { attack: 0.003, decay: 0.18, sustain: 0.7, release: 0.04 },
   pitch: { amount: 7, decay: 0.07 },
-  body: { drive: 4 },
+  body: { drive: 13 },
   gain: 0.3
 };
 const SHORT_SAW_LEAD = {
@@ -309,18 +324,6 @@ const SHORT_SAW_LEAD = {
   amp: { attack: 0.004, decay: 0.25, sustain: 0.55, release: 0.2 },
   vibrato: null
 };
-/** A muted analogue lead: detuned saws over a lower square. Purer waves with a slow start would sound like a flute. */
-const SOFT_LEAD = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 3, spread: 18, width: 0.5 },
-    { wave: 'square', octave: -1, gain: 0.35 }
-  ],
-  filter: { frequency: 1300, q: 1.4, envelope: 1.5, decay: 0.22, sustain: 0.3, keyTrack: 0.4 },
-  amp: { attack: 0.004, decay: 0.3, sustain: 0.55, release: 0.2 },
-  gain: 0.4
-};
-
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
@@ -349,14 +352,26 @@ const CHANNELS = {
   breakHat: { instrument: TIGHT_RIDE, volume: -14, pan: -0.15, inserts: [CRUSHER, FLANGER] },
   sub: { instrument: 'subBass', volume: -11, sidechain: 0.8, lowpass: 160 },
   reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, createWobble(1, 700)] },
+  tornReese: {
+    instrument: TORN_REESE,
+    volume: -11,
+    ...MID_BASS,
+    inserts: [PHASER, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(1, 700)]
+  },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
   neuro: {
     instrument: NEURO_BASS,
-    volume: -6,
+    volume: -10,
     ...MID_BASS,
-    inserts: [NOTCHES, DISTORTION, createWobble(0.5, 900), FLANGER]
+    // Distorted again after the moving notches: what they leave is torn into new harmonics all the time.
+    inserts: [NOTCHES, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 900), FLANGER]
   },
-  bounce: { instrument: BOUNCING_BASS, volume: -6, ...MID_BASS, inserts: [DISTORTION, createWobble(0.5, 1000)] },
+  bounce: {
+    instrument: BOUNCING_BASS,
+    volume: -8,
+    ...MID_BASS,
+    inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
+  },
   keys: { instrument: 'electricPiano', volume: -11, delay: 0.35, reverb: 0.3, sidechain: 0.5, highpass: 250 },
   pad: {
     instrument: 'warmPad',
@@ -368,7 +383,7 @@ const CHANNELS = {
   },
   choir: { instrument: 'choir', volume: -7, reverb: 0.5, sidechain: 0.7, highpass: 200 },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
-  softLead: { instrument: SOFT_LEAD, volume: -8, ...LEAD_CHANNEL },
+  keysLead: { instrument: 'electricPiano', volume: -4, ...LEAD_CHANNEL },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
@@ -377,7 +392,7 @@ const CHANNELS = {
   impact: { instrument: 'impact', volume: -8, reverb: 0.4 }
 };
 
-const LEAD_CHANNELS = ['softLead', 'sawLead'];
+const LEAD_CHANNELS = ['keysLead', 'sawLead'];
 const KEYS_RHYTHMS = [
   'X.....x.........  ..x.....x.......',
   '..X.....x..x....  ..X.......x.....',

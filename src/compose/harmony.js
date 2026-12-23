@@ -33,13 +33,12 @@ export const PROGRESSIONS = {
     ['i', 'VII', 'VI', 'VII'],
     ['VI', 'iv', 'i', 'VII']
   ],
-  /** Wide and hopeful, resting on the major chords of a minor key. */
+  /** Dark and hypnotic: they stay on the minor tonic and never rest on the relative major. */
   trance: [
-    ['i', 'VI', 'III', 'VII'],
-    ['VI', 'VII', 'i', 'III'],
-    ['i', 'III', 'VII', 'VI'],
-    ['VI', 'III', 'i', 'VII'],
-    ['iv', 'VI', 'i', 'VII']
+    ['i', 'i', 'VI', 'i'],
+    ['i', 'i', 'iv', 'i'],
+    ['i', 'i', 'VII', 'i'],
+    ['i', 'i', 'iv', 'VI']
   ],
   techno: [
     ['i', 'i', 'VII', 'i'],

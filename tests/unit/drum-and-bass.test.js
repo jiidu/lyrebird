@@ -6,8 +6,8 @@ import { generateSong } from '../../src/genres/index.js';
 const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
 const KICKS = ['kick', 'tightKick', 'heavyKick'];
-const MID_BASSES = ['warmBass', 'reese', 'neuro', 'bounce'];
-const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'softLead', 'sawLead'];
+const MID_BASSES = ['warmBass', 'reese', 'tornReese', 'neuro', 'bounce'];
+const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'keysLead', 'sawLead'];
 
 const ROLL_DRUMS = ['snare', 'tom'];
 const RISERS = ['riser', 'pulseRiser', 'reverseCymbal'];
@@ -70,14 +70,14 @@ test('the sub plays every note of the mid-range bass an octave lower, one note a
 });
 
 test('the drops of drum and bass change their bass every time, and nothing else in them is melodic', () => {
-  const melodic = ['keys', 'softLead', 'sawLead', 'choir'];
+  const melodic = ['keys', 'keysLead', 'sawLead', 'choir'];
   for (const song of plainSongs) {
     assert.ok(!song.events.some(({ channel }) => melodic.includes(channel)));
     const [first, second] = dropsOf(song).map(drop => midBassesIn(song, drop).join());
     assert.notEqual(first, second);
   }
   const heard = new Set(plainSongs.flatMap(song => dropsOf(song).map(drop => midBassesIn(song, drop).join())));
-  assert.deepEqual([...heard].sort(), ['bounce', 'neuro', 'reese']);
+  assert.deepEqual([...heard].sort(), ['bounce', 'neuro', 'tornReese']);
 });
 
 test('the bassline of drum and bass has at most three pitches over a chord', () => {

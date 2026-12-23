@@ -13,20 +13,28 @@ const PAD_VELOCITY = 0.7;
 const INTRODUCTION_LEVEL = 0.8;
 const APPROACH_LEVEL = 0.7;
 /** The lead's low-pass while it approaches, from the start to the end, in Hz. */
-const APPROACH_CUTOFFS = [350, 14000];
+const DEFAULT_APPROACH_CUTOFFS = [350, 14000];
 const CHORD_LEVEL = 0.8;
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** Repeats the hook from startBar for as long as whole hooks fit before endBar. */
-export function addMelody(builder, { startBar, endBar }, timeline, { hook, channel, level = 1 }) {
+/** Repeats the hook from startBar for as long as whole hooks fit before endBar. center and highest: see addHook. */
+export function addMelody(builder, { startBar, endBar }, timeline, { hook, channel, level = 1, center, highest }) {
   for (let bar = startBar; bar + hook.bars <= endBar; bar += hook.bars) {
-    addHook(builder, { hook, channel, startBar: bar, timeline, level });
+    addHook(builder, { hook, channel, startBar: bar, timeline, level, center, highest });
   }
 }
 
-/** @param {{hook:object, padChannel:string, softChannel:string, leadChannel:string}} parts */
-export function addAnthemBreakdown(builder, section, timeline, { hook, padChannel, softChannel, leadChannel }) {
+/**
+ * @param {{hook:object, padChannel:string, softChannel:string, leadChannel:string, approachCutoffs?:number[],
+ *   center?:number, highest?:number}} parts center and highest place the melody, as in addHook.
+ */
+export function addAnthemBreakdown(
+  builder,
+  section,
+  timeline,
+  { hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, center, highest }
+) {
   const voiced = voiceTimeline(timeline, { low: 50, high: 69, voices: 4 });
   for (const { beat, duration, notes } of chordsIn(voiced, section)) {
     builder.chord(padChannel, beat, notes, duration, PAD_VELOCITY);
@@ -36,10 +44,18 @@ export function addAnthemBreakdown(builder, section, timeline, { hook, padChanne
   addMelody(builder, { startBar, endBar: middleBar }, timeline, {
     hook,
     channel: softChannel,
-    level: INTRODUCTION_LEVEL
+    level: INTRODUCTION_LEVEL,
+    center,
+    highest
   });
-  addMelody(builder, { startBar: middleBar, endBar }, timeline, { hook, channel: leadChannel, level: APPROACH_LEVEL });
-  const [closed, open] = APPROACH_CUTOFFS;
+  addMelody(builder, { startBar: middleBar, endBar }, timeline, {
+    hook,
+    channel: leadChannel,
+    level: APPROACH_LEVEL,
+    center,
+    highest
+  });
+  const [closed, open] = approachCutoffs;
   builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
   builder.automate(leadChannel, beatOf(middleBar), 'cutoff', open, beatOf(endBar - middleBar));
   builder.automate(leadChannel, beatOf(endBar), 'cutoff', builder.channelSetting(leadChannel, 'cutoff'));
