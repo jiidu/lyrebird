@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.58
+
+- The page has an icon of its own in the browser's tab.
+
 ## 0.2.57
 
 - A calmer page: the buttons for listening are on top, the settings on a row of their own, and the visualizers in a menu.

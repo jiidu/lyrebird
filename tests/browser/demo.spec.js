@@ -34,6 +34,13 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await page.goto(`${url}?song=lyre-1.6.1`);
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
+    const iconWidth = await page.evaluate(async () => {
+      const icon = new Image();
+      icon.src = document.querySelector('link[rel="icon"]').href;
+      await icon.decode();
+      return icon.naturalWidth;
+    });
+    expect(iconWidth, 'the icon loads').toBeGreaterThan(0);
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
     await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-1');
     const playButton = page.locator('#play');

@@ -28,22 +28,24 @@ await buildDemoPage();
 
 /**
  * Browsers refuse ES modules on file:// pages, so the demo is bundled into one classic script and
- * inlined with its stylesheet, logo and changelog, and told the engine's size. The page then works from disk, from any static host or as an attachment.
+ * inlined with its stylesheet, logo, icon and changelog, and told the engine's size. The page then works from disk, from any static host or as an attachment.
  */
 async function buildDemoPage() {
   const STYLESHEET_TAG = '<link rel="stylesheet" href="demo.css" />';
   const SCRIPT_TAG = '<script type="module" src="demo.js"></script>';
   const html = await readFile('demo/index.html', 'utf8');
   const LOGO_SOURCE = 'src="logo.svg"';
+  const FAVICON_SOURCE = 'href="favicon.svg"';
   const CHANGELOG_SOURCE = 'href="../CHANGELOG.md"';
   const ENGINE_SIZE = 'Measured when the page is built';
-  for (const tag of [STYLESHEET_TAG, SCRIPT_TAG, LOGO_SOURCE, CHANGELOG_SOURCE, ENGINE_SIZE]) {
+  for (const tag of [STYLESHEET_TAG, SCRIPT_TAG, LOGO_SOURCE, FAVICON_SOURCE, CHANGELOG_SOURCE, ENGINE_SIZE]) {
     if (!html.includes(tag)) {
       throw new Error(`demo/index.html no longer contains ${tag}; update tools/build.js`);
     }
   }
   const css = await readFile('demo/demo.css', 'utf8');
   const logo = await readFile('demo/logo.svg', 'base64');
+  const favicon = await readFile('demo/favicon.svg', 'base64');
   const changelog = await readFile('CHANGELOG.md', 'base64');
   const bundle = await build({ ...shared, entryPoints: ['demo/demo.js'], format: 'iife', write: false });
   // A literal "</script" inside the code would end the inline script element early.
@@ -52,6 +54,7 @@ async function buildDemoPage() {
   const page = html
     .replace(ENGINE_SIZE, () => engineSize)
     .replace(LOGO_SOURCE, () => `src="data:image/svg+xml;base64,${logo}"`)
+    .replace(FAVICON_SOURCE, () => `href="data:image/svg+xml;base64,${favicon}"`)
     .replace(CHANGELOG_SOURCE, () => `href="data:text/markdown;base64,${changelog}"`)
     .replace(STYLESHEET_TAG, () => `<style>\n${css}</style>`)
     .replace(SCRIPT_TAG, () => `<script>\n${script}</script>`);

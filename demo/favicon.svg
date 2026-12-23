@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The bird and the lyre of the logo, with fewer and thicker lines so that they show at 16 pixels. -->
+  <rect width="64" height="64" rx="13" fill="#0f1116" />
+  <g fill="none" stroke="#ffc93c" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="5" d="M27 45C15 38 10 28 14 18C16 11 10 7 6 12" />
+    <path stroke-width="5" d="M35 45C47 38 52 28 48 18C46 11 52 7 56 12" />
+    <path stroke-width="3" d="M28 42L25 14M34 42L37 14" />
+  </g>
+  <path fill="#f1f2f5" d="M12 52C16 43 26 40 34 42C40 43 42 40 44 37C47 33 52 33 54 37L62 40L54 42C53 51 45 58 33 58C24 58 17 57 12 52Z" />
+</svg>
