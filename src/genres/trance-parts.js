@@ -58,6 +58,17 @@ const ARP_RATE = 4;
 /** It stays behind the melody in the climax. */
 const CLIMAX_ARP_LEVEL = 0.8;
 
+/** The low-pass of the lead over the first half of a climax, in Hz. */
+const CLIMAX_LEAD_CUTOFFS = [700, 9000];
+const HOOK_ARP_CYCLE = 3;
+/** Which notes of the chord come between those of the tune. */
+const HOOK_ARP_PLACES = [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.ROOT, ARP_PLACES.SEVENTH];
+/** They are taken from the octave that starts this many semitones below the tune. */
+const HOOK_ARP_REACH = 8;
+const HOOK_ARP_SOFTER = 0.7;
+const HOOK_ARP_SWEEP_BEATS = 16;
+const HOOK_ARP_SWEEP_OCTAVES = 1.1;
+
 const ROLL_BARS = 4;
 const LONGEST_RISER_BARS = 8;
 
@@ -105,8 +116,18 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
   }
 }
 
-/** The channels pad and pluck introduce the hook in the breakdowns, and the lead plays it in the climaxes. */
-export function addTranceMelody(builder, sections, timeline, { hook, leadChannel }) {
+/**
+ * The channels pad and pluck introduce the hook in the breakdowns, and the lead plays it in the climaxes.
+ * @param {object} builder
+ * @param {Array<object>} sections
+ * @param {Array<object>} timeline Seventh chords.
+ * @param {object} options
+ * @param {object} options.hook
+ * @param {string} options.leadChannel
+ * @param {string|null} [options.arpChannel] If given, this sound takes over halfway through a climax and plays the hook
+ *   broken into 16ths, after the lead's filter has opened over the first half.
+ */
+export function addTranceMelody(builder, sections, timeline, { hook, leadChannel, arpChannel = null }) {
   for (const section of sectionsNamed(sections, 'breakdown')) {
     addAnthemBreakdown(builder, section, timeline, {
       hook,
@@ -118,8 +139,52 @@ export function addTranceMelody(builder, sections, timeline, { hook, leadChannel
     });
   }
   for (const section of sectionsNamed(sections, 'climax')) {
-    addMelody(builder, section, timeline, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
+    const { startBar, endBar } = section;
+    const heldUntil = arpChannel ? (startBar + endBar) / 2 : endBar;
+    const melody = { hook, channel: leadChannel, placement: LEAD_PLACEMENT };
+    addMelody(builder, { startBar, endBar: heldUntil }, timeline, melody);
+    if (arpChannel) {
+      const [closed, open] = CLIMAX_LEAD_CUTOFFS;
+      builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
+      // The jump to the first cutoff takes a moment, and the sweep starts after it.
+      const sweepStart = beatOf(startBar) + STEP_BEATS;
+      builder.automate(leadChannel, sweepStart, 'cutoff', open, beatOf(heldUntil) - sweepStart);
+      const arpeggiator = createHookArpeggiator(builder, timeline);
+      addMelody(arpeggiator, { startBar: heldUntil, endBar }, timeline, { ...melody, channel: arpChannel });
+    }
   }
+}
+
+/**
+ * Takes the place of the builder for a melody, and writes each of its notes as 16ths: the note itself on every third
+ * one, so that the tune is still heard, and the other notes of the chord close around it in between.
+ */
+function createHookArpeggiator(builder, timeline) {
+  return {
+    note(channel, startBeat, midi, duration, velocity) {
+      const steps = Math.floor(duration / STEP_BEATS);
+      for (let step = 0; step < steps; step++) {
+        const beat = startBeat + step * STEP_BEATS;
+        const isTune = step % HOOK_ARP_CYCLE === 0;
+        const { rootPc, intervals } = chordAt(timeline, beat);
+        const place = HOOK_ARP_PLACES[step % HOOK_ARP_PLACES.length];
+        const between = rootInRange({ rootPc: rootPc + intervals[place] }, midi - HOOK_ARP_REACH);
+        builder.note(
+          channel,
+          beat,
+          isTune ? midi : between,
+          STEP_BEATS * ARP_SHARE,
+          velocity * (isTune ? 1 : HOOK_ARP_SOFTER),
+          { cutoffScale: hookArpOpenness(beat), arpRate: ARP_RATE }
+        );
+      }
+    }
+  };
+}
+
+/** The filter of the broken hook, opening and closing once in every phrase, as a multiple of the sound's own cutoff. */
+function hookArpOpenness(beat) {
+  return 2 ** (HOOK_ARP_SWEEP_OCTAVES * Math.sin((2 * Math.PI * beat) / HOOK_ARP_SWEEP_BEATS));
 }
 
 /** A build-up into every climax, and a crash where a part begins. Uses the channels crash and impact. */

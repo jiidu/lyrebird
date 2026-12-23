@@ -78,7 +78,9 @@ const EFFECT_MOVES = {
   gatedChords: { phaser: 0.6, longReverb: 0.4 },
   pluck: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7, phaser: 0.6 },
-  keysStab: { delay: 0.8, longReverb: 0.6 }
+  keysStab: { delay: 0.8, longReverb: 0.6 },
+  sawLead: { flanger: 0.6, delay: 0.7, longReverb: 0.5 },
+  sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
 const BUILD_UPS = [
@@ -100,6 +102,20 @@ const GATED_SAWS = {
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
 };
 
+/** The saw of the leads with teeth: resonance that is heard when the filter moves, and an overdriven body. */
+const BITING_SAW = {
+  ...SAW_LEAD,
+  oscillators: [{ wave: 'sawtooth', unison: 4, spread: 34, width: 0.8 }],
+  filter: { ...SAW_LEAD.filter, frequency: 1300, q: 3.5, slope: 24, envelope: 1.7, decay: 0.3 },
+  body: { drive: 3 }
+};
+const PLUCKED_SAW = {
+  ...BITING_SAW,
+  oscillators: [{ wave: 'sawtooth', unison: 2, spread: 24, width: 0.8 }],
+  filter: { ...BITING_SAW.filter, decay: 0.14, sustain: 0.15 },
+  amp: { attack: 0.003, decay: 0.16, sustain: 0.35, release: 0.08 }
+};
+
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
@@ -107,6 +123,10 @@ const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
 const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300, inserts: [PHASER] };
 const LEAD_CHANNEL = { delay: 0.35, reverb: 0.4, sidechain: 0.45, highpass: 220 };
+const SAW_INSERTS = [
+  { type: 'distortion', drive: 14, lowCut: 250, tone: 7000, mix: 0.3 },
+  { type: 'flanger', rate: 0.15, feedback: 0.55, mix: 0 }
+];
 
 const CHANNELS = {
   kick: { instrument: CLUB_KICK, volume: -4, ...KICK_CHANNEL },
@@ -134,7 +154,8 @@ const CHANNELS = {
   },
   stab: { instrument: 'stab', volume: -12, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
-  sawLead: { instrument: SAW_LEAD, volume: 1, ...LEAD_CHANNEL },
+  sawLead: { instrument: BITING_SAW, volume: -4.5, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
+  sawArp: { instrument: PLUCKED_SAW, volume: -2, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
@@ -200,7 +221,11 @@ export function generateTrance(options = {}) {
   for (const section of sectionsNamed(sections, 'breakdown')) {
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
   }
-  addTranceMelody(builder, sections, seventhTimeline, { hook, leadChannel });
+  addTranceMelody(builder, sections, seventhTimeline, {
+    hook,
+    leadChannel,
+    arpChannel: leadChannel === 'sawLead' ? 'sawArp' : null
+  });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,

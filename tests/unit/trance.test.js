@@ -74,3 +74,29 @@ test('the music stays low and dark: no lead above F#4, and most of the sequence 
     );
   }
 });
+
+test('the saw lead opens its filter in the climax and hands the melody over to an arpeggio on the same tune', () => {
+  const withSaw = songs.filter(song => song.events.some(({ channel }) => channel === 'sawLead'));
+  assert.ok(withSaw.length > 0);
+  for (const song of withSaw) {
+    const climax = song.markers.find(({ name }) => name === 'climax').beat;
+    const lead = song.events.filter(({ channel, beat }) => channel === 'sawLead' && beat >= climax);
+    const arpeggio = song.events.filter(({ channel }) => channel === 'sawArp');
+    const start = Math.min(...arpeggio.map(({ beat }) => beat));
+    assert.ok(lead.every(({ beat }) => beat < start));
+    assert.ok(arpeggio.length > 4 * lead.length);
+    const tune = new Set(lead.map(({ midi }) => midi));
+    assert.ok(arpeggio.some(({ midi }) => tune.has(midi)));
+    assert.ok(arpeggio.every(({ midi }) => midi <= 70));
+    const sweeps = song.automation.filter(
+      ({ channel, param, beat }) => channel === 'sawLead' && param === 'cutoff' && beat >= climax
+    );
+    assert.ok(sweeps.length >= 2);
+  }
+});
+
+test('songs with another lead have no saw arpeggio', () => {
+  for (const song of songs.filter(({ events }) => !events.some(({ channel }) => channel === 'sawLead'))) {
+    assert.ok(!song.events.some(({ channel }) => channel === 'sawArp'));
+  }
+});
