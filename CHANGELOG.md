@@ -14,6 +14,7 @@
   drift against the beat, and zaps and bubbles in the echo. Its song codes begin with lyre-7.
 - Techno, Drum and bass and Hardstyle are out of the genre menu until they sound better. Their song codes and shared links
   still play. Liquid drum and bass stays.
+- The Tunnel visualizer flies smoothly instead of jerking to the beat.
 
 ## 0.2.68
 
