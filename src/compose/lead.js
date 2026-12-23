@@ -78,7 +78,7 @@ export const HOOK_MOODS = {
 /** D4. */
 const DEFAULT_CENTER = 62;
 /** E4 to F5: above the chords, but never shrill. Listeners turned down the songs whose lead went higher. */
-const RANGE = { low: 64, high: 77 };
+const DEFAULT_RANGE = { low: 64, high: 77 };
 const NOTE_SHARE = 0.85;
 /** The last note rings on for this many steps. */
 const LAST_NOTE_STEPS = 8;
@@ -131,11 +131,12 @@ export function createHook(
  * Plays the hook once over seventh chords.
  * @param {number} [options.center] For a hook around the root: the note that the root is placed closest to.
  * @param {number} [options.highest] A hook around the root that goes above this note is played an octave lower.
+ * @param {{low:number, high:number}} [options.range] For the other hooks: an octave or more to choose the notes from.
  * @returns {number} The last note, so that the next hook can carry on from there.
  */
 export function addHook(
   builder,
-  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity }
+  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity, range = DEFAULT_RANGE }
 ) {
   const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
   const tones = hook.notes.map(({ tone }, index) => ({ tone, chord: chordAt(timeline, beats[index]) }));
@@ -144,7 +145,7 @@ export function addHook(
         highest,
         tones.map(note => pitchAroundRoot(note, center))
       )
-    : smoothestMelody(tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone])));
+    : smoothestMelody(tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone], range)));
   hook.notes.forEach(({ duration, velocity }, index) => {
     builder.note(channel, beats[index], pitches[index], duration, velocity * level);
   });
@@ -168,9 +169,9 @@ function nearestNote(pitchClass, target) {
 }
 
 /** Every note of a pitch class within the range of the melody. */
-function notesInRange(pitchClass) {
-  const lowest = RANGE.low + mod(pitchClass - RANGE.low, SEMITONES_PER_OCTAVE);
-  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= RANGE.high);
+function notesInRange(pitchClass, { low, high }) {
+  const lowest = low + mod(pitchClass - low, SEMITONES_PER_OCTAVE);
+  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= high);
 }
 
 /**

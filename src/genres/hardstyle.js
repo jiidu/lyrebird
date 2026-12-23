@@ -4,17 +4,17 @@
  * The kick is the main instrument: a punch and a long distorted tail that is tuned to the chords, so that it is the
  * bassline as well, with hardly any other drums around it. The reverse bass part looks back to the early 2000s: a short
  * kick, answered by a bass that swells up between the beats. The breakdown leaves the melody alone with the chords, the
- * climax plays it with wide saws over the kick (the euphoric side of the genre), and the raw part trades it for screeches.
+ * climax plays it with wide saws over the kick (the euphoric side of the genre), and the raw part lets screeches shout it.
+ * Held chords run under all of it, so that the kicks and the parts belong together.
  */
 
-import { PROGRESSIONS, chordAt } from '../compose/harmony.js';
-import { addAnthem, addAnthemBreakdown } from '../compose/anthem.js';
+import { PROGRESSIONS, chordAt, voiceTimeline } from '../compose/harmony.js';
+import { addAnthem, addAnthemBreakdown, addMelody } from '../compose/anthem.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { parsePattern } from '../music/notation.js';
-import { addNotes, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
@@ -80,21 +80,12 @@ const REVERSE_BASS_RHYTHMS = ['..X...X...X...X.', '..X...X...X...XX', '..xX..xX.
 const REVERSE_BASS_STEPS = { X: 2, x: 1 };
 const REVERSE_BASS_SHARE = 0.95;
 
-/** Two bars of screeches: a call, and room for the kick to answer. */
-const SCREECH_RHYTHMS = [
-  'X..x..x.X.......  ................',
-  'X.....x.x.x.....  X...............',
-  '..X...X...X..x..  X...............',
-  'X...x.x.........  ..X...X.........'
-];
-const SCREECH_BARS = 2;
-const SCREECH_LONGEST_STEPS = 4;
-/** Semitones above the root. The half step above it is what makes the raw part sound menacing. */
-const SCREECH_TONES = [0, 0, 1, 3, 7];
-/** C4: a screech is bright enough without being high. */
-const SCREECH_LOW = 60;
+/** A screech is a shout: the long notes of the melody are cut to this many beats. */
+const SCREECH_LONGEST_BEATS = 0.9;
 const SCREECH_CHANNELS = ['screech', 'vowelScreech'];
 
+/** A3 to B4: a melody of warmth rather than of glitter. */
+const LEAD_PLACEMENT = { range: { low: 57, high: 71 } };
 const LEAD_CHANNELS = ['sawLead', 'wideLead'];
 /** Who plays the melody first, alone over the chords. */
 const BREAKDOWN_CHANNELS = ['keys', 'pluck'];
@@ -108,6 +99,7 @@ const EFFECT_MOVES = {
   pluck: { delay: 0.7, longReverb: 0.4 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
+const HELD_CHORD_VELOCITY = 0.8;
 
 const ROLL_BARS = 4;
 const LONGEST_RISER_BARS = 8;
@@ -157,6 +149,13 @@ const CHORD_SAWS = {
   oscillators: [{ wave: 'sawtooth', unison: 3, spread: 28, width: 1 }],
   filter: { frequency: 1800, q: 0.6, envelope: 0.6, decay: 0.3, sustain: 0.6, keyTrack: 0.3 },
   amp: { attack: 0.005, decay: 0.3, sustain: 0.8, release: 0.12 }
+};
+/** The harmony under every kick: dark saws without an attack of their own, which pump with the beat. */
+const HELD_SAWS = {
+  ...INSTRUMENT_PRESETS.supersawPad,
+  oscillators: [{ wave: 'sawtooth', unison: 4, spread: 26, width: 1 }],
+  filter: { frequency: 1100, q: 0.7, envelope: 0.3, attack: 0.3, decay: 1, sustain: 0.8, release: 0.4, keyTrack: 0.2 },
+  amp: { attack: 0.08, decay: 0.5, sustain: 0.9, release: 0.4 }
 };
 /** A resonant filter that whips open over an overdriven saw, while the pitch falls into place. */
 const SCREECH = {
@@ -229,6 +228,14 @@ const CHANNELS = {
   sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
   wideLead: { instrument: WIDE_LEAD, volume: -2, ...LEAD_CHANNEL },
   chords: { instrument: CHORD_SAWS, volume: -5, reverb: 0.3, sidechain: 0.7, highpass: 200 },
+  heldChords: {
+    instrument: HELD_SAWS,
+    volume: 0,
+    reverb: 0.4,
+    sidechain: 0.6,
+    highpass: 130,
+    inserts: [{ type: 'chorus', mix: 0.4 }]
+  },
   screech: { instrument: SCREECH, volume: -7, ...SCREECH_CHANNEL },
   vowelScreech: { instrument: VOWEL_SCREECH, volume: -10, ...SCREECH_CHANNEL },
   pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
@@ -274,17 +281,28 @@ export function generateHardstyle(options = {}) {
   }
   for (const section of sectionsNamed(sections, 'breakdown')) {
     const softChannel = roundRandom('breakdown sound').pick(BREAKDOWN_CHANNELS);
-    addAnthemBreakdown(builder, section, timeline, { hook, padChannel: 'pad', softChannel, leadChannel });
+    addAnthemBreakdown(builder, section, timeline, {
+      hook,
+      padChannel: 'pad',
+      softChannel,
+      leadChannel,
+      placement: LEAD_PLACEMENT
+    });
   }
   for (const section of sectionsNamed(sections, 'climax')) {
     addHardKicks(builder, section, timeline, { channel: kicks.climax, random: kickRandom });
-    addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel: 'chords' });
+    addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel: 'chords', placement: LEAD_PLACEMENT });
     builder.pattern('ride', beatOf(section.startBar), 'x...x...x...x...', { bars: section.bars });
   }
   for (const section of sectionsNamed(sections, 'raw')) {
     addHardKicks(builder, section, timeline, { channel: kicks.raw, random: kickRandom });
-    addScreeches(builder, section, timeline, roundRandom('screeches'));
+    addScreeches(builder, section, timeline, { hook, channels: roundRandom('screeches').shuffle(SCREECH_CHANNELS) });
   }
+  addHeldChords(
+    builder,
+    sections.filter(({ name }) => name !== 'breakdown'),
+    timeline
+  );
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,
@@ -347,31 +365,27 @@ function addReverseBass(builder, section, timeline, random) {
   }
 }
 
-/** The same call every two bars, on two sounds that take turns. */
-function addScreeches(builder, section, timeline, random) {
-  const hits = parsePattern(random.pick(SCREECH_RHYTHMS));
-  const channels = random.shuffle(SCREECH_CHANNELS);
-  const call = hits.map(({ step, velocity }, index) => ({
-    step,
-    velocity,
-    steps: Math.min(SCREECH_LONGEST_STEPS, (hits[index + 1]?.step ?? Infinity) - step),
-    tone: index === 0 ? 0 : random.pick(SCREECH_TONES)
-  }));
-  for (let bar = 0; bar < section.bars; bar += SCREECH_BARS) {
-    const channel = channels[(bar / SCREECH_BARS) % channels.length];
-    const start = beatOf(section.startBar + bar);
-    const root = rootInRange(chordAt(timeline, start), SCREECH_LOW);
-    addNotes(
-      builder,
-      channel,
-      call.map(({ step, velocity, steps, tone }, index) => ({
-        beat: start + step * STEP_BEATS,
-        midi: root + tone,
-        duration: steps * STEP_BEATS * 0.9,
-        velocity,
-        ...(index > 0 ? { glideFrom: root + call[index - 1].tone } : {})
-      }))
-    );
+/** The melody of the song shouted by two sounds in turns, so that the raw part is still the same song. */
+function addScreeches(builder, section, timeline, { hook, channels }) {
+  const shout = {
+    ...hook,
+    notes: hook.notes.map(note => ({ ...note, duration: Math.min(note.duration, SCREECH_LONGEST_BEATS) }))
+  };
+  for (let bar = section.startBar; bar < section.endBar; bar += hook.bars) {
+    addMelody(builder, { startBar: bar, endBar: Math.min(bar + hook.bars, section.endBar) }, timeline, {
+      hook: shout,
+      channel: channels[((bar - section.startBar) / hook.bars) % channels.length],
+      placement: LEAD_PLACEMENT
+    });
+  }
+}
+
+function addHeldChords(builder, sections, timeline) {
+  const voiced = voiceTimeline(timeline, { low: 48, high: 66, voices: 4 });
+  for (const section of sections) {
+    for (const { beat, duration, notes } of chordsIn(voiced, section)) {
+      builder.chord('heldChords', beat, notes, duration, HELD_CHORD_VELOCITY);
+    }
   }
 }
 

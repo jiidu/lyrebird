@@ -75,8 +75,7 @@ const STAB_CHANNELS = ['stab', 'keysStab'];
 /** The basses of techno without the notes that land on the beat, which belongs to the kick in trance. */
 const TRANCE_BASS_STYLES = BASS_STYLES.map(style => ({ ...style, rhythms: style.rhythms.map(clearTheBeats) }));
 /** The melody gathers around C4 and stays below F#4: high saws would make it an anthem. */
-const LEAD_CENTER = 60;
-const LEAD_HIGHEST = 66;
+const LEAD_PLACEMENT = { center: 60, highest: 66 };
 const APPROACH_CUTOFFS = [250, 4000];
 
 /** The places among a seventh chord's intervals. The third, which would make the sequence sweet, is not used. */
@@ -244,16 +243,14 @@ export function generateTrance(options = {}) {
       softChannel: 'pluck',
       leadChannel,
       approachCutoffs: APPROACH_CUTOFFS,
-      center: LEAD_CENTER,
-      highest: LEAD_HIGHEST
+      placement: LEAD_PLACEMENT
     });
   }
   for (const section of sectionsNamed(sections, 'climax')) {
     addMelody(builder, section, seventhTimeline, {
       hook,
       channel: leadChannel,
-      center: LEAD_CENTER,
-      highest: LEAD_HIGHEST
+      placement: LEAD_PLACEMENT
     });
   }
   addEffectMoves(builder, {

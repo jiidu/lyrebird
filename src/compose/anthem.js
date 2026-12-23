@@ -18,22 +18,25 @@ const CHORD_LEVEL = 0.8;
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** Repeats the hook from startBar for as long as whole hooks fit before endBar. center and highest: see addHook. */
-export function addMelody(builder, { startBar, endBar }, timeline, { hook, channel, level = 1, center, highest }) {
+/**
+ * Repeats the hook from startBar for as long as whole hooks fit before endBar. placement says how high it plays, with
+ * the center and highest or the range of addHook.
+ */
+export function addMelody(builder, { startBar, endBar }, timeline, { hook, channel, level = 1, placement = {} }) {
   for (let bar = startBar; bar + hook.bars <= endBar; bar += hook.bars) {
-    addHook(builder, { hook, channel, startBar: bar, timeline, level, center, highest });
+    addHook(builder, { hook, channel, startBar: bar, timeline, level, ...placement });
   }
 }
 
 /**
  * @param {{hook:object, padChannel:string, softChannel:string, leadChannel:string, approachCutoffs?:number[],
- *   center?:number, highest?:number}} parts center and highest place the melody, as in addHook.
+ *   placement?:object}} parts placement: see addMelody.
  */
 export function addAnthemBreakdown(
   builder,
   section,
   timeline,
-  { hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, center, highest }
+  { hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, placement }
 ) {
   const voiced = voiceTimeline(timeline, { low: 50, high: 69, voices: 4 });
   for (const { beat, duration, notes } of chordsIn(voiced, section)) {
@@ -45,15 +48,13 @@ export function addAnthemBreakdown(
     hook,
     channel: softChannel,
     level: INTRODUCTION_LEVEL,
-    center,
-    highest
+    placement
   });
   addMelody(builder, { startBar: middleBar, endBar }, timeline, {
     hook,
     channel: leadChannel,
     level: APPROACH_LEVEL,
-    center,
-    highest
+    placement
   });
   const [closed, open] = approachCutoffs;
   builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
@@ -61,9 +62,9 @@ export function addAnthemBreakdown(
   builder.automate(leadChannel, beatOf(endBar), 'cutoff', builder.channelSetting(leadChannel, 'cutoff'));
 }
 
-/** @param {{hook:object, leadChannel:string, chordChannel:string}} parts */
-export function addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel }) {
-  addMelody(builder, section, timeline, { hook, channel: leadChannel });
+/** @param {{hook:object, leadChannel:string, chordChannel:string, placement?:object}} parts placement: see addMelody. */
+export function addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel, placement }) {
+  addMelody(builder, section, timeline, { hook, channel: leadChannel, placement });
   const voiced = voiceTimeline(timeline, { low: 55, high: 74, voices: 4 });
   for (let bar = section.startBar; bar + hook.bars <= section.endBar; bar += hook.bars) {
     for (const { offset, duration, velocity } of hook.notes) {

@@ -7,7 +7,7 @@ const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
 const KICKS = ['kick', 'tightKick', 'heavyKick'];
 const MID_BASSES = ['warmBass', 'reese', 'tornReese', 'neuro', 'bounce'];
-const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'keysLead', 'sawLead'];
+const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'keysLead', 'sawLead', 'darkPad', 'darkStab'];
 
 const ROLL_DRUMS = ['snare', 'tom'];
 const RISERS = ['riser', 'pulseRiser', 'reverseCymbal'];
@@ -69,12 +69,13 @@ test('the sub plays every note of the mid-range bass an octave lower, one note a
   }
 });
 
-test('the drops of drum and bass change their bass every time, and nothing else in them is melodic', () => {
+test('the drops of drum and bass change their bass every time and hold dark chords, without a melody', () => {
   const melodic = ['keys', 'keysLead', 'sawLead', 'choir'];
   for (const song of plainSongs) {
     assert.ok(!song.events.some(({ channel }) => melodic.includes(channel)));
     const [first, second] = dropsOf(song).map(drop => midBassesIn(song, drop).join());
     assert.notEqual(first, second);
+    dropsOf(song).forEach(drop => assert.ok(eventsIn(song, 'darkPad', drop).length > 0));
   }
   const heard = new Set(plainSongs.flatMap(song => dropsOf(song).map(drop => midBassesIn(song, drop).join())));
   assert.deepEqual([...heard].sort(), ['bounce', 'neuro', 'tornReese']);
@@ -126,6 +127,21 @@ test('liquid drum and bass has only liquid drops with chords', () => {
         ['pad', 'choir'].some(channel => eventsIn(song, channel, drop).length > 0),
         'pads'
       );
+    }
+  }
+});
+
+test('the plain basslines leave no holes: every note lasts almost until the next one, and the filter never jumps', () => {
+  const largestJump = 0.5;
+  for (const song of plainSongs) {
+    for (const drop of dropsOf(song)) {
+      const notes = MID_BASSES.flatMap(name => eventsIn(song, name, drop));
+      notes.slice(1).forEach(({ beat, cutoffScale }, index) => {
+        const previous = notes[index];
+        const distance = beat - previous.beat;
+        assert.ok(previous.duration >= Math.min(distance, 4) * 0.85, `${song.title}: a hole before ${beat}`);
+        assert.ok(Math.abs(cutoffScale - previous.cutoffScale) < largestJump);
+      });
     }
   }
 });
