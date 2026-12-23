@@ -67,8 +67,8 @@ const DOUBLE_KICKS = [
 ];
 const DOUBLE_KICK_BARS = 4;
 const DOUBLE_KICK_CHANCE = 0.3;
-/** Fills that end every eighth bar: the kick stumbles, doubles up or drops out before the downbeat. */
-const KICK_FILLS = ['X...X...X.......', 'X...X..X..X.X.xx', 'X..X..X.X..X..X.', 'X...X...x.x.xxxx'];
+/** Fills that end every eighth bar: double kicks on several beats. Like every kick pattern, they never skip a beat. */
+const KICK_FILLS = ['X...X...X..XX..X', 'X...X..XX..XXX..', 'X..XX...XX..X..X', 'X...XX..X..XX..X'];
 const KICK_FILL_BARS = 8;
 /** Tom fills over the last beats of a phrase, as [16th step, MIDI note]: falling, tumbling and galloping. */
 const TOM_FILLS = [
@@ -112,13 +112,11 @@ const CLOSED_HAT_BARS = [
 /** The closed hats change speed this often. */
 const CLOSED_HAT_PHRASE_BARS = 2;
 /**
- * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often, the kick seldom. The
- * acid line, the open hat and the snares never do, because they carry the groove.
+ * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often. The kicks, the acid
+ * line, the open hat and the snares never do, because they carry the groove.
  */
 const RHYTHM_GAPS = {
   reese: { chance: 0.4, gaps: ['beat'] },
-  kick: { chance: 0.25, gaps: ['beat'], keepEveryFourth: true },
-  breakKick: { chance: 0.35, gaps: ['notes'] },
   breakHat: { chance: 0.35, gaps: ['beat'] },
   closedHat: { chance: 0.25, gaps: ['beat'] },
   shaker: { chance: 0.35, gaps: ['beat', 'tail'] },

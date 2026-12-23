@@ -7,6 +7,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.41
+
+- The techno kick never skips a beat any more: its fills and variations only add hits, at most one double on each beat.
+
 ## 0.2.40
 
 - The README says that techno is the only genre for now and that more are coming.

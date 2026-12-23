@@ -264,31 +264,41 @@ test('the techno closed hats change speed, from one a beat to 32nd notes, and le
   );
 });
 
-test('techno leaves gaps in its rhythm but always plays downbeats and the first bar of a phrase in full', () => {
+test('the techno kick never skips a beat, and adds at most one extra hit to a beat', () => {
+  const kickSections = ['intro', 'groove', 'acid', 'peak', 'groove2', 'outro'];
+  for (const form of ['short', undefined]) {
+    for (const seed of SEEDS) {
+      for (let round = 0; round < 5; round++) {
+        const song = generateSong('techno', { seed, form, round });
+        const kicks = song.events.filter(event => event.channel === 'kick').map(event => event.beat);
+        song.markers.forEach((marker, index) => {
+          if (!kickSections.includes(marker.name)) {
+            return;
+          }
+          const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
+          for (let beat = marker.beat; beat < end; beat++) {
+            const hits = kicks.filter(kick => kick >= beat && kick < beat + 1);
+            assert.ok(hits.includes(beat), `seed ${seed}, round ${round}: no kick on beat ${beat}`);
+            assert.ok(hits.length <= 2, `seed ${seed}, round ${round}: ${hits.length} kicks on beat ${beat}`);
+          }
+        });
+      }
+    }
+  }
+});
+
+test('techno leaves gaps in its percussion but not in the acid line', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
-  const sounding = song.markers.filter(marker => marker.name !== 'ambient').map(marker => marker.beat);
   const beatsOf = (channel, start) =>
     song.events.filter(event => event.channel === channel && event.beat >= start && event.beat < start + 4);
   const barStarts = Array.from({ length: song.lengthBeats / 4 }, (_, bar) => bar * 4).filter(
     start => start < 32 || start >= 64
   );
+  const shakersInFirstBar = beatsOf('shaker', 0).length;
   assert.ok(
-    barStarts.every(start => beatsOf('kick', start).some(event => event.beat === start)),
-    'kick downbeats'
+    barStarts.some(start => beatsOf('shaker', start).length < shakersInFirstBar),
+    'the shaker rests somewhere'
   );
-  // Every eighth bar is a fill, which may have fewer kicks anyway.
-  const plainBars = barStarts.filter(start => (start / 4) % 8 !== 7);
-  const skipsBeat = round => {
-    const { events } = generateSong('techno', { seed: 6, form: 'short', round });
-    const kicksIn = start =>
-      events.filter(event => event.channel === 'kick' && event.beat >= start && event.beat < start + 4);
-    return plainBars.some(start => kicksIn(start).length < 4);
-  };
-  // Every fifth round has its sections in the same places.
-  assert.ok([0, 5, 10, 15].some(skipsBeat), 'the kick skips a beat somewhere');
-  for (const start of sounding) {
-    assert.equal(beatsOf('kick', start).length, 4);
-  }
   // The acid line plays the same steps in every pass of its two-bar loop.
   const acidSteps = start => beatsOf('acid', start).map(event => event.beat - start);
   for (const start of barStarts) {
