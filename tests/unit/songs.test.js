@@ -9,6 +9,8 @@ import { channelSetting } from '../../src/mix/channel.js';
 import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
+const TECHNO_KICKS = ['kick', 'punchKick', 'deepKick', 'rawKick'];
+const isKick = event => TECHNO_KICKS.includes(event.channel);
 const AUTOMATABLE = [
   'cutoff',
   'highpass',
@@ -75,7 +77,7 @@ test('a song plays clean unless the options ask for the sound of a console', () 
 });
 
 test('the techno acid line sweeps its filter open through the acid section', () => {
-  const song = generateSong('techno', { seed: 6 });
+  const song = generateSong('techno', { seed: 6, bassline: 'acid' });
   const acidSection = song.markers.find(marker => marker.name === 'acid');
   const notes = song.events.filter(event => event.channel === 'acid' && event.beat >= acidSection.beat);
   const firstBar = notes.filter(note => note.beat < acidSection.beat + 4);
@@ -99,13 +101,17 @@ test('the short techno form is a one-minute loop with everything playing from th
   assert.equal((song.lengthBeats * 60) / song.bpm, 60);
   assert.equal(song.loopStartBeat, 0);
   const firstBar = new Set(song.events.filter(event => event.beat < 4).map(event => event.channel));
-  for (const channel of ['kick', 'openHat', 'crash', 'breakSnare', 'rumble', 'reese', 'acid']) {
+  assert.ok(
+    TECHNO_KICKS.some(channel => firstBar.has(channel)),
+    'a kick plays in the first bar'
+  );
+  for (const channel of ['openHat', 'crash', 'breakSnare', 'rumble', 'reese', 'acid']) {
     assert.ok(firstBar.has(channel), `${channel} plays in the first bar`);
   }
 });
 
 test('the techno acid line varies its gate lengths and runs over an Amen-style break', () => {
-  const song = generateSong('techno', { seed: 6 });
+  const song = generateSong('techno', { seed: 6, bassline: 'acid' });
   const acid = song.events.filter(event => event.channel === 'acid');
   const lengths = acid.map(event => event.duration);
   assert.ok(Math.max(...lengths) > Math.min(...lengths) * 2.5);
@@ -138,20 +144,14 @@ test('techno turns the effects of its layers up bar by bar and back down on the 
   assert.ok(!raisedInAmbient.includes('openHat'), 'a silent layer gets none');
 });
 
-test('the ambient part of the short techno form is pads after a hiss of noise, until a rising snare roll ends it', () => {
+test('the ambient part of the short techno form is pads after a hiss of noise, without a beat', () => {
   const song = generateSong('techno', { seed: 6, form: 'short' });
   const [ambient, peak] = ['ambient', 'peak'].map(name => song.markers.find(marker => marker.name === name).beat);
-  const rollStart = peak - 8;
-  const channelsIn = (from, to) => [
-    ...new Set(song.events.filter(event => event.beat >= from && event.beat < to).map(event => event.channel))
-  ];
-  assert.deepEqual(channelsIn(ambient, rollStart).sort(), ['hiss', 'pad']);
-  assert.deepEqual(channelsIn(rollStart, peak).sort(), ['pad', 'snare']);
-  const roll = song.events.filter(event => event.channel === 'snare' && event.beat >= rollStart && event.beat < peak);
-  for (let index = 1; index < roll.length; index++) {
-    assert.ok(roll[index].pitch > roll[index - 1].pitch && roll[index].velocity > roll[index - 1].velocity);
-  }
-  assert.ok(roll.at(-1).duration < roll[0].duration, 'the roll gets denser');
+  const longestBuildUp = 16;
+  const channels = song.events
+    .filter(event => event.beat >= ambient && event.beat < peak - longestBuildUp)
+    .map(event => event.channel);
+  assert.deepEqual([...new Set(channels)].sort(), ['hiss', 'pad']);
 });
 
 test('the techno kick keeps the beat, sometimes hits twice and fills every eighth bar', () => {
@@ -159,7 +159,11 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
   const peak = song.markers.find(marker => marker.name === 'peak').beat;
   const hitsInBar = (channel, bar) =>
     song.events
-      .filter(event => event.channel === channel && Math.floor((event.beat - peak) / 4) === bar)
+      .filter(
+        event =>
+          (channel === 'kick' ? isKick(event) : event.channel === channel) &&
+          Math.floor((event.beat - peak) / 4) === bar
+      )
       .map(event => event.beat - peak - bar * 4);
   const steady = [0, 1, 2, 3];
   assert.deepEqual(hitsInBar('kick', 0), steady);
@@ -181,8 +185,8 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
 });
 
 const TECHNO_LEADS = ['sawLead', 'squareLead', 'hooverLead'];
-const TECHNO_BASSES = ['acid', 'rollingBass', 'metalBass', 'hollowBass'];
-const TECHNO_STABS = ['stab', 'organStab', 'keysStab'];
+const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass', 'metalBass'];
+const TECHNO_STABS = ['stab', 'keysStab'];
 const PITCHED = ['rumble', 'reese', 'pad', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
 /** A song whose bassline is the acid line from beginning to end. */
 const ACID_SONG = { seed: 6, form: 'short', bassline: 'acid' };
@@ -261,7 +265,7 @@ test('every techno round has new chords and a new melody over the same drums, an
   assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
   assert.ok(rounds.every(song => song.lengthBeats === rounds[0].lengthBeats));
   // The sixth round has its sections in the same places as the first.
-  for (const channel of ['openHat', 'breakSnare', 'clap', 'tom']) {
+  for (const channel of ['openHat', 'breakSnare', 'clap']) {
     assert.equal(notesOf(rounds[5], channel), notesOf(rounds[0], channel), `${channel} stays the same`);
   }
   for (let index = 1; index < rounds.length; index++) {
@@ -303,7 +307,7 @@ test('the techno kick never skips a beat, and adds at most one extra hit to a be
     for (const seed of SEEDS) {
       for (let round = 0; round < 5; round++) {
         const song = generateSong('techno', { seed, form, round });
-        const kicks = song.events.filter(event => event.channel === 'kick').map(event => event.beat);
+        const kicks = song.events.filter(isKick).map(event => event.beat);
         song.markers.forEach((marker, index) => {
           if (!kickSections.includes(marker.name)) {
             return;
@@ -399,7 +403,7 @@ test('the ambient part of the techno rounds moves, varies and never follows anot
   assert.ok(rounds.some(hasArp) && !rounds.every(hasArp));
   for (const song of rounds) {
     assert.ok(has(song, 'pad') && has(song, 'hiss'));
-    assert.ok(!has(song, 'kick') && !has(song, 'acid'));
+    assert.ok(!TECHNO_KICKS.some(channel => has(song, channel)) && !has(song, 'acid'));
   }
 });
 
@@ -446,4 +450,15 @@ test('the basslines and leads of techno stay below the heights that listeners tu
     assert.ok(highestOf(TECHNO_BASSES) <= 65, `seed ${seed}: bass ${highestOf(TECHNO_BASSES)}`);
     assert.ok(highestOf(TECHNO_LEADS) <= 66, `seed ${seed}: lead ${highestOf(TECHNO_LEADS)}`);
   }
+});
+
+test('techno changes its kick for the peak, and every kick is heard', () => {
+  const heard = new Set();
+  for (let seed = 0; seed < 20; seed++) {
+    const song = generateSong('techno', { seed, form: 'short' });
+    const kicks = [...new Set(song.events.filter(isKick).map(event => event.channel))];
+    assert.equal(kicks.length, 2, `seed ${seed}`);
+    kicks.forEach(kick => heard.add(kick));
+  }
+  assert.deepEqual([...heard].sort(), [...TECHNO_KICKS].sort());
 });

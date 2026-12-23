@@ -63,7 +63,8 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
 
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
-`playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`.
+`playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`
+and **lyre-3** for `liquidDrumAndBass`.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -72,11 +73,12 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **Techno.** Distorted kicks that never skip a beat, acid lines that take turns with rolling, metallic and hollow basses, chopped breakbeats, growling reese
+- **Techno.** Four kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, a clean sub under a moving mid-range
-  bass, and drops that change between liquid roller, neurofunk and jump up, at 172–176 bpm.
+  bass, and drops that alternate between two liquid styles and neurofunk or jump up, at 172–176 bpm.
+- **Liquid drum and bass.** The same beats with only the liquid drops: warm basses under electric piano, pads and choir.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

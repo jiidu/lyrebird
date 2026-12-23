@@ -212,7 +212,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno,drumAndBass']);
+  expect(names).toEqual(['function', 'function', 'techno,drumAndBass,liquidDrumAndBass']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -287,7 +287,7 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('option')).toHaveText(['Techno', 'Drum and bass']);
+  await expect(genre.locator('option')).toHaveText(['Techno', 'Drum and bass', 'Liquid drum and bass']);
   await expect(status).toContainText('Now playing');
 
   await genre.selectOption('Drum and bass');
@@ -363,10 +363,7 @@ test('the export button downloads the round as a WAV file at the chosen tempo', 
   expect(errors).toEqual([]);
 });
 
-test('rated songs are remembered, can be played again and are ready to send to GitHub once', async ({
-  page,
-  context
-}) => {
+test('rated songs are remembered, can be played again and are ready to send to GitHub', async ({ page, context }) => {
   const errors = collectErrors(page);
   // The test must not depend on GitHub, nor send anything there.
   await context.route('https://github.com/**', route => route.fulfill({ body: 'GitHub' }));
@@ -374,7 +371,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   const good = page.getByRole('button', { name: 'Good song' });
   const bad = page.getByRole('button', { name: 'Not for me' });
   const openList = page.getByRole('button', { name: /^Your ratings/ });
-  const send = page.getByRole('link', { name: /^Send my ratings/ });
+  const send = page.getByRole('link', { name: /^Send (my ratings|them again)/ });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
   await expect(openList).toBeHidden();
@@ -396,7 +393,8 @@ test('rated songs are remembered, can be played again and are ready to send to G
     /sound good:\s+- `lyre-2\.6\.2`.*do not sound good:\s+- `lyre-1\.7\.1`/s
   );
   await issue.close();
-  await expect(send).toBeHidden();
+  // The page cannot know whether the visitor really sent the issue, so the same ratings can be sent again.
+  await expect(send).toHaveText('Send them again (2)');
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();
@@ -418,7 +416,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[12]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[123]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }

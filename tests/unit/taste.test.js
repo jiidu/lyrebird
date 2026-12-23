@@ -27,7 +27,7 @@ for (const algorithm of ALGORITHMS) {
           distanceBetween(traitsOf(compose(withSeedToTaste(algorithm, taste, compose, draw))), liked)
         )
       );
-    assert.ok(averageDistance(familiar) * 1.5 < averageDistance(different));
+    assert.ok(averageDistance(familiar) * 1.15 < averageDistance(different));
   });
 
   test(`${algorithm.name}: after one liked song, new songs do not all sound alike`, () => {

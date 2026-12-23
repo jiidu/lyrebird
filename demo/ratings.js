@@ -54,7 +54,9 @@ export function setUpRatings({ buttons, listButton, reportLink, dialog, version,
   let ratings = readRatings();
 
   const isOf = (rating, code) => rating.code === code && rating.version === version;
-  const unreported = () => ratings.filter(({ isReported }) => !isReported).slice(0, LARGEST_REPORT);
+  const unreported = () => ratings.filter(({ isReported }) => !isReported);
+  /** The latest ones that have not been sent, or else all of them: the page cannot know if the issue was really sent. */
+  const reportable = () => (unreported().length > 0 ? unreported() : ratings).slice(-LARGEST_REPORT);
 
   function save(changed) {
     ratings = changed;
@@ -69,10 +71,10 @@ export function setUpRatings({ buttons, listButton, reportLink, dialog, version,
     }
     listButton.textContent = `Your ratings (${ratings.length})`;
     listButton.hidden = ratings.length === 0;
-    const waiting = unreported();
-    reportLink.textContent = `Send my ratings (${waiting.length})`;
-    dialog.querySelector('#report-section').hidden = waiting.length === 0;
-    reportLink.href = reportAddress(waiting);
+    const report = reportable();
+    reportLink.textContent = `${unreported().length > 0 ? 'Send my ratings' : 'Send them again'} (${report.length})`;
+    dialog.querySelector('#report-section').hidden = report.length === 0;
+    reportLink.href = reportAddress(report);
   }
 
   /** Pressing the same button again takes the rating back. */
@@ -85,7 +87,7 @@ export function setUpRatings({ buttons, listButton, reportLink, dialog, version,
   }
 
   function markReported() {
-    const reported = new Set(unreported());
+    const reported = new Set(reportable());
     // The browser follows the link first, with the address it has now.
     setTimeout(() => {
       save(ratings.map(rating => (reported.has(rating) ? { ...rating, isReported: true } : rating)));

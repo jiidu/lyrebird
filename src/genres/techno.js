@@ -4,13 +4,14 @@
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
  * acid line over the chord's own notes that leaves its rhythm for another and comes back while its filter sweeps, a
- * rolling, metallic or hollow bass that takes turns with it or its place, a
+ * rolling, driving or metallic bass that takes its place or turns with it, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
 import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
 import { addAcidLine, createAcidRhythms } from '../compose/acid.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
+import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
@@ -24,7 +25,6 @@ import {
   sectionsNamed,
   addNotes,
   chordsIn,
-  addRisingRoll,
   addRumble,
   repeatProgression,
   rootInRange
@@ -57,6 +57,11 @@ const BREAK_SECTIONS = ['acid', 'peak'];
 const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
 /** Re-chopped every fourth bar and tuned up a little, as a sampled break sped up to the tempo would be. */
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 2 };
+/** A round has two of these: one until the peak and another from there on. */
+const KICK_CHANNELS = ['kick', 'punchKick', 'deepKick', 'rawKick'];
+const LATE_KICK_SECTIONS = ['peak', 'groove2', 'outro'];
+/** One of these plays the round's percussion loop. */
+const PERCUSSION_CHANNELS = ['rim', 'conga', 'cowbell'];
 const STEADY_KICK = 'X...X...X...X...';
 /** The sections where the kick may leave its steady four; the intro and the outro stay mixable. */
 const KICK_VARIATION_SECTIONS = ['groove', 'acid', 'peak', 'groove2'];
@@ -123,7 +128,9 @@ const RHYTHM_GAPS = {
   breakHat: { chance: 0.35, gaps: ['beat'] },
   closedHat: { chance: 0.25, gaps: ['beat'] },
   shaker: { chance: 0.35, gaps: ['beat', 'tail'] },
-  rim: { chance: 0.4, gaps: ['notes', 'beat'] }
+  rim: { chance: 0.4, gaps: ['notes', 'beat'] },
+  conga: { chance: 0.4, gaps: ['notes', 'beat'] },
+  cowbell: { chance: 0.4, gaps: ['notes', 'beat'] }
 };
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
@@ -139,8 +146,7 @@ const EFFECT_MOVES = {
   hooverLead: { flanger: 0.6, longReverb: 0.5 },
   rollingBass: { flanger: 0.6, delay: 0.35 },
   metalBass: { phaser: 0.7, delay: 0.5, longReverb: 0.4 },
-  hollowBass: { phaser: 0.6, delay: 0.5 },
-  organStab: { delay: 0.8, longReverb: 0.6 },
+  drivingBass: { phaser: 0.6, delay: 0.35 },
   keysStab: { delay: 0.8, longReverb: 0.6 }
 };
 /**
@@ -157,7 +163,7 @@ const FILTER_MOVES = {
   pad: { wobble: 0.75, highpass: 900 },
   rollingBass: { cutoff: 500, highpass: 500 },
   metalBass: { cutoff: 700, highpass: 600 },
-  hollowBass: { cutoff: 500, highpass: 500 }
+  drivingBass: { cutoff: 500, highpass: 500 }
 };
 const FILTER_MOVE_CHANCE = 0.45;
 /** Distortion and bit crushing, a third layer of moves, so that dirt comes often and over the other effects. */
@@ -170,7 +176,7 @@ const DIRT_MOVES = {
   stab: { crusher: 0.6, distortion: 0.5 },
   rollingBass: { distortion: 0.6 },
   metalBass: { distortion: 0.5 },
-  hollowBass: { distortion: 0.5 }
+  drivingBass: { distortion: 0.6 }
 };
 const DIRT_MOVE_CHANCE = 0.4;
 /** Silent until a move turns them up. The wobbles run at eighths, triplets, quarters and half a bar. */
@@ -194,8 +200,23 @@ const AMBIENT_MOODS = [
   { cutoffs: [5000, 900], arp: null },
   { cutoffs: [600, 3500], arp: { rates: [1, 2], level: 0.65 } }
 ];
-/** The sections that end in a rising snare roll, and how many bars it takes. */
-const RISING_ROLL_BARS = { acid: 1, ambient: 2, breakdown: 4, peak: 1 };
+/** The sections that end in a build-up, and how many bars its roll and its riser take. */
+const BUILD_UP_BARS = {
+  acid: { roll: 1, riser: 2 },
+  ambient: { roll: 2, riser: 4 },
+  breakdown: { roll: 4, riser: 8 },
+  peak: { roll: 1, riser: 2 }
+};
+const BUILD_UPS = [
+  { drum: 'snare', roll: ROLLS.rising, riser: null },
+  { drum: 'snare', roll: ROLLS.triplets, riser: 'riser' },
+  { drum: 'snare', roll: ROLLS.halting, riser: 'reverseCymbal' },
+  { drum: 'tom', roll: ROLLS.falling, riser: 'pulseRiser' },
+  { drum: 'tom', roll: ROLLS.tumbling, riser: 'riser' },
+  { drum: 'snare', roll: ROLLS.falling, riser: 'pulseRiser' },
+  { drum: null, riser: 'pulseRiser' },
+  { drum: null, riser: 'reverseCymbal' }
+];
 const CRASH_BARS = 4;
 /** The pushed crash lands an off-beat and a beat early, against the kick. */
 const CRASH_PUSH_BEATS = 1.5;
@@ -232,8 +253,8 @@ const ACID_VOICES = [
 ];
 const ACID_VOICE_BARS = 8;
 /**
- * The basses besides the acid line, for bass-phrases.js: a rolling one between the kicks, a metallic one that jumps
- * across the beat and a hollow one that answers the kick.
+ * The basses besides the acid line, for bass-phrases.js: a rolling one and a driving, darker one between the kicks, and
+ * a metallic one that jumps across the beat.
  */
 const BASS_STYLES = [
   {
@@ -249,18 +270,21 @@ const BASS_STYLES = [
     slideChance: 0
   },
   {
-    channels: ['hollowBass'],
-    rhythms: ['..X...X...X..xX.  ..X...X...X.x.X.', '..X..xX...X...X.  ..X..xX..xX..x..'],
+    channels: ['drivingBass'],
+    rhythms: ['.xX..xX..xX..xXx  .xX..xX..xX.xxXx', '.xxx.xxX.xxx.xxX  .xxx.xxX.xXx.xXx'],
     longestNote: 2,
-    slideChance: 0.25
+    slideChance: 0.15
   }
 ];
 /** The mid-range plays an octave above this, from E2 up. */
 const BASS_LOW = 28;
 /** How far the filter of these basses opens over a section: [start, end]. */
 const BASS_OPENNESS = [0.8, 1.8];
-/** Who has the bassline of a round: the acid line, another bass, or both in turns of this many bars. */
-const BASSLINES = ['acid', 'turns', 'turns', 'other'];
+/**
+ * Who has the bassline of a round: another bass than the acid line, or both in turns of this many bars. Listeners have
+ * liked the songs without the acid line better, so it only visits.
+ */
+const BASSLINES = ['other', 'other', 'other', 'turns'];
 const BASS_TURN_BARS = 8;
 
 /**
@@ -399,29 +423,34 @@ const NOISE_HISS = {
   gain: 0.3
 };
 
-/** A drawbar organ, short and round: the fundamental, the octave and the twelfth. */
-const ORGAN_STAB = {
+/** Detuned saws under a low filter: darker than the rolling bass, and it growls when the filter opens. */
+const DRIVING_BASS = {
   engine: 'synth',
   oscillators: [
-    { wave: 'sine' },
-    { wave: 'sine', octave: 1, gain: 0.55 },
-    { wave: 'sine', octave: 1, detune: 702, gain: 0.3 }
+    { wave: 'sawtooth', unison: 3, spread: 20, width: 0.3 },
+    { wave: 'sine', octave: -1, gain: 0.5 }
   ],
-  amp: { attack: 0.003, decay: 0.22, sustain: 0.35, release: 0.09 },
-  body: { drive: 2 },
-  gain: 0.2
+  filter: { frequency: 360, q: 2.4, slope: 24, envelope: 2, decay: 0.14, sustain: 0.2, release: 0.05, keyTrack: 0.4 },
+  amp: { attack: 0.003, decay: 0.18, sustain: 0.65, release: 0.05 },
+  body: { drive: 2.8 },
+  gain: 0.32
 };
 
 /** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
 const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 200, minIntensity: 0.6 };
 
+/** Every kick ducks the rest of the mix. */
+const KICK_CHANNEL = { sidechainSource: true, highpass: 28 };
 /** What the basses that take turns with the acid line share: the rumble below them keeps the low end. */
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 70, minIntensity: 0.4 };
 /** The sounds that can play a round's stabs share their place in the mix. */
 const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300 };
 
 const CHANNELS = {
-  kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
+  kick: { instrument: 'technoKick', volume: -3, ...KICK_CHANNEL },
+  punchKick: { instrument: 'punchKick', volume: -3, ...KICK_CHANNEL },
+  deepKick: { instrument: 'deepKick', volume: -3, ...KICK_CHANNEL },
+  rawKick: { instrument: 'rawKick', volume: -3, ...KICK_CHANNEL },
   rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
   clap: { instrument: 'clap', volume: -11, reverb: 0.15 },
   closedHat: { instrument: 'closedHat', volume: -13, pan: 0.15 },
@@ -429,6 +458,8 @@ const CHANNELS = {
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
   rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4, inserts: [CRUSHER] },
+  conga: { instrument: 'conga', volume: -20, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
+  cowbell: { instrument: 'cowbell', volume: -12, pan: 0.35, delay: 0.3, minIntensity: 0.4 },
   tom: { instrument: 'tom', volume: -14, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
   // Thinned out below, so the straight kick keeps the low end to itself.
   breakKick: { instrument: 'breakKick', volume: -9, highpass: 110 },
@@ -466,11 +497,10 @@ const CHANNELS = {
     ...STAB_CHANNEL,
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
-  organStab: { instrument: ORGAN_STAB, volume: -14, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -16, ...STAB_CHANNEL },
   rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
   metalBass: { instrument: 'fmBass', volume: -6, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
-  hollowBass: { instrument: 'houseBass', volume: -6, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
+  drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   pad: {
     instrument: 'warmPad',
     volume: -6,
@@ -484,7 +514,9 @@ const CHANNELS = {
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
-  riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
+  riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
+  pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
+  reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
 
@@ -498,7 +530,7 @@ const LEAD_REPEATS = 2;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 
 const STAB_BEATS = 0.4;
-const STAB_CHANNELS = ['stab', 'organStab', 'keysStab'];
+const STAB_CHANNELS = ['stab', 'keysStab'];
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
 const ARP_CHANCE = 0.3;
@@ -538,7 +570,10 @@ export function generateTechno(options = {}) {
   const bassStyle = bassRandom.pick(BASS_STYLES);
   const stabChannel = roundRandom('stab sound').pick(STAB_CHANNELS);
 
-  addDrums(builder, sections, random.fork('drums'));
+  addDrums(builder, sections, random.fork('drums'), {
+    kicks: roundRandom('kick sounds').shuffle(KICK_CHANNELS),
+    percussion: roundRandom('percussion sound').pick(PERCUSSION_CHANNELS)
+  });
   addRumble(builder, 'rumble', rumbleParts(sections), timeline, RUMBLE_LOW);
   addAcidLine(builder, {
     channel: 'acid',
@@ -616,7 +651,7 @@ export function generateTechno(options = {}) {
     random: roundRandom('dirt'),
     chance: DIRT_MOVE_CHANCE
   });
-  addTransitions(builder, sections);
+  addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'groove');
 }
 
@@ -628,7 +663,8 @@ function createAcidVoices(random) {
   return beat => voices[Math.floor(beat / beatOf(ACID_VOICE_BARS)) % voices.length];
 }
 
-function addDrums(builder, sections, random) {
+/** kicks are the channels of the kick, the first until the peak and the second after it. */
+function addDrums(builder, sections, random, { kicks: [earlyKick, lateKick], percussion }) {
   const kickRandom = random.fork('kick');
   const closedHatRandom = random.fork('closed hats');
   // Percussion loops of 3 and 5 sixteenths cross the 4/4 grid, so the groove keeps shifting against the kick.
@@ -641,7 +677,7 @@ function addDrums(builder, sections, random) {
     const start = beatOf(section.startBar);
     const bars = section.bars;
     if (section.name !== 'breakdown') {
-      addKick(builder, section, kickRandom);
+      addKick(builder, section, LATE_KICK_SECTIONS.includes(section.name) ? lateKick : earlyKick, kickRandom);
     }
     if (section.name === 'intro') {
       const hatBars = bars / 2;
@@ -659,7 +695,7 @@ function addDrums(builder, sections, random) {
     const clapBars = section.name === 'outro' ? 8 : bars;
     builder.pattern('clap', start, '....x.......x...', { bars: clapBars });
     if (section.name !== 'outro') {
-      builder.pattern('rim', start, rimPattern, { bars });
+      builder.pattern(percussion, start, rimPattern, { bars });
     }
     if (section.name === 'acid' || section.name === 'peak') {
       builder.pattern('tom', start, tomPattern, { bars, note: 43 });
@@ -688,19 +724,19 @@ function addClosedHats(builder, section, random) {
 }
 
 /** Four on the floor with double kicks here and there, and a kick and tom fill every eighth bar. */
-function addKick(builder, section, random) {
+function addKick(builder, section, channel, random) {
   const varies = KICK_VARIATION_SECTIONS.includes(section.name);
   for (let bar = 0; bar < section.bars; bar++) {
     const beat = beatOf(section.startBar + bar);
     if (varies && (bar + 1) % KICK_FILL_BARS === 0) {
-      builder.pattern('kick', beat, random.pick(KICK_FILLS));
+      builder.pattern(channel, beat, random.pick(KICK_FILLS));
       for (const [step, midi] of random.pick(TOM_FILLS)) {
         builder.note('tom', beat + step * STEP_BEATS, midi, STEP_BEATS, 0.95);
       }
       continue;
     }
     const isDouble = (bar + 1) % DOUBLE_KICK_BARS === 0 || (bar > 0 && random.chance(DOUBLE_KICK_CHANCE));
-    builder.pattern('kick', beat, varies && isDouble ? random.pick(DOUBLE_KICKS) : STEADY_KICK);
+    builder.pattern(channel, beat, varies && isDouble ? random.pick(DOUBLE_KICKS) : STEADY_KICK);
   }
 }
 
@@ -712,7 +748,7 @@ function rumbleParts(sections) {
 }
 
 function acidPlaysAt(bassline, bar) {
-  const isAcidTurn = Math.floor(bar / BASS_TURN_BARS) % 2 === 0;
+  const isAcidTurn = Math.floor(bar / BASS_TURN_BARS) % 2 === 1;
   return bassline === 'acid' || (bassline === 'turns' && isAcidTurn);
 }
 
@@ -862,13 +898,10 @@ function addAmbientPads(builder, sections, { key, round, arpChannel, chordRandom
   }
 }
 
-function addTransitions(builder, sections) {
-  for (const breakdown of sectionsNamed(sections, 'breakdown')) {
-    builder.note('riser', beatOf(breakdown.endBar - 8), 60, beatOf(8), 0.8);
-  }
-  for (const section of sectionsNamed(sections, ...Object.keys(RISING_ROLL_BARS))) {
-    const bars = RISING_ROLL_BARS[section.name];
-    addRisingRoll(builder, 'snare', beatOf(section.endBar - bars), beatOf(bars));
+function addTransitions(builder, sections, nextBuildUp) {
+  for (const section of sectionsNamed(sections, ...Object.keys(BUILD_UP_BARS))) {
+    const { roll, riser } = BUILD_UP_BARS[section.name];
+    addBuildUp(builder, nextBuildUp(), beatOf(section.endBar), { rollBeats: beatOf(roll), riserBeats: beatOf(riser) });
   }
   for (const section of sectionsNamed(sections, 'groove', 'acid', 'peak', 'groove2')) {
     builder.note('crash', beatOf(section.startBar), 49, 4, 0.8);

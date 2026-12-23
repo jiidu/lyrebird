@@ -3,12 +3,13 @@
  * Each takes { seed, key, mode, bpm, era, round } (all optional) and returns song data.
  */
 
-import { generateDrumAndBass } from './drum-and-bass.js';
+import { generateDrumAndBass, generateLiquidDrumAndBass } from './drum-and-bass.js';
 import { generateTechno } from './techno.js';
 
 export const GENRES = {
   techno: generateTechno,
-  drumAndBass: generateDrumAndBass
+  drumAndBass: generateDrumAndBass,
+  liquidDrumAndBass: generateLiquidDrumAndBass
 };
 
 /**
