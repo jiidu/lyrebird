@@ -180,6 +180,23 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
   }
 });
 
+const TECHNO_LEADS = ['sawLead', 'squareLead', 'hooverLead'];
+const PITCHED = ['acid', 'rumble', 'reese', 'stab', 'pad', ...TECHNO_LEADS];
+
+test('a lead visits techno now and then for four bars, with every sound taking its turn', () => {
+  const songs = Array.from({ length: 20 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
+  const heard = new Set();
+  const phrasesPerSong = songs.map(song => {
+    const leads = song.events.filter(event => TECHNO_LEADS.includes(event.channel));
+    leads.forEach(event => heard.add(event.channel));
+    const phrases = [...new Set(leads.map(event => Math.floor(event.beat / 16)))];
+    phrases.slice(1).forEach((phrase, index) => assert.ok(phrase > phrases[index] + 1, 'the lead rests in between'));
+    return phrases.length;
+  });
+  assert.deepEqual([...heard].sort(), [...TECHNO_LEADS].sort());
+  assert.ok(phrasesPerSong.some(count => count > 0) && Math.max(...phrasesPerSong) <= 4, 'a visitor, not a fixture');
+});
+
 test('every techno part plays notes of the key, and the acid, bass and stabs share the same chord', () => {
   const pitchClassesOf = events => new Set(events.map(event => event.midi % 12));
   for (const mode of ['minor', 'phrygian']) {
@@ -188,7 +205,7 @@ test('every techno part plays notes of the key, and the acid, bass and stabs sha
     for (let seed = 1; seed <= 6; seed++) {
       for (let round = 0; round < 7; round++) {
         const song = generateSong('techno', { seed, round, key: 'A', mode, form: 'short' });
-        const pitched = song.events.filter(event => ['acid', 'rumble', 'reese', 'stab', 'pad'].includes(event.channel));
+        const pitched = song.events.filter(event => PITCHED.includes(event.channel));
         const outside = pitched.find(event => !keyNotes.has(event.midi % 12));
         assert.equal(outside, undefined, `${mode}, seed ${seed}, round ${round}`);
         const peak = song.markers.find(marker => marker.name === 'peak').beat;

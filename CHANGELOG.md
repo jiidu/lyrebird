@@ -3,9 +3,12 @@
 ## Coming next
 
 - An export button.
-- Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
+
+## 0.2.43
+
+- Techno has leads: a supersaw, a gliding square and a rave hoover take turns playing a short hook now and then.
 
 ## 0.2.42
 

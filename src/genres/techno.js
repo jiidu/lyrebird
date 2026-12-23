@@ -13,6 +13,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
+import { addLead } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -130,7 +131,10 @@ const EFFECT_MOVES = {
   clap: { longReverb: 0.4, delay: 0.5 },
   rim: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7 },
-  pad: { phaser: 0.7, delay: 0.5 }
+  pad: { phaser: 0.7, delay: 0.5 },
+  sawLead: { delay: 0.7, longReverb: 0.5 },
+  squareLead: { phaser: 0.7, delay: 0.75 },
+  hooverLead: { flanger: 0.6, longReverb: 0.5 }
 };
 /**
  * Filter sweeps and LFO wobble: a second layer of moves that runs beside EFFECT_MOVES. cutoff
@@ -319,6 +323,26 @@ const SHARP_SNARE = {
 };
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
+/** The leads: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
+const SAW_LEAD = {
+  ...INSTRUMENT_PRESETS.supersawLead,
+  oscillators: [{ wave: 'sawtooth', unison: 5, spread: 34, width: 0.8 }],
+  amp: { attack: 0.004, decay: 0.25, sustain: 0.6, release: 0.18 },
+  vibrato: null
+};
+const SQUARE_LEAD = { ...INSTRUMENT_PRESETS.squareLead, body: { drive: 2 } };
+const HOOVER_LEAD = {
+  engine: 'synth',
+  oscillators: [
+    { wave: 'sawtooth', unison: 4, spread: 60, width: 0.6 },
+    { wave: 'square', octave: -1, gain: 0.35 }
+  ],
+  filter: { frequency: 2200, q: 1.2, envelope: 0.8, decay: 0.3, sustain: 0.5, keyTrack: 0.3 },
+  amp: { attack: 0.008, decay: 0.3, sustain: 0.75, release: 0.12 },
+  pitch: { amount: -5, decay: 0.12 },
+  body: { drive: 2.5 },
+  gain: 0.18
+};
 /** A burst of white noise that opens an ambient moment and is left to echo away. */
 const NOISE_HISS = {
   engine: 'synth',
@@ -327,6 +351,9 @@ const NOISE_HISS = {
   amp: { attack: 0.005, decay: 0.1, sustain: 1, release: 0.2 },
   gain: 0.3
 };
+
+/** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.35, highpass: 350, minIntensity: 0.6 };
 
 const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
@@ -385,12 +412,19 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
+  sawLead: { instrument: SAW_LEAD, volume: -5, ...LEAD_CHANNEL },
+  squareLead: { instrument: SQUARE_LEAD, volume: -13, ...LEAD_CHANNEL, inserts: [PHASER] },
+  hooverLead: { instrument: HOOVER_LEAD, volume: -10, ...LEAD_CHANNEL, inserts: [FLANGER] },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
+
+const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
+const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
+const LEAD_RANGE = { low: 65, high: 84, voices: 5 };
 
 const STAB_BEATS = 0.4;
 /** Stabs and their arpeggios take turns in phrases of this length. */
@@ -457,6 +491,13 @@ export function generateTechno(options = {}) {
   addStabsAndPads(builder, sections, seventhTimeline, {
     random: roundRandom('stabs'),
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
+  });
+  const leadVoicings = voiceTimeline(seventhTimeline, LEAD_RANGE);
+  addLead(builder, {
+    channels: LEAD_CHANNELS,
+    sections: sectionsNamed(sections, ...LEAD_SECTIONS),
+    chordNotesAt: beat => chordNotesIn(leadVoicings, beat),
+    random: roundRandom('lead')
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
     key,
