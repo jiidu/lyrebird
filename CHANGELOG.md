@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.51
+
+- A shared link brings the genre, the tempo you chose and the version of Lyrebird along with the song. The share window
+  shows what is in it, and the page tells if the song was shared from another version and may sound different.
+- Share gives a link to the public page also when you run the demo on your own computer.
+
 ## 0.2.50
 
 - A Good song button: mark the songs you like, and New song looks for more like them. Every fourth new song or so is

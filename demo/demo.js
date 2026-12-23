@@ -10,7 +10,7 @@ import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
 import { isOnline, setUpSharing } from './share.js';
-import { addressWithCode, codeInAddress, formatSongCode, parseSongCode } from './song-code.js';
+import { addressWithSong, formatSongCode, parseSongCode, songInAddress } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
 import { traitsOf, withSeedToTaste } from './taste.js';
@@ -34,6 +34,7 @@ const elements = {
   genre: document.getElementById('genre'),
   songCode: document.getElementById('song-code'),
   hint: document.getElementById('start-hint'),
+  versionNote: document.getElementById('version-note'),
   nowPlaying: document.getElementById('now-playing'),
   transport: document.getElementById('transport'),
   seek: document.getElementById('seek'),
@@ -50,6 +51,8 @@ const songViews = [createNotesView(elements.notes), createArrangementView(elemen
 let playing = null;
 /** The round on the page, playing or not: { song, code, algorithm }. */
 let shown = null;
+/** The code of a song that was shared from another version of Lyrebird, or null. */
+let linkedOldCode = null;
 /** True until the song has started for the first time, by itself or from the button. */
 let startsByItself = true;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
@@ -61,7 +64,9 @@ const tempo = createTempoControl({
   onChange(bpm) {
     sound.setTempo(bpm);
     showStatus();
-  }
+  },
+  // Browsers limit how often the address may change, so it waits until the slider is let go.
+  onSettled: () => showCode(shown.code)
 });
 
 const likes = setUpLikes({
@@ -136,6 +141,7 @@ function showSong(song, algorithm) {
   songViews.forEach(view => view.show(song));
   showCode(shown.code);
   likes.update();
+  elements.versionNote.hidden = shown.code !== linkedOldCode;
 }
 
 /** The song has come around with a new melody: show its notes. */
@@ -258,7 +264,8 @@ function showCode(code) {
   }
   // Some browsers do not let a page opened from disk change its address.
   if (isOnline()) {
-    history.replaceState(null, '', addressWithCode(location.href, code));
+    const changedTempo = tempo.isChanged ? tempo.bpm : undefined;
+    history.replaceState(null, '', addressWithSong(location.href, { code, tempo: changedTempo }));
   }
 }
 
@@ -320,10 +327,21 @@ function showRound(algorithm, round = 0) {
 
 /** Opens the round in the page's address (?song=lyre-1.6.3), or else the first algorithm from its start. */
 function openFirstSong() {
-  const linked = parseSongCode(codeInAddress(location.href));
+  const link = songInAddress(location.href);
+  const linked = parseSongCode(link.code);
   const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
   elements.genre.value = algorithm.name;
-  return showRound(algorithm, round);
+  const song = showRound(algorithm, round);
+  if (linked && link.tempo) {
+    tempo.set(link.tempo);
+    showCode(shown.code);
+  }
+  if (linked && link.version && link.version !== VERSION) {
+    linkedOldCode = shown.code;
+    elements.versionNote.textContent = `Shared from version ${link.version}: this may sound different.`;
+    elements.versionNote.hidden = false;
+  }
+  return song;
 }
 
 document.getElementById('version').textContent = VERSION;
@@ -335,7 +353,13 @@ buildScenePicker();
 setUpSharing({
   button: document.getElementById('open-share'),
   dialog: document.getElementById('share'),
-  getCode: () => elements.songCode.value
+  getSong: () => ({
+    code: shown.code,
+    genre: shown.algorithm.label,
+    tempo: tempo.bpm,
+    round: shown.song.round + 1,
+    version: VERSION
+  })
 });
 setUpExport({
   button: document.getElementById('export'),

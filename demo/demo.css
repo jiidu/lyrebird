@@ -157,6 +157,11 @@ h3 {
   margin: 0;
 }
 
+.share-summary {
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .share-row {
   display: flex;
   flex-wrap: wrap;

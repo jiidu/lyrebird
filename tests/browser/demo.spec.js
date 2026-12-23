@@ -407,22 +407,41 @@ test('the new song button plays another song from its first round, also when not
   expect(errors).toEqual([]);
 });
 
-for (const [url, expected] of [
-  ['/demo/index.html', /^http.*\/demo\/index\.html\?song=lyre-1\.42\.\d$/],
-  [BUILT_PAGE_FILE_URL, /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-1\.42\.\d$/]
-]) {
-  test(`${url}: the share window tells how to share and copies what to send`, async ({ page, context }) => {
+const SHARED_LINK =
+  /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-2\.42\.\d&genre=Drum\+and\+bass&tempo=150&version=[\d.]+$/;
+
+for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
+  test(`${url}: the share window tells what it shares and copies a link with all of it`, async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto(`${url}?song=lyre-1.42.3`);
+    await page.goto(`${url}?song=lyre-2.42.3`);
+    await page.getByRole('slider', { name: 'Tempo' }).fill('150');
     await page.getByRole('button', { name: 'Share' }).click();
     const dialog = page.getByRole('dialog', { name: 'Share this song' });
     await expect(dialog.getByRole('listitem')).toHaveCount(3);
-    await expect(dialog.getByRole('textbox')).toHaveValue(expected);
+    await expect(dialog).toContainText(/Drum and bass · 150 bpm · round \d · lyre-2\.42\.\d/);
+    await expect(dialog.getByRole('textbox')).toHaveValue(SHARED_LINK);
     await dialog.getByRole('button', { name: 'Copy' }).click();
     await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(expected);
+    expect(copied).toMatch(SHARED_LINK);
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toBeHidden();
   });
 }
+
+test('a shared link opens the same genre, round and tempo, and tells if it comes from another version', async ({
+  page
+}) => {
+  await page.goto('/demo/index.html?song=lyre-2.42.3&genre=Drum+and+bass&tempo=150&version=0.0.1');
+  await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-2');
+  await expect(page.locator('#now-playing')).toContainText('150 bpm · round 3');
+  await expect.poll(() => page.evaluate(() => Math.round(window.lyrebird.music.tempo))).toBe(150);
+  const note = page.locator('#version-note');
+  await expect(note).toContainText('version 0.0.1');
+  // The address keeps the changed tempo, so reloading the page does too.
+  await expect(page).toHaveURL(/\?song=lyre-2\.42\.3&tempo=150$/);
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(note).toBeHidden();
+  await expect(page).toHaveURL(/\?song=lyre-2\.\d+\.1$/);
+});

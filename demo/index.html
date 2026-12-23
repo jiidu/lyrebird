@@ -71,6 +71,7 @@
           <h2>Test it!</h2>
           <p id="start-hint" class="hint">Click anywhere to start the music</p>
           <p id="now-playing" class="status" aria-live="polite"></p>
+          <p id="version-note" class="status" hidden></p>
         </div>
         <form id="song-code-form" class="song-code" novalidate>
           <label for="song-code">Song code</label>
@@ -160,7 +161,8 @@
         <button class="chip">Close</button>
       </form>
       <div class="window-content share">
-        <p>Your friend hears the round that you heard when you pressed Share.</p>
+        <p id="share-summary" class="share-summary"></p>
+        <p>Your friend hears the round that you heard when you pressed Share, at the same tempo.</p>
         <div class="share-row">
           <input id="share-link" readonly aria-label="Link to the song" />
           <button id="share-copy" type="button">Copy</button>
@@ -171,8 +173,8 @@
           <li>The friend opens it and presses play, if the music does not start by itself.</li>
         </ol>
         <p class="share-note">
-          The link holds the algorithm, the seed and the round. A later version of Lyrebird may play it a little
-          differently.
+          The link holds the song code, the genre, the tempo and the version of Lyrebird. A later version may play the
+          song a little differently, and then the page says so.
         </p>
       </div>
     </dialog>
