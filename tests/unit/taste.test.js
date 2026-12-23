@@ -5,8 +5,9 @@ import { distanceBetween, suitability, traitsOf, withSeedToTaste } from '../../d
 import { generateSong } from '../../src/index.js';
 
 const compose = ({ genre, options }) => generateSong(genre, options);
-const never = () => 1;
-const always = () => 0;
+/** Draws that always lead to a familiar song, and to a different one. */
+const familiar = () => 0.9;
+const different = () => 0;
 const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 test('a song is no distance from itself and some distance from another', () => {
@@ -17,21 +18,34 @@ test('a song is no distance from itself and some distance from another', () => {
 });
 
 for (const algorithm of ALGORITHMS) {
-  test(`${algorithm.name}: new songs are closer to a liked one than songs drawn freely`, () => {
+  test(`${algorithm.name}: familiar songs are close to a liked one, and different ones far from it`, () => {
     const liked = traitsOf(compose(algorithm));
-    const taste = { good: [liked], bad: [] };
-    const distances = random =>
-      Array.from({ length: 12 }, () => {
-        const song = compose(withSeedToTaste(algorithm, taste, compose, random));
-        return distanceBetween(traitsOf(song), liked);
-      });
-    assert.ok(average(distances(never)) < average(distances(always)));
+    const taste = { good: [liked], bad: [], recent: [] };
+    const averageDistance = draw =>
+      average(
+        Array.from({ length: 12 }, () =>
+          distanceBetween(traitsOf(compose(withSeedToTaste(algorithm, taste, compose, draw))), liked)
+        )
+      );
+    assert.ok(averageDistance(familiar) * 1.5 < averageDistance(different));
+  });
+
+  test(`${algorithm.name}: after one liked song, new songs do not all sound alike`, () => {
+    const taste = { good: [traitsOf(compose(algorithm))], bad: [], recent: [] };
+    const partsOf = song => [...new Set(song.events.map(event => event.channel))].sort().join();
+    const heard = new Set();
+    for (let count = 0; count < 16; count++) {
+      const song = compose(withSeedToTaste(algorithm, taste, compose));
+      taste.recent = [...taste.recent, traitsOf(song)].slice(-5);
+      heard.add(partsOf(song));
+    }
+    assert.ok(heard.size >= 4, `${heard.size} different sets of parts`);
   });
 }
 
 test('without ratings nothing is composed for comparison', () => {
   const refuse = () => assert.fail('composed a candidate');
-  const { options } = withSeedToTaste(ALGORITHMS[0], { good: [], bad: [] }, refuse, never);
+  const { options } = withSeedToTaste(ALGORITHMS[0], { good: [], bad: [], recent: [] }, refuse, familiar);
   assert.ok(Number.isInteger(options.seed));
 });
 

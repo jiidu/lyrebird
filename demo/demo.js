@@ -42,6 +42,8 @@ const elements = {
 };
 
 const SECONDS_PER_MINUTE = 60;
+/** How many of the latest songs a new one should differ from. */
+const RECENT_SONGS = 5;
 const spectrumView = createSpectrumView(elements.spectrum, sound.createAnalyser());
 const performanceView = createPerformanceView(elements.performance, sound);
 /** The views that follow the song's notes: show(song) and update(beat). */
@@ -53,6 +55,8 @@ let playing = null;
 let shown = null;
 /** The code of a song that was shared from another version of Lyrebird, or null. */
 let linkedOldCode = null;
+/** The traits of the songs that the page has chosen lately, by the name of the algorithm. */
+const recentTraits = new Map();
 /** True until the song has started for the first time, by itself or from the button. */
 let startsByItself = true;
 /** True while the seek slider is being dragged, so the position display does not fight the hand. */
@@ -302,9 +306,12 @@ function chosenAlgorithm() {
   return ALGORITHMS[elements.genre.selectedIndex];
 }
 
-/** A song that the page has not chosen before, to the visitor's taste. */
+/** A song that the page has not chosen before, to the visitor's taste but not always like the previous ones. */
 function newSongOf(algorithm) {
-  return withSeedToTaste(algorithm, ratings.tasteFor(algorithm.name), composeWith);
+  const recent = recentTraits.get(algorithm.name) ?? [];
+  const chosen = withSeedToTaste(algorithm, { ...ratings.tasteFor(algorithm.name), recent }, composeWith);
+  recentTraits.set(algorithm.name, [...recent, traitsOf(composeWith(chosen))].slice(-RECENT_SONGS));
+  return chosen;
 }
 
 function playNewSong() {
