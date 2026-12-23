@@ -3,7 +3,7 @@
  *   intro → build → drop → breakdown → second drop → outro
  * A two-step beat with the snare on 2 and 4, ghost notes and a chopped break layered quietly on top. Under it a
  * clean sub, and over the sub a mid-range bass whose sound keeps moving. There are two genres of it. Drum and bass is
- * dark and plain: one bass sound at a time rolls on nearly one note, and nothing else is melodic. Liquid drum and bass
+ * dark and plain: one torn bass rolls on nearly one note under held minor chords and an echoing stab. Liquid drum and bass
  * has warm basses under chords, and a short hook on a lead.
  */
 
@@ -95,6 +95,11 @@ const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch
 
 /** Nearly always the root: a bassline that wanders is heard as a melody. */
 const PLAIN_TONES = ['root', 'root', 'root', 'root', 'root', 'seventhBelow'];
+/** What the plain basslines share. Every note is held until the next one, since gaps would make the line stumble. */
+const PLAIN_BASSLINE = { longestNote: 16, slideChance: 0.3, tones: PLAIN_TONES };
+/** Their filter swells and closes over this many beats without ever jumping, as multiples of its own cutoff. */
+const SWELL_BEATS = 32;
+const SWELL_CUTOFFS = [0.7, 1.9];
 /**
  * The styles of a drop: the bassline (see compose/bass-phrases.js), how its filter moves as [start, end] of half a
  * bar, whether chords play over it and what holds them.
@@ -143,16 +148,7 @@ const STYLES = {
       'X.........x.....  X.........x.....',
       'X.....x.........  X.....x.........'
     ],
-    longestNote: 6,
-    slideChance: 0.1,
-    tones: PLAIN_TONES,
-    filterMotions: [
-      [0.4, 2.5],
-      [2.5, 0.5],
-      [1, 1],
-      [0.5, 0.5],
-      [3, 1]
-    ],
+    ...PLAIN_BASSLINE,
     hasChords: false
   },
   /** Short, even notes that bounce off the beat. */
@@ -163,15 +159,7 @@ const STYLES = {
       'X..x..x.........  X..x..x.........',
       'X.....x...x..x..  X.....x...x..x..'
     ],
-    longestNote: 3,
-    slideChance: 0,
-    tones: PLAIN_TONES,
-    filterMotions: [
-      [0.6, 1.8],
-      [1.8, 0.6],
-      [1.2, 1.2],
-      [0.5, 2.4]
-    ],
+    ...PLAIN_BASSLINE,
     hasChords: false
   }
 };
@@ -184,8 +172,8 @@ STYLES.rolling = {
     'X..x..x...x..x..  X..x..x...x..x..',
     'X.....x..x..x...  X.....x..x..x...'
   ],
-  slideChance: 0.15,
-  tones: PLAIN_TONES,
+  ...PLAIN_BASSLINE,
+  filterMotions: null,
   hasChords: false
 };
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
@@ -209,10 +197,12 @@ const RHYTHM_GAPS = {
 };
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
-  neuro: { wobble: 0.8, flanger: 0.5, distortion: 1, crusher: 0.7 },
-  bounce: { wobble: 0.75, distortion: 1, crusher: 0.7 },
+  neuro: { flanger: 0.5 },
+  bounce: { wobble: 0.5 },
   reese: { phaser: 0.75, wobble: 0.5 },
-  tornReese: { phaser: 0.75, wobble: 0.5, distortion: 1 },
+  tornReese: { phaser: 0.6 },
+  darkPad: { phaser: 0.6 },
+  darkStab: { longReverb: 0.6 },
   keys: { delay: 0.7, longReverb: 0.5 },
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
@@ -318,6 +308,12 @@ const BOUNCING_BASS = {
   body: { drive: 13 },
   gain: 0.3
 };
+/** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
+const DARK_PAD = {
+  ...INSTRUMENT_PRESETS.supersawPad,
+  oscillators: [{ wave: 'sawtooth', unison: 4, spread: 26, width: 1 }],
+  filter: { frequency: 750, q: 0.8, envelope: 0.5, attack: 1, decay: 2, sustain: 0.7, release: 1, keyTrack: 0.2 }
+};
 const SHORT_SAW_LEAD = {
   ...INSTRUMENT_PRESETS.supersawLead,
   oscillators: [{ wave: 'sawtooth', unison: 5, spread: 30, width: 0.8 }],
@@ -327,6 +323,8 @@ const SHORT_SAW_LEAD = {
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
+/** The torn basses dip less, so that the line flows on under the beat. */
+const TORN_BASS = { ...MID_BASS, sidechain: 0.45 };
 const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.5, highpass: 350, minIntensity: 0.6 };
 
 const CHANNELS = {
@@ -355,21 +353,21 @@ const CHANNELS = {
   tornReese: {
     instrument: TORN_REESE,
     volume: -11,
-    ...MID_BASS,
+    ...TORN_BASS,
     inserts: [PHASER, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(1, 700)]
   },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
   neuro: {
     instrument: NEURO_BASS,
     volume: -10,
-    ...MID_BASS,
+    ...TORN_BASS,
     // Distorted again after the moving notches: what they leave is torn into new harmonics all the time.
     inserts: [NOTCHES, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 900), FLANGER]
   },
   bounce: {
     instrument: BOUNCING_BASS,
     volume: -8,
-    ...MID_BASS,
+    ...TORN_BASS,
     inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
   },
   keys: { instrument: 'electricPiano', volume: -11, delay: 0.35, reverb: 0.3, sidechain: 0.5, highpass: 250 },
@@ -382,6 +380,15 @@ const CHANNELS = {
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
   choir: { instrument: 'choir', volume: -7, reverb: 0.5, sidechain: 0.7, highpass: 200 },
+  darkPad: {
+    instrument: DARK_PAD,
+    volume: -1,
+    reverb: 0.4,
+    sidechain: 0.55,
+    highpass: 140,
+    inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
+  },
+  darkStab: { instrument: 'stab', volume: -6, delay: 0.6, reverb: 0.4, sidechain: 0.5, highpass: 250 },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
   keysLead: { instrument: 'electricPiano', volume: -4, ...LEAD_CHANNEL },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
@@ -398,6 +405,14 @@ const KEYS_RHYTHMS = [
   '..X.....x..x....  ..X.......x.....',
   'X..x......x.....  ................'
 ];
+/** One stab in two bars or so: the echo fills the rest. */
+const DARK_STAB_RHYTHMS = [
+  '..........x.....  ................',
+  '......x.........  ..........x.....',
+  '..x.............  ......x.........'
+];
+const DARK_STAB_BEATS = 0.4;
+const DARK_PAD_VELOCITY = 0.8;
 const KEYS_BARS = 2;
 const KEYS_BEATS = 0.8;
 /** The pads' low-pass over a beatless section, in Hz: it opens until the drop. */
@@ -412,6 +427,12 @@ const LONGEST_RISER_BARS = 8;
 const LONGEST_ROLL_BARS = 4;
 
 const beatOf = bar => bar * BEATS_PER_BAR;
+
+function swellingCutoff(beat) {
+  const [closed, open] = SWELL_CUTOFFS;
+  const openness = (1 - Math.cos((2 * Math.PI * beat) / SWELL_BEATS)) / 2;
+  return closed + (open - closed) * openness;
+}
 
 /**
  * Besides the common options, form: 'short' composes a version of about a minute that loops as a whole, and round
@@ -467,14 +488,18 @@ function compose(options, { title, dropStyles, isMelodic }) {
       timeline,
       low: SUB_LOW,
       random: styleRandom,
-      cutoffAt: createKnobMotion(styleRandom.fork('filter'), totalBars, {
-        motions: style.filterMotions,
-        beatsPerMotion: FILTER_MOTION_BEATS
-      }),
+      cutoffAt: style.filterMotions
+        ? createKnobMotion(styleRandom.fork('filter'), totalBars, {
+            motions: style.filterMotions,
+            beatsPerMotion: FILTER_MOTION_BEATS
+          })
+        : swellingCutoff,
       style
     });
     if (style.hasChords) {
       addDropChords(builder, section, timeline, styleRandom.fork('chords'), style.padChannel);
+    } else {
+      addDarkChords(builder, section, timeline, roundRandom('dark chords').pick(DARK_STAB_RHYTHMS));
     }
   });
   addIntroAndOutroPads(builder, sections, timeline);
@@ -592,6 +617,19 @@ function addDropChords(builder, section, timeline, random, padChannel) {
     }
   }
   addPads(builder, section, timeline, DROP_PAD_VELOCITY, padChannel);
+}
+
+/** The harmony of a plain drop: low held chords that tie the beat and the bass together, and a stab now and then. */
+function addDarkChords(builder, section, timeline, rhythm) {
+  addPads(builder, section, timeline, DARK_PAD_VELOCITY, 'darkPad');
+  const voiced = voiceTimeline(timeline, { low: 53, high: 70, voices: 4 });
+  const hits = parsePattern(rhythm);
+  for (let bar = section.startBar; bar < section.endBar; bar += KEYS_BARS) {
+    for (const { step, velocity } of hits) {
+      const beat = beatOf(bar) + step * STEP_BEATS;
+      builder.chord('darkStab', beat, notesAt(voiced, beat), DARK_STAB_BEATS, velocity);
+    }
+  }
 }
 
 function addPads(builder, section, timeline, velocity, channel = 'pad') {
