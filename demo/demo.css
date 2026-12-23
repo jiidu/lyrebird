@@ -293,6 +293,22 @@ h1 {
   color: var(--muted);
 }
 
+.likes {
+  display: flex;
+  gap: 10px;
+}
+
+.liked-songs {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.window-content a:not(.chip) {
+  color: var(--accent);
+}
+
 .tempo input {
   width: 150px;
   accent-color: var(--accent);
@@ -579,6 +595,7 @@ h2 {
     font-size: 0.75rem;
   }
 
+  .likes,
   .song-code,
   .tempo {
     order: 1;

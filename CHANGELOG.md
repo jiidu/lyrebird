@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.50
+
+- A Good song button: mark the songs you like, and New song looks for more like them. Every fourth new song or so is
+  still a surprise. The likes stay in your browser, and the window of liked songs can send them to the developer as a
+  GitHub issue, to show which way the algorithms should grow.
+
 ## 0.2.49
 
 - The melodies are much simpler in both genres: three notes ask, three answer, and the last one is held. The techno

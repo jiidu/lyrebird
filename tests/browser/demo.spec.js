@@ -359,6 +359,34 @@ test('the export button downloads the round as a WAV file at the chosen tempo', 
   expect(errors).toEqual([]);
 });
 
+test('a song marked as good is remembered, can be played again and reported', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-2.6.2');
+  const like = page.getByRole('button', { name: 'Good song' });
+  const openList = page.getByRole('button', { name: /^Liked/ });
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  await expect(openList).toBeHidden();
+  await like.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/demo/index.html?song=lyre-2.7.1');
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await openList.click();
+  const dialog = page.getByRole('dialog', { name: 'Songs you like' });
+  const report = new URL(await dialog.getByRole('link').getAttribute('href'));
+  expect(report.origin + report.pathname).toBe('https://github.com/jiidu/lyrebird/issues/new');
+  expect(report.searchParams.get('body')).toContain('lyre-2.6.2');
+  await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(field).toHaveValue('lyre-2.6.2');
+  await like.click();
+  await expect(openList).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('the new song button plays another song from its first round, also when nothing plays', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/demo/index.html?song=lyre-1.6.3');

@@ -5,13 +5,15 @@ import { ALGORITHMS } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { setUpExport } from './export.js';
+import { setUpLikes } from './likes.js';
 import { createNotesView } from './notes-view.js';
 import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
 import { isOnline, setUpSharing } from './share.js';
-import { addressWithCode, codeInAddress, formatSongCode, parseSongCode, withNewSeed } from './song-code.js';
+import { addressWithCode, codeInAddress, formatSongCode, parseSongCode } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
+import { traitsOf, withSeedToTaste } from './taste.js';
 import { createTempoControl } from './tempo.js';
 
 const sound = new Lyrebird();
@@ -46,7 +48,7 @@ const songViews = [createNotesView(elements.notes), createArrangementView(elemen
 
 /** What is playing: { song, algorithm, section } or null. */
 let playing = null;
-/** The round on the page, playing or not: { song, code }. */
+/** The round on the page, playing or not: { song, code, algorithm }. */
 let shown = null;
 /** True until the song has started for the first time, by itself or from the button. */
 let startsByItself = true;
@@ -59,6 +61,18 @@ const tempo = createTempoControl({
   onChange(bpm) {
     sound.setTempo(bpm);
     showStatus();
+  }
+});
+
+const likes = setUpLikes({
+  likeButton: document.getElementById('like'),
+  listButton: document.getElementById('open-likes'),
+  dialog: document.getElementById('likes'),
+  version: VERSION,
+  getSong: () => ({ code: shown.code, name: shown.algorithm.name, traits: traitsOf(shown.song) }),
+  playCode(code) {
+    elements.songCode.value = code;
+    startFromCode();
   }
 });
 
@@ -118,9 +132,10 @@ function leaveStartToButton({ target }) {
 }
 
 function showSong(song, algorithm) {
-  shown = { song, code: codeOf(algorithm, song.round) };
+  shown = { song, code: codeOf(algorithm, song.round), algorithm };
   songViews.forEach(view => view.show(song));
   showCode(shown.code);
+  likes.update();
 }
 
 /** The song has come around with a new melody: show its notes. */
@@ -228,7 +243,7 @@ function buildGenreMenu() {
   elements.genre.append(...ALGORITHMS.map(({ name, label }) => new Option(label, name)));
 }
 
-function composeWith({ genre, options }, round) {
+function composeWith({ genre, options }, round = 0) {
   return sound.generate(genre, { ...options, round });
 }
 
@@ -283,7 +298,8 @@ function chosenAlgorithm() {
 }
 
 function playNewSong() {
-  showRound(withNewSeed(chosenAlgorithm()));
+  const algorithm = chosenAlgorithm();
+  showRound(withSeedToTaste(algorithm, likes.traitsFor(algorithm.name), composeWith));
   startFromCode();
 }
 
