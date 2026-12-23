@@ -1,0 +1,211 @@
+/*
+ * A lead hook: a short melody that is easy to follow and comes in for a phrase now and then, each time with
+ * another sound. It is put together from shapes chosen by hand rather than from free chance:
+ *   - three notes at a time, with silence after them, and only small steps from one to the next;
+ *   - a statement that ends openly and an answer that begins the same way but comes to rest;
+ *   - every note belongs to the chord, and the seventh and off-beat entries keep it from sounding like a nursery rhyme.
+ */
+
+import { chordAt } from './harmony.js';
+import { parsePattern } from '../music/notation.js';
+import { mod } from '../core/units.js';
+
+const BEATS_PER_BAR = 4;
+const SEMITONES_PER_OCTAVE = 12;
+const STEPS_PER_BAR = 16;
+/** Two bars with three notes: two that state the idea and one that is held to end it. */
+const SYNCOPATED_RHYTHMS = [
+  'X... ..x. .... ....  X... .... .... ....',
+  'X..x .... .... ....  X... .... .... ....',
+  '..X. ..x. .... ....  X... .... .... ....',
+  'X... .... x... ....  X... .... .... ....'
+];
+/** On the beat, for tied notes: calm enough to follow over a busy bassline. */
+const EVEN_RHYTHMS = [
+  'X... .... x... ....  X... .... .... ....',
+  'X... .... .... x...  X... .... .... ....',
+  'X... .... ..x. ....  X... .... .... ....'
+];
+/** The places of a chord's notes among its intervals. */
+const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
+/** The characters a hook can have: its rhythms, and which notes of the chord it is made of. */
+export const HOOK_MOODS = {
+  /** Around the third, the note that makes a chord sound happy or sad. */
+  tender: {
+    rhythms: SYNCOPATED_RHYTHMS,
+    openings: [
+      [FIFTH, THIRD],
+      [THIRD, FIFTH],
+      [ROOT, THIRD],
+      [THIRD, THIRD]
+    ],
+    openEndings: [FIFTH, SEVENTH],
+    restfulEndings: [ROOT, THIRD]
+  },
+  /** Leaves the root and comes home to it: dark and steady. */
+  grounded: {
+    isAroundRoot: true,
+    rhythms: EVEN_RHYTHMS,
+    openings: [
+      [ROOT, THIRD],
+      [ROOT, SEVENTH],
+      [ROOT, FIFTH],
+      [FIFTH, THIRD]
+    ],
+    openEndings: [FIFTH],
+    restfulEndings: [ROOT]
+  }
+};
+/** D4. */
+const DEFAULT_CENTER = 62;
+/** E4 to A5: above the chords, but never shrill. */
+const RANGE = { low: 64, high: 81 };
+const NOTE_SHARE = 0.85;
+/** The last note rings on for this many steps. */
+const LAST_NOTE_STEPS = 8;
+/** Tied notes reach the next one, and the last one of a half rings almost until the other half. */
+const LEGATO_SHARE = 1;
+const LEGATO_LAST_NOTE_STEPS = 14;
+const DEFAULT_CHANCE = 0.5;
+const VELOCITY = 0.9;
+/** A 16th note at techno's tempo. */
+const DEFAULT_STEP_BEATS = 0.25;
+/** Bars of the hook in its own steps: a statement and an answer, two bars each. */
+const HOOK_PATTERN_BARS = 4;
+
+/**
+ * @param {object} random
+ * @param {object} [options]
+ * @param {number} [options.stepBeats] How long a step of the rhythm is: longer at fast tempos, so that the tune stays calm.
+ * @param {object} [options.mood] One of HOOK_MOODS.
+ * @param {boolean} [options.isLegato] Ties every note to the next one; otherwise long notes leave a silence behind.
+ * @returns {{bars:number, notes:Array<object>}} The melody as notes of whatever chord sounds when it is played.
+ */
+export function createHook(
+  random,
+  { stepBeats = DEFAULT_STEP_BEATS, mood = HOOK_MOODS.tender, isLegato = false } = {}
+) {
+  const rhythm = parsePattern(random.pick(mood.rhythms));
+  const opening = random.pick(mood.openings);
+  const halves = [random.pick(mood.openEndings), random.pick(mood.restfulEndings)].map(ending => [...opening, ending]);
+  const lastNoteSteps = isLegato ? LEGATO_LAST_NOTE_STEPS : LAST_NOTE_STEPS;
+  const share = isLegato ? LEGATO_SHARE : NOTE_SHARE;
+  const notes = halves.flatMap((tones, half) =>
+    rhythm.map(({ step, velocity }, index) => {
+      const nextStep = rhythm[index + 1]?.step ?? step + lastNoteSteps;
+      return {
+        offset: (half * 2 * STEPS_PER_BAR + step) * stepBeats,
+        duration: Math.min(lastNoteSteps, nextStep - step) * stepBeats * share,
+        velocity: velocity * VELOCITY,
+        tone: tones[index]
+      };
+    })
+  );
+  return {
+    bars: (HOOK_PATTERN_BARS * STEPS_PER_BAR * stepBeats) / BEATS_PER_BAR,
+    notes,
+    isAroundRoot: mood.isAroundRoot ?? false
+  };
+}
+
+/**
+ * Plays the hook once over seventh chords.
+ * @param {number} [options.center] For a hook around the root: the note that the root is placed closest to.
+ * @returns {number} The last note, so that the next hook can carry on from there.
+ */
+export function addHook(builder, { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER }) {
+  const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
+  const tones = hook.notes.map(({ tone }, index) => ({ tone, chord: chordAt(timeline, beats[index]) }));
+  const pitches = hook.isAroundRoot
+    ? tones.map(note => pitchAroundRoot(note, center))
+    : smoothestMelody(tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone])));
+  hook.notes.forEach(({ duration, velocity }, index) => {
+    builder.note(channel, beats[index], pitches[index], duration, velocity * level);
+  });
+  return pitches.at(-1);
+}
+
+/** The chord's notes gathered around its root, so that each of them is always in the same octave. */
+function pitchAroundRoot({ chord, tone }, center) {
+  const root = nearestNote(chord.rootPc, center);
+  return nearestNote(chord.rootPc + chord.intervals[tone], root);
+}
+
+/** The note of a pitch class that is closest to a target note. */
+function nearestNote(pitchClass, target) {
+  const lowest = target - SEMITONES_PER_OCTAVE / 2;
+  return lowest + mod(pitchClass - lowest, SEMITONES_PER_OCTAVE);
+}
+
+/** Every note of a pitch class within the range of the melody. */
+function notesInRange(pitchClass) {
+  const lowest = RANGE.low + mod(pitchClass - RANGE.low, SEMITONES_PER_OCTAVE);
+  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= RANGE.high);
+}
+
+/**
+ * Picks one of the choices for each note so that the squares of the steps add up to the least: two small steps
+ * are easier to follow than one leap.
+ * @param {number[][]} choicesPerNote
+ */
+function smoothestMelody(choicesPerNote) {
+  let melodies = choicesPerNote[0].map(midi => ({ cost: 0, notes: [midi] }));
+  for (const choices of choicesPerNote.slice(1)) {
+    melodies = choices.map(midi => {
+      const continued = melodies.map(({ cost, notes }) => ({
+        cost: cost + (midi - notes.at(-1)) ** 2,
+        notes: [...notes, midi]
+      }));
+      return cheapest(continued);
+    });
+  }
+  return cheapest(melodies).notes;
+}
+
+function cheapest(melodies) {
+  return melodies.reduce((best, melody) => (melody.cost < best.cost ? melody : best));
+}
+
+/**
+ * Lets the hook visit some phrases of the sections.
+ * @param {object} builder
+ * @param {object} options
+ * @param {{bars:number, notes:Array<object>}} options.hook From createHook.
+ * @param {string[]} options.channels The lead sounds, which take turns phrase by phrase.
+ * @param {Array<object>} options.sections The sections the lead may play in. It never opens one, and never plays
+ *   two phrases in a row.
+ * @param {Array<object>} options.timeline Seventh chords.
+ * @param {object} options.random
+ * @param {number} [options.chance] How likely a phrase that may have the lead gets it.
+ * @param {number} [options.repeats] How many times in a row a visit plays the hook.
+ * @param {number} [options.center] See addHook.
+ * @returns {(bar:number) => boolean} Whether the lead plays in a bar, so that other parts can make room for it.
+ */
+export function addLead(
+  builder,
+  { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE, repeats = 1, center }
+) {
+  const sounds = random.shuffle(channels);
+  const leadBars = new Set();
+  let phraseCount = 0;
+  for (const section of sections) {
+    let rested = false;
+    const phraseBars = hook.bars * repeats;
+    for (let startBar = section.startBar; startBar + phraseBars <= section.endBar; startBar += phraseBars) {
+      const plays = rested && random.chance(chance);
+      rested = !plays;
+      if (plays) {
+        const channel = sounds[phraseCount % sounds.length];
+        let nearby = center;
+        for (let bar = startBar; bar < startBar + phraseBars; bar += hook.bars) {
+          nearby = addHook(builder, { hook, channel, startBar: bar, timeline, center: nearby });
+        }
+        for (let bar = startBar; bar < startBar + phraseBars; bar++) {
+          leadBars.add(bar);
+        }
+        phraseCount++;
+      }
+    }
+  }
+  return bar => leadBars.has(bar);
+}

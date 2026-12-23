@@ -17,6 +17,14 @@ export const PROGRESSIONS = {
     ['i', 'VII', 'VI', 'iv'],
     ['i', 'III', 'iv', 'VI']
   ],
+  /** Moody and singable: they carry the pads of a liquid drop as well as a dark bassline. */
+  drumAndBass: [
+    ['i', 'VI', 'III', 'VII'],
+    ['i', 'i', 'VI', 'VII'],
+    ['i', 'iv', 'VI', 'VII'],
+    ['VI', 'VII', 'i', 'i'],
+    ['i', 'VII', 'VI', 'iv']
+  ],
   techno: [
     ['i', 'i', 'VII', 'i'],
     ['i', 'VI', 'i', 'VII'],
@@ -53,6 +61,11 @@ export function chordAt(timeline, beat) {
     }
   }
   return current.chord;
+}
+
+/** The notes of the voiced chord that sounds at a beat. */
+export function notesAt(voicings, beat) {
+  return voicings.find(entry => beat < entry.beat + entry.duration).notes;
 }
 
 /** Voices every chord of a timeline with smooth voice leading. */

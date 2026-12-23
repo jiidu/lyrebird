@@ -1,7 +1,7 @@
 # Lyrebird: a procedural music generator and Web Audio engine for games
 
 **A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes electronic
-music, for now techno with more genres to come, and plays it live in the browser: it picks the chords, writes the
+music, techno and drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
 recordings, no samples and no runtime dependencies. One file to include.
 
@@ -54,7 +54,7 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 ## How it composes
 
 1. **Seed.** A number decides everything that is left to chance, so any song can be played again.
-2. **Harmony.** A key and a chord progression that suit techno. The parts are written over the same chords.
+2. **Harmony.** A key and a chord progression that suit the genre. The parts are written over the same chords.
 3. **Parts.** Drums, bass lines, melodies, chords and pads, each from rules of its own: which steps may play, where a
    line may leap, when a break is chopped, when a fill is due.
 4. **Arrangement.** Sections that build up, drop and breathe, as in a real track.
@@ -62,8 +62,8 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
    the same for long.
 6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
 
-The algorithms that the demo page plays have names. The first one, **lyre-1**, is the endless one-minute form of `techno`:
-`playMusic('techno', { seed: 6, form: 'short', endless: true })`.
+The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
+`playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -72,9 +72,11 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **Techno for now, more genres to come.** Distorted kicks, acid lines, chopped breakbeats, growling reese bass, dub
-  stabs and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
+- **Techno.** Distorted kicks that never skip a beat, acid lines in changing rhythms, chopped breakbeats, growling reese
+  bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
+- **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, a clean sub under a moving mid-range
+  bass, and drops that change between liquid roller, neurofunk and jump up, at 172–176 bpm.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.
@@ -86,9 +88,9 @@ may play the same code a little differently, because the algorithms keep changin
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
 
-The project is at the stage of building the algorithm and listening to how it sounds. Techno is the only genre at the
+The project is at the stage of building the algorithm and listening to how it sounds. There are two genres at the
 moment, and more will be added as their algorithms are ready. The engine also has sound effects and more instruments
-than techno uses, but nobody has tuned them by ear yet.
+than they use, but nobody has tuned them by ear yet.
 
 To hear it on your own computer, run `npm install` and `npm run build`, then open `dist/lyrebird-demo.html`. It is one
 self-contained file that works straight from disk.
@@ -132,6 +134,7 @@ The package exports the unbundled sources in `src/`, so a bundler can tree-shake
 ```js
 // Compose and play. The same seed always gives the same song.
 await sound.playMusic('techno', { seed: 7, fadeIn: 2 });
+await sound.playMusic('drumAndBass', { seed: 7 });
 
 // Options: seed, key, mode, bpm, era, and form: 'short' for a one-minute loop.
 await sound.playMusic('techno', { seed: 3, key: 'F', mode: 'minor', bpm: 130, form: 'short' });
@@ -145,8 +148,13 @@ await sound.playMusic('techno', { seed: 9, crossfade: 2 });
 // Thin the arrangement out in menus or calm moments: 0 leaves only the core parts, 1 plays everything.
 sound.setIntensity(0.3, 2);
 
+// Change the tempo while the music plays; the pitch stays.
+sound.setTempo(140);
+
 sound.stopMusic({ fadeOut: 1.5 });
 ```
+
+To save a song as a file, render it: `encodeWav(await renderSong(song, { tempo: 140 }))` gives the bytes of a WAV file.
 
 `sound.generate('techno', options)` returns the song data without playing it, and `sound.playMusic(song)` plays song data.
 
@@ -196,8 +204,8 @@ The source is plain JavaScript (ES modules, JSDoc types):
 | `src/mix`         | Mixer channels and the master bus                                               |
 | `src/instruments` | Synth, FM, rendered (piano, plucks, mallets) and drum voices, and presets       |
 | `src/music`       | Song format, builder, drum patterns, scheduler session and player               |
-| `src/compose`     | Harmony, arrangement, acid lines, breaks, gates, arpeggios and effect moves     |
-| `src/genres`      | One generator per genre: techno for now                                         |
+| `src/compose`     | Harmony, arrangement, basslines, breaks, leads, arpeggios and effect moves      |
+| `src/genres`      | One generator per genre: techno, and drum and bass                              |
 | `src/sfx`         | Sound effect presets                                                            |
 
 ## License

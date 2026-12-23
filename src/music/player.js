@@ -51,12 +51,12 @@ export class MusicPlayer {
    * Starts a song. Pre-rendered instruments are prepared first, so the returned promise resolves once
    * the music actually starts.
    * @param {object} song Song data (from a genre generator or SongBuilder).
-   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number, nextRound?:Function}} [options] Times in
-   *   seconds. nextRound gets the round that ends and returns the next one, each time the song loops.
+   * @param {{fadeIn?:number, crossfade?:number, startBeat?:number, tempo?:number, nextRound?:Function}} [options] Times in
+   *   seconds. tempo is in beats per minute, by default the song's own. nextRound gets the round that ends and returns the next one, each time the song loops.
    */
-  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0, nextRound = null } = {}) {
+  async play(song, { fadeIn = 0, crossfade = 0, startBeat = 0, tempo = song.bpm, nextRound = null } = {}) {
     const token = ++this.playToken;
-    const session = createSession(this.context, song, this.destination, { nextRound });
+    const session = createSession(this.context, song, this.destination, { nextRound, tempo });
     await session.prepare();
     if (token !== this.playToken) {
       // Another play() or stop() was called while this song was preparing.
@@ -94,6 +94,16 @@ export class MusicPlayer {
   setIntensity(level, rampSeconds = 2) {
     this.intensity = clamp(level, 0, 1);
     this.current?.setIntensity(this.intensity, this.context.currentTime, rampSeconds);
+  }
+
+  /** Changes the tempo of the playing song on the fly, in beats per minute. The pitch stays the same. */
+  setTempo(bpm) {
+    this.current?.setTempo(bpm);
+  }
+
+  /** The tempo that is playing, or null. */
+  get tempo() {
+    return this.current?.tempo ?? null;
   }
 
   get isPlaying() {

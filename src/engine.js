@@ -99,16 +99,16 @@ export class Lyrebird {
   /**
    * Plays music: a genre name (composed with options.seed etc.) or song data.
    * @param {string|object} songOrGenre
-   * @param {object} [options] Genre options plus fadeIn, crossfade and startBeat (see MusicPlayer.play),
+   * @param {object} [options] Genre options plus fadeIn, crossfade, startBeat and tempo (see MusicPlayer.play),
    *   and endless: true to compose a new round each time a genre's song loops.
    * @returns {Promise<object>} The song that is playing.
    */
   async playMusic(songOrGenre, options = {}) {
-    const { fadeIn, crossfade, startBeat, endless = false, ...genreOptions } = options;
+    const { fadeIn, crossfade, startBeat, tempo, endless = false, ...genreOptions } = options;
     const isGenre = typeof songOrGenre === 'string';
     const song = isGenre ? generateSong(songOrGenre, genreOptions) : songOrGenre;
     const nextRound = isGenre && endless ? createRoundComposer(songOrGenre, genreOptions) : null;
-    await this.music.play(song, { fadeIn, crossfade, startBeat, nextRound });
+    await this.music.play(song, { fadeIn, crossfade, startBeat, tempo, nextRound });
     return song;
   }
 
@@ -119,6 +119,11 @@ export class Lyrebird {
   /** Adaptive music: 0 calm … 1 full. See MusicPlayer.setIntensity. */
   setIntensity(level, rampSeconds) {
     this.music.setIntensity(level, rampSeconds);
+  }
+
+  /** Changes the music's tempo while it plays, in beats per minute. */
+  setTempo(bpm) {
+    this.music.setTempo(bpm);
   }
 
   /**

@@ -2,10 +2,110 @@
 
 ## Coming next
 
-- An export button.
-- Perhaps a lead synth.
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
+
+## 0.2.60
+
+- The page fits the narrowest phones whatever their font is.
+
+## 0.2.59
+
+- The soft lead of drum and bass is a warm analogue synth instead of a flute.
+
+## 0.2.58
+
+- The page has an icon of its own in the browser's tab.
+
+## 0.2.57
+
+- A calmer page: the buttons for listening are on top, the settings on a row of their own, and the visualizers in a menu.
+  Export WAV has moved to the Share or save window.
+- Your ratings opens the songs you have rated, and tells how sending them helps to improve the music.
+
+## 0.2.56
+
+- New visualizers: Night drive, a synthwave city with a neon road and windows that light up with the music, and four
+  abstract ones: Lava, Warp, Ribbons and Ridges.
+
+## 0.2.55
+
+- The Dancer visualizer is gone for now.
+
+## 0.2.54
+
+- Techno melodies hold together: the acid line has one main rhythm that it leaves once and comes back to, stays low, and
+  is less chopped. The lead plays long, tied notes that leave the root and return to it, twice in a row and in the same
+  voice for the whole round.
+
+## 0.2.53
+
+- The page opens with a new song every time, in either genre, and so does changing the genre. A link with a song in it
+  still opens that song.
+- A Not for me button beside Good song: New song stays away from songs like the ones you mark. Send to GitHub collects
+  the ratings you have not sent yet into a ready-made message to the developer.
+
+## 0.2.52
+
+- Techno sounds less sweet and wears out less quickly: its leads are lower, darker and rarer, and play bare signals of
+  roots, fifths and sevenths instead of little tunes. The stab arpeggios are slower, rarer and never follow each other.
+
+## 0.2.51
+
+- A shared link brings the genre, the tempo you chose and the version of Lyrebird along with the song. The share window
+  shows what is in it, and the page tells if the song was shared from another version and may sound different.
+- Share gives a link to the public page also when you run the demo on your own computer.
+
+## 0.2.50
+
+- A Good song button: mark the songs you like, and New song looks for more like them. Every fourth new song or so is
+  still a surprise. The likes stay in your browser, and the window of liked songs can send them to the developer as a
+  GitHub issue, to show which way the algorithms should grow.
+
+## 0.2.49
+
+- The melodies are much simpler in both genres: three notes ask, three answer, and the last one is held. The techno
+  arpeggios stay quiet while a lead plays.
+- Drum and bass has a soft, warm lead in place of the glassy bell.
+
+## 0.2.48
+
+- The development server's front page, http://localhost:8317, opens the demo page with its styles and scripts.
+
+## 0.2.47
+
+- A tempo slider changes the speed of the music while it plays, from 80 to 200 bpm, without changing its pitch. The
+  button beside it brings back the song's own tempo. In code it is `sound.setTempo(140)`.
+- An export button saves the round you hear, at the tempo you have chosen, as a lossless WAV file.
+
+## 0.2.46
+
+- Leads play clear, singable hooks in both genres: a few notes that ask, the same few that answer and come to rest, and
+  silence after them. They move in small steps, and the drum and bass breakdown introduces the hook before the drop.
+
+## 0.2.45
+
+- Techno pumps harder: the acid line, the stabs, the leads and the crashes duck further under every kick.
+
+## 0.2.44
+
+- A second genre: modern drum and bass at 172–176 bpm. A two-step beat with ghost notes and a chopped break on top, a
+  clean sub under a mid-range bass that keeps moving, and drops in three styles: liquid roller, neurofunk and jump up.
+  Everything pumps: the kick and the snare both duck the basses, the chords and the leads.
+- The demo page has a Genre menu in place of the algorithm menu. Drum and bass songs have codes that begin with lyre-2.
+
+## 0.2.43
+
+- Techno has leads: a supersaw, a gliding square and a rave hoover take turns playing a short hook now and then.
+
+## 0.2.42
+
+- The techno acid line takes a new rhythm every four bars: gallops, off-beats, stutters, threes that run over the bar
+  line, and questions with room for an answer. Slides can hold a note over a rest.
+
+## 0.2.41
+
+- The techno kick never skips a beat any more: its fills and variations only add hits, at most one double on each beat.
 
 ## 0.2.40
 

@@ -5,19 +5,27 @@
 
 import { ditherToFifteenBits } from './console-screen.js';
 import { createLevelMeter } from './levels.js';
-import { createDancerScene } from './scenes/dancer.js';
 import { createKaleidoscopeScene } from './scenes/kaleidoscope.js';
+import { createLavaScene } from './scenes/lava.js';
+import { createNightDriveScene } from './scenes/night-drive.js';
 import { createPlasmaScene } from './scenes/plasma.js';
 import { createRallyScene } from './scenes/rally.js';
 import { createRandomScene } from './scenes/random.js';
+import { createRibbonsScene } from './scenes/ribbons.js';
+import { createRidgesScene } from './scenes/ridges.js';
 import { createTunnelScene } from './scenes/tunnel.js';
+import { createWarpScene } from './scenes/warp.js';
 
 const FIXED_SCENES = {
   rally: { label: 'Rally', create: createRallyScene },
-  dancer: { label: 'Dancer', create: createDancerScene },
+  nightDrive: { label: 'Night drive', create: createNightDriveScene },
   tunnel: { label: 'Tunnel', create: createTunnelScene },
   kaleidoscope: { label: 'Kaleidoscope', create: createKaleidoscopeScene },
-  plasma: { label: 'Plasma', create: createPlasmaScene }
+  plasma: { label: 'Plasma', create: createPlasmaScene },
+  lava: { label: 'Lava', create: createLavaScene },
+  warp: { label: 'Warp', create: createWarpScene },
+  ribbons: { label: 'Ribbons', create: createRibbonsScene },
+  ridges: { label: 'Ridges', create: createRidgesScene }
 };
 /** The visualizers in the order the page offers them; the first one shows until another is chosen. */
 export const SCENES = {

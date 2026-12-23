@@ -4,11 +4,23 @@ import { INSTRUMENT_PRESETS, midiToNoteName } from '../src/index.js';
 import { prepareCanvas } from './canvas.js';
 
 const HEIGHT = 190;
-const LEGEND_HEIGHT = 20;
+const LEGEND_ROW_HEIGHT = 20;
+const LEGEND_COLUMNS = 5;
 const LABEL_WIDTH = 34;
 const WINDOW_BARS = 4;
 const UNPITCHED_ENGINES = ['drum', 'fx'];
-const PART_COLORS = ['#7aa7ff', '#ffc93c', '#ff7a66', '#62d2a2', '#c99bff'];
+const PART_COLORS = [
+  '#7aa7ff',
+  '#ffc93c',
+  '#ff7a66',
+  '#62d2a2',
+  '#c99bff',
+  '#5fd4e6',
+  '#ff9bd0',
+  '#b8e05a',
+  '#ffa552',
+  '#d0d4e0'
+];
 const COLORS = { text: '#a9adb8', grid: 'rgb(255 255 255 / 7%)', barLine: 'rgb(255 255 255 / 16%)', active: '#ffffff' };
 const SEMITONES_PER_OCTAVE = 12;
 
@@ -26,21 +38,22 @@ export function createNotesView(canvas) {
     const { context, width, height } = prepareCanvas(canvas, HEIGHT);
     const windowBeats = WINDOW_BARS * song.beatsPerBar;
     const startBeat = Math.floor((currentBeat ?? 0) / windowBeats) * windowBeats;
-    const rowHeight = (height - LEGEND_HEIGHT) / (range.highest - range.lowest + 1);
+    const rollHeight = height - Math.ceil(parts.length / LEGEND_COLUMNS) * LEGEND_ROW_HEIGHT;
+    const rowHeight = rollHeight / (range.highest - range.lowest + 1);
     const beatToX = beat => LABEL_WIDTH + ((beat - startBeat) / windowBeats) * (width - LABEL_WIDTH);
     const midiToY = midi => (range.highest - midi) * rowHeight;
     drawGrid(context, { width, height, rowHeight, range, midiToY });
     context.fillStyle = COLORS.barLine;
     for (let bar = 0; bar < WINDOW_BARS; bar++) {
-      context.fillRect(Math.round(beatToX(startBeat + bar * song.beatsPerBar)), 0, 1, height - LEGEND_HEIGHT);
+      context.fillRect(Math.round(beatToX(startBeat + bar * song.beatsPerBar)), 0, 1, rollHeight);
     }
     const sounding = parts.map(part =>
       drawPart(context, part, { startBeat, endBeat: startBeat + windowBeats, beatToX, midiToY, rowHeight, currentBeat })
     );
-    drawLegend(context, parts, sounding, height - LEGEND_HEIGHT / 2 + 2, width);
+    drawLegend(context, parts, sounding, rollHeight, width);
     if (currentBeat !== null) {
       context.fillStyle = COLORS.active;
-      context.fillRect(Math.round(beatToX(currentBeat)), 0, 1, height - LEGEND_HEIGHT);
+      context.fillRect(Math.round(beatToX(currentBeat)), 0, 1, rollHeight);
     }
   }
 
@@ -111,11 +124,12 @@ function drawPart(context, part, { startBeat, endBeat, beatToX, midiToY, rowHeig
   return [...sounding];
 }
 
-/** The parts in their colours, each with the notes it is playing at this moment. */
-function drawLegend(context, parts, sounding, y, width) {
-  const column = (width - LABEL_WIDTH) / parts.length;
+/** The parts in their colours, each with the notes it is playing at this moment, in as many rows as they need. */
+function drawLegend(context, parts, sounding, top, width) {
+  const columnWidth = (width - LABEL_WIDTH) / Math.min(parts.length, LEGEND_COLUMNS);
   parts.forEach((part, index) => {
-    const x = LABEL_WIDTH + index * column;
+    const x = LABEL_WIDTH + (index % LEGEND_COLUMNS) * columnWidth;
+    const y = top + (Math.floor(index / LEGEND_COLUMNS) + 0.5) * LEGEND_ROW_HEIGHT + 2;
     context.fillStyle = part.color;
     context.fillText(part.channel, x, y);
     const nameWidth = context.measureText(`${part.channel} `).width;

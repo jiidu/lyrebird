@@ -24,19 +24,17 @@ const GAPS = {
  * note it starts from.
  * @param {object} builder
  * @param {object} options
- * @param {Object<string, {chance:number, gaps:string[], keepEveryFourth?:boolean}>} options.parts Per channel: how
- *   likely a bar gets a gap and the kinds to pick from (keys of GAPS). keepEveryFourth leaves every fourth
- *   bar alone, for parts that have their fills there.
+ * @param {Object<string, {chance:number, gaps:string[]}>} options.parts Per channel: how likely a bar gets a gap
+ *   and the kinds to pick from (keys of GAPS).
  * @param {number} options.totalBars
  * @param {object} options.random
  */
 export function addGaps(builder, { parts, totalBars, random }) {
   const dropped = new Set();
-  for (const [channel, { chance, gaps, keepEveryFourth = false }] of Object.entries(parts)) {
+  for (const [channel, { chance, gaps }] of Object.entries(parts)) {
     const notes = builder.song.events.filter(event => event.channel === channel);
     for (let bar = 0; bar < totalBars; bar++) {
-      const isKept = bar % PHRASE_BARS === 0 || (keepEveryFourth && (bar + 1) % BEATS_PER_BAR === 0);
-      if (isKept || !random.chance(chance)) {
+      if (bar % PHRASE_BARS === 0 || !random.chance(chance)) {
         continue;
       }
       const start = bar * BEATS_PER_BAR;

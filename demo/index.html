@@ -6,7 +6,7 @@
     <title>Lyrebird – free procedural music generator and Web Audio engine for games</title>
     <meta
       name="description"
-      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
+      content="Free, open source music generator that composes techno and drum and bass live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
     />
     <meta name="author" content="JP Hakoluoto" />
     <link rel="canonical" href="https://jiidu.github.io/lyrebird/" />
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Lyrebird – music composed live in your browser" />
     <meta
       property="og:description"
-      content="Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
+      content="Free, open source music generator that composes techno and drum and bass live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API."
     />
     <meta property="og:image" content="https://raw.githubusercontent.com/jiidu/lyrebird/main/docs/demo-page.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -25,7 +25,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Lyrebird",
-        "description": "Free, open source music generator that composes techno and other electronic music live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API.",
+        "description": "Free, open source music generator that composes techno and drum and bass live in your browser. A procedural music engine and synthesizer for HTML5 games, built on the Web Audio API.",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Any modern web browser",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -34,6 +34,7 @@
         "sameAs": "https://github.com/jiidu/lyrebird"
       }
     </script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="demo.css" />
     <link id="changelog" rel="alternate" type="text/markdown" href="../CHANGELOG.md" />
   </head>
@@ -45,7 +46,10 @@
         <h1><img class="logo" src="logo.svg" alt="Lyrebird" /></h1>
         <p class="credits"><span id="version"></span> by JP Hakoluoto · GPLv3</p>
         <div class="visualizers">
-          <div id="scenes" class="scenes" role="group" aria-label="Visualizer"></div>
+          <label class="setting">
+            <span>Visualizer</span>
+            <select id="scenes"></select>
+          </label>
           <button id="full-view" class="chip" aria-pressed="false">Full view</button>
         </div>
       </div>
@@ -71,8 +75,41 @@
           <h2>Test it!</h2>
           <p id="start-hint" class="hint">Click anywhere to start the music</p>
           <p id="now-playing" class="status" aria-live="polite"></p>
+          <p id="version-note" class="status" hidden></p>
         </div>
-        <form id="song-code-form" class="song-code" novalidate>
+        <div class="song-actions">
+          <button
+            id="rate-good"
+            type="button"
+            class="chip"
+            aria-pressed="false"
+            title="New song will bring more songs like the ones you mark as good"
+          >
+            ♥ Good song
+          </button>
+          <button
+            id="rate-bad"
+            type="button"
+            class="chip"
+            aria-pressed="false"
+            title="New song will stay away from songs like the ones you mark"
+          >
+            ✕ Not for me
+          </button>
+          <button id="new-song" type="button">New song</button>
+        </div>
+      </div>
+      <div class="settings">
+        <label class="setting">
+          <span>Genre</span>
+          <select id="genre"></select>
+        </label>
+        <div class="setting tempo">
+          <label for="tempo">Tempo</label>
+          <input id="tempo" type="range" min="80" max="200" step="1" value="128" />
+          <button id="tempo-reset" type="button" class="chip" title="Back to the song's own tempo">128 bpm</button>
+        </div>
+        <form id="song-code-form" class="setting song-code" novalidate>
           <label for="song-code">Song code</label>
           <input
             id="song-code"
@@ -81,13 +118,11 @@
             spellcheck="false"
             title="The same code plays the same music for everyone. Type a code and press Enter to hear it."
           />
-          <button id="open-share" type="button" class="chip">Share</button>
-          <button id="new-song" type="button" class="chip">New song</button>
         </form>
-        <label class="algorithm">
-          <span>Algorithm</span>
-          <select id="algorithm"></select>
-        </label>
+        <div class="setting windows">
+          <button id="open-share" type="button" class="chip">Share or save</button>
+          <button id="open-ratings" type="button" class="chip" hidden>Your ratings</button>
+        </div>
       </div>
       <dl class="performance">
         <div>
@@ -138,11 +173,12 @@
 
     <dialog id="share" class="window" aria-labelledby="share-title">
       <form method="dialog" class="window-heading">
-        <h2 id="share-title">Share this song</h2>
+        <h2 id="share-title">Share or save this song</h2>
         <button class="chip">Close</button>
       </form>
       <div class="window-content share">
-        <p>Your friend hears the round that you heard when you pressed Share.</p>
+        <p id="share-summary" class="share-summary"></p>
+        <p>Your friend hears the round that you heard when you pressed Share, at the same tempo.</p>
         <div class="share-row">
           <input id="share-link" readonly aria-label="Link to the song" />
           <button id="share-copy" type="button">Copy</button>
@@ -153,9 +189,38 @@
           <li>The friend opens it and presses play, if the music does not start by itself.</li>
         </ol>
         <p class="share-note">
-          The link holds the algorithm, the seed and the round. A later version of Lyrebird may play it a little
-          differently.
+          The link holds the song code, the genre, the tempo and the version of Lyrebird. A later version may play the
+          song a little differently, and then the page says so.
         </p>
+        <h3>Save as a file</h3>
+        <p>The same round as a WAV file, which every music program opens. This takes about half a minute.</p>
+        <button id="export" type="button">Export WAV</button>
+      </div>
+    </dialog>
+
+    <dialog id="ratings" class="window" aria-labelledby="ratings-title">
+      <form method="dialog" class="window-heading">
+        <h2 id="ratings-title">Songs you have rated</h2>
+        <button class="chip">Close</button>
+      </form>
+      <div class="window-content">
+        <p>New song looks for songs like the good ones and unlike the others. The list stays in this browser.</p>
+        <section id="good-section">
+          <h3>Good</h3>
+          <ul id="good-songs" class="rated-songs"></ul>
+        </section>
+        <section id="bad-section">
+          <h3>Not for me</h3>
+          <ul id="bad-songs" class="rated-songs"></ul>
+        </section>
+        <section id="report-section">
+          <h3>Help improve the music</h3>
+          <p>
+            Your ratings show what to keep and what to fix. The button opens them on GitHub, where you can read them
+            through before you send them.
+          </p>
+          <a id="report-ratings" class="chip" target="_blank" rel="noopener">Send my ratings</a>
+        </section>
       </div>
     </dialog>
 

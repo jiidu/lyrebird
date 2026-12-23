@@ -8,6 +8,7 @@ import { ALGORITHMS } from './algorithms.js';
 const CODE_PATTERN = /^([a-z]+-\d+)\.(\d{1,10})\.(\d{1,4})$/;
 /** The page address's parameter for a song code: ?song=lyre-1.6.3 */
 const SONG_PARAMETER = 'song';
+const TEMPO_PATTERN = /^\d{2,3}$/;
 const LARGEST_SEED = 2 ** 32 - 1;
 /** New songs get seeds of at most six digits, so that their codes stay easy to read out and type. */
 const NEW_SEED_COUNT = 1_000_000;
@@ -39,14 +40,35 @@ export function parseSongCode(text) {
   return { algorithm: { ...algorithm, options: { ...algorithm.options, seed } }, round };
 }
 
-/** The song code in a page address, or an empty text. */
-export function codeInAddress(address) {
-  return new URL(address).searchParams.get(SONG_PARAMETER) ?? '';
+/**
+ * What a page address says about the song to open.
+ * @returns {{code:string, tempo:number|null, version:string|null}} code is empty if the address has none.
+ */
+export function songInAddress(address) {
+  const { searchParams } = new URL(address);
+  const tempo = searchParams.get('tempo') ?? '';
+  return {
+    code: searchParams.get(SONG_PARAMETER) ?? '',
+    tempo: TEMPO_PATTERN.test(tempo) ? Number(tempo) : null,
+    version: searchParams.get('version')
+  };
 }
 
-/** The page's address with a song code in it, so that opening it plays the song. */
-export function addressWithCode(address, code) {
+/**
+ * The page's address with a song in it, so that opening it plays the song. Details that are left out are removed.
+ * @param {string} address
+ * @param {{code:string, genre?:string, tempo?:number, version?:string}} song The code alone decides the music; genre
+ *   is there for people to read, and version tells whether the algorithms have changed since.
+ */
+export function addressWithSong(address, { code, genre, tempo, version }) {
   const url = new URL(address);
   url.searchParams.set(SONG_PARAMETER, code);
+  for (const [name, value] of Object.entries({ genre, tempo, version })) {
+    if (value === undefined) {
+      url.searchParams.delete(name);
+    } else {
+      url.searchParams.set(name, String(value));
+    }
+  }
   return url.href;
 }

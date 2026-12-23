@@ -2,10 +2,8 @@
 
 import { fillPolygon } from './projection.js';
 
-const PAINT = [206, 202, 188];
-const STRIPE = [216, 38, 28];
-const GLASS = [26, 30, 40];
-const RUBBER = [18, 18, 20];
+/** The colours of the parts, which the boxes below refer to by name. */
+const RALLY_PAINT = { body: [206, 202, 188], stripe: [216, 38, 28], glass: [26, 30, 40], rubber: [18, 18, 20] };
 const LIGHT_DIM = [150, 20, 16];
 const LIGHT_BRIGHT = [255, 96, 60];
 const LIGHT_FRAME = [40, 10, 12];
@@ -16,19 +14,19 @@ const SHADE = { back: 0.82, top: 1.1, left: 0.62, right: 0.5 };
 
 /**
  * Boxes from the ground up: [half width at the bottom, half width at the top], [bottom, top],
- * [rear, front] at the bottom and [rear, front] at the top, colour. Metres, the car's centre at zero.
+ * [rear, front] at the bottom and [rear, front] at the top, and the part whose colour it has. Metres, the car's centre at zero.
  */
 const WHEELS = [-0.74, 0.74].flatMap(x =>
-  [1.25, -1.3].map(z => ({ x, widths: [0.16, 0.16], heights: [0, 0.6], bottom: [z - 0.3, z + 0.3], color: RUBBER }))
+  [1.25, -1.3].map(z => ({ x, widths: [0.16, 0.16], heights: [0, 0.6], bottom: [z - 0.3, z + 0.3], part: 'rubber' }))
 );
 const BODY = [
-  { widths: [0.86, 0.9], heights: [0.28, 0.62], bottom: [-1.95, 1.95], color: PAINT },
-  { widths: [0.9, 0.84], heights: [0.62, 0.92], bottom: [-1.95, 1.9], top: [-1.9, 1.7], color: STRIPE },
-  { widths: [0.8, 0.62], heights: [0.92, 1.36], bottom: [-1.8, 0.8], top: [-1.35, 0.2], color: GLASS },
-  { widths: [0.64, 0.6], heights: [1.36, 1.42], bottom: [-1.4, 0.25], color: PAINT },
+  { widths: [0.86, 0.9], heights: [0.28, 0.62], bottom: [-1.95, 1.95], part: 'body' },
+  { widths: [0.9, 0.84], heights: [0.62, 0.92], bottom: [-1.95, 1.9], top: [-1.9, 1.7], part: 'stripe' },
+  { widths: [0.8, 0.62], heights: [0.92, 1.36], bottom: [-1.8, 0.8], top: [-1.35, 0.2], part: 'glass' },
+  { widths: [0.64, 0.6], heights: [1.36, 1.42], bottom: [-1.4, 0.25], part: 'body' },
   // The spoiler stands on two posts at the top of the rear window.
-  ...[-0.5, 0.5].map(x => ({ x, widths: [0.05, 0.05], heights: [1.2, 1.46], bottom: [-1.62, -1.45], color: STRIPE })),
-  { widths: [0.7, 0.7], heights: [1.44, 1.52], bottom: [-1.85, -1.4], color: STRIPE }
+  ...[-0.5, 0.5].map(x => ({ x, widths: [0.05, 0.05], heights: [1.2, 1.46], bottom: [-1.62, -1.45], part: 'stripe' })),
+  { widths: [0.7, 0.7], heights: [1.44, 1.52], bottom: [-1.85, -1.4], part: 'stripe' }
 ];
 /** Flat details on the back of the car: [left, right, bottom, top]. */
 const TAIL_LIGHTS = [
@@ -42,11 +40,12 @@ const REAR = -1.97;
  * @param {{x:number, y:number, z:number, yaw:number, pitch:number}} pose pitch is the slope of the road under the
  *   car, in radians, uphill positive.
  * @param {number} glow Tail light brightness, 0–1.
+ * @param {object} [paint] The colours of the parts.
  */
-export function drawCar(context, view, pose, glow) {
+export function drawCar(context, view, pose, glow, paint = RALLY_PAINT) {
   const place = createPlacer(view, pose);
   for (const box of [...WHEELS, ...BODY]) {
-    drawBox(context, place, box);
+    drawBox(context, place, { ...box, color: paint[box.part] });
   }
   const lights = LIGHT_DIM.map((channel, index) => channel + (LIGHT_BRIGHT[index] - channel) * glow);
   for (const [left, right, bottom, top] of TAIL_LIGHTS) {

@@ -1,6 +1,7 @@
 /* The rally stage: an endless gravel road through pines, computed from its distance along the road. */
 
 import { FAR, fillPolygon, fogged, cssColor, mixColor } from './projection.js';
+import { scatter } from './scatter.js';
 
 export const HAZE = [178, 92, 58];
 const SKY_TOP = [22, 24, 44];
@@ -134,10 +135,4 @@ function drawPine(context, view, x, z, height) {
     fillPolygon(context, [point(-halfWidth, base), point(0, top), point(0, base)], lit);
     fillPolygon(context, [point(0, base), point(0, top), point(halfWidth, base)], shaded);
   }
-}
-
-/** A repeatable pseudo-random number in [0, 1) for a whole number: the same place always looks the same. */
-function scatter(index) {
-  const value = Math.sin(index * 127.1 + 11.7) * 43758.5453;
-  return value - Math.floor(value);
 }

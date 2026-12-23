@@ -4,7 +4,7 @@ import { createRandomScene } from '../../demo/stage/scenes/random.js';
 
 test('the random visualizer shows another scene every four bars and keeps it in between', () => {
   const drawn = [];
-  const scenes = ['rally', 'dancer', 'tunnel'].map(name => () => ({ draw: () => drawn.push(name) }));
+  const scenes = ['rally', 'plasma', 'tunnel'].map(name => () => ({ draw: () => drawn.push(name) }));
   const random = createRandomScene(scenes);
   const phrases = 40;
   for (let beat = 0; beat < phrases * 16; beat++) {

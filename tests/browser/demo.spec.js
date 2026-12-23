@@ -1,6 +1,7 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -30,11 +31,18 @@ const BUILT_PAGE_FILE_URL = pathToFileURL(resolve('dist/lyrebird-demo.html')).hr
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
   test(`${url}: the algorithm plays at once, seeks and stops`, async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto(url);
+    await page.goto(`${url}?song=lyre-1.6.1`);
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
+    const iconWidth = await page.evaluate(async () => {
+      const icon = new Image();
+      icon.src = document.querySelector('link[rel="icon"]').href;
+      await icon.decode();
+      return icon.naturalWidth;
+    });
+    expect(iconWidth, 'the icon loads').toBeGreaterThan(0);
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
-    await expect(page.getByRole('combobox', { name: 'Algorithm' })).toHaveValue('lyre-1');
+    await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-1');
     const playButton = page.locator('#play');
 
     // The song starts by itself when the browser lets it.
@@ -172,13 +180,12 @@ test('every visualizer draws its own moving picture, and full view hides the pla
   const errors = collectErrors(page);
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
-  const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
-  await expect(buttons).toHaveCount(6);
-  await expect(buttons.first()).toHaveText('Random');
-  await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
-  for (const button of await buttons.all()) {
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const menu = page.getByRole('combobox', { name: 'Visualizer' });
+  await expect(menu).toHaveValue('random');
+  const names = await menu.locator('option').allTextContents();
+  expect(names).toHaveLength(10);
+  for (const name of names) {
+    await menu.selectOption(name);
     const drawn = await snapshot();
     await expect.poll(snapshot).not.toBe(drawn);
     // Settings left on the shared canvas would tear the next visualizer's polygons apart.
@@ -188,7 +195,6 @@ test('every visualizer draws its own moving picture, and full view hides the pla
     });
     expect(settings).toEqual({ lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', globalAlpha: 1 });
   }
-  await expect(page.locator('#scenes [aria-pressed="true"]')).toHaveCount(1);
 
   const fullView = page.getByRole('button', { name: 'Full view' });
   await fullView.click();
@@ -206,7 +212,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno']);
+  expect(names).toEqual(['function', 'function', 'techno,drumAndBass']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -219,7 +225,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     await page.getByRole('button', { name: 'Patch notes' }).click();
     const sections = dialog.locator('section');
     await expect(sections.nth(0)).toContainText('Coming next');
-    await expect(sections.nth(0)).toContainText('export button');
+    await expect(sections.nth(0)).toContainText('more algorithms');
     await expect(sections.nth(1).getByRole('heading')).toHaveText(version);
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toBeHidden();
@@ -235,6 +241,12 @@ test('the info window of the built page tells the size of the engine and its tec
   await expect(dialog).toContainText('Web Audio API');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('the front page of the development server opens the demo page and keeps the song code', async ({ page }) => {
+  await page.goto('/?song=lyre-2.7.1');
+  await expect(page).toHaveURL(/\/demo\/index\.html\?song=lyre-2\.7\.1$/);
+  await expect(page.getByRole('textbox', { name: 'Song code' })).toHaveValue('lyre-2.7.1');
 });
 
 test('the page links to its source code', async ({ page }) => {
@@ -271,6 +283,145 @@ test('a song code in the address or in the field plays its round, and a wrong on
   expect(errors).toEqual([]);
 });
 
+test('the genre menu switches the music that plays, and a song code switches the menu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-1.6.1');
+  const genre = page.getByRole('combobox', { name: 'Genre' });
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  const status = page.locator('#now-playing');
+  await expect(genre.locator('option')).toHaveText(['Techno', 'Drum and bass']);
+  await expect(status).toContainText('Now playing');
+
+  await genre.selectOption('Drum and bass');
+  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await expect(status).toContainText(/17[246] bpm/);
+  const channels = () => page.evaluate(() => Object.keys(window.lyrebird.music.song.channels));
+  await expect.poll(channels).toContain('sub');
+  const beat = () => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0);
+  await expect.poll(beat).toBeGreaterThan(1);
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await field.fill('lyre-1.6.1');
+  await field.press('Enter');
+  await expect(genre).toHaveValue('lyre-1');
+  await expect.poll(channels).toContain('acid');
+  expect(errors).toEqual([]);
+});
+
+test("the tempo slider changes the speed while the song plays, and its button brings back the song's own", async ({
+  page
+}) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-1.6.1');
+  const slider = page.getByRole('slider', { name: 'Tempo' });
+  const reset = page.locator('#tempo-reset');
+  const status = page.locator('#now-playing');
+  const tempo = () => page.evaluate(() => Math.round(window.lyrebird.music.tempo));
+  await expect(status).toContainText('Now playing');
+  await expect.poll(tempo).toBeGreaterThan(0);
+  const ownTempo = await tempo();
+  await expect(reset).toBeDisabled();
+
+  await slider.fill('180');
+  expect(await tempo()).toBe(180);
+  await expect(status).toContainText('180 bpm');
+  // Seeking, and stopping and starting the same song, keep the chosen tempo.
+  await seekTo(page, 0.5);
+  await expect.poll(tempo).toBe(180);
+  await page.locator('#play').click();
+  await page.locator('#play').click();
+  await expect.poll(tempo).toBe(180);
+
+  await reset.click();
+  expect(await tempo()).toBe(ownTempo);
+  await slider.fill('90');
+  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Drum and bass');
+  await expect(status).toContainText(/17[246] bpm/);
+  expect(errors).toEqual([]);
+});
+
+test('the export button downloads the round as a WAV file at the chosen tempo', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html?song=lyre-2.6.1');
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveAccessibleName('Play');
+  await page.getByRole('slider', { name: 'Tempo' }).fill('200');
+  await page.getByRole('button', { name: 'Share or save' }).click();
+  const button = page.getByRole('dialog').locator('#export');
+  const downloading = page.waitForEvent('download');
+  await button.click();
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveText(/^Exporting [1-9]\d* %$/, { timeout: 30000 });
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('lyrebird-lyre-2.6.1.wav');
+  const file = await readFile(await download.path());
+  expect(file.toString('latin1', 0, 4)).toBe('RIFF');
+  // 192 beats at 200 bpm and a tail of three seconds, in 16-bit stereo at 44.1 kHz.
+  const seconds = (file.length - 44) / (44100 * 2 * 2);
+  expect(seconds).toBeCloseTo((192 * 60) / 200 + 3, 1);
+  await expect(button).toHaveText('Export WAV');
+  await expect(button).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('rated songs are remembered, can be played again and are ready to send to GitHub once', async ({
+  page,
+  context
+}) => {
+  const errors = collectErrors(page);
+  // The test must not depend on GitHub, nor send anything there.
+  await context.route('https://github.com/**', route => route.fulfill({ body: 'GitHub' }));
+  await page.goto('/demo/index.html?song=lyre-2.6.2');
+  const good = page.getByRole('button', { name: 'Good song' });
+  const bad = page.getByRole('button', { name: 'Not for me' });
+  const openList = page.getByRole('button', { name: /^Your ratings/ });
+  const send = page.getByRole('link', { name: /^Send my ratings/ });
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
+  await expect(openList).toBeHidden();
+  await expect(send).toBeHidden();
+  await bad.click();
+  await good.click();
+  await expect(good).toHaveAttribute('aria-pressed', 'true');
+  await expect(bad).toHaveAttribute('aria-pressed', 'false');
+
+  await page.goto('/demo/index.html?song=lyre-1.7.1');
+  await expect(good).toHaveAttribute('aria-pressed', 'false');
+  await bad.click();
+  await openList.click();
+  await expect(send).toHaveText('Send my ratings (2)');
+  const [issue] = await Promise.all([context.waitForEvent('page'), send.click()]);
+  const report = new URL(issue.url());
+  expect(report.origin + report.pathname).toBe('https://github.com/jiidu/lyrebird/issues/new');
+  expect(report.searchParams.get('body')).toMatch(
+    /sound good:\s+- `lyre-2\.6\.2`.*do not sound good:\s+- `lyre-1\.7\.1`/s
+  );
+  await issue.close();
+  await expect(send).toBeHidden();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
+  await openList.click();
+  await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(field).toHaveValue('lyre-2.6.2');
+  await good.click();
+  await expect(openList).toHaveText('Your ratings (1)');
+  expect(errors).toEqual([]);
+});
+
+test('without a song in the address the page opens with a new one', async ({ page, context }) => {
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  await page.goto('/demo/index.html');
+  await expect(field).toHaveValue(/^lyre-[12]\.\d{1,6}\.\d$/);
+  const first = await field.inputValue();
+  const another = await context.newPage();
+  await another.goto('/demo/index.html');
+  await expect(another.getByRole('textbox', { name: 'Song code' })).not.toHaveValue(first);
+});
+
 test('the new song button plays another song from its first round, also when nothing plays', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/demo/index.html?song=lyre-1.6.3');
@@ -291,22 +442,41 @@ test('the new song button plays another song from its first round, also when not
   expect(errors).toEqual([]);
 });
 
-for (const [url, expected] of [
-  ['/demo/index.html', /^http.*\/demo\/index\.html\?song=lyre-1\.42\.\d$/],
-  [BUILT_PAGE_FILE_URL, /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-1\.42\.\d$/]
-]) {
-  test(`${url}: the share window tells how to share and copies what to send`, async ({ page, context }) => {
+const SHARED_LINK =
+  /^https:\/\/jiidu\.github\.io\/lyrebird\/\?song=lyre-2\.42\.\d&genre=Drum\+and\+bass&tempo=150&version=[\d.]+$/;
+
+for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
+  test(`${url}: the share window tells what it shares and copies a link with all of it`, async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto(`${url}?song=lyre-1.42.3`);
-    await page.getByRole('button', { name: 'Share' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Share this song' });
+    await page.goto(`${url}?song=lyre-2.42.3`);
+    await page.getByRole('slider', { name: 'Tempo' }).fill('150');
+    await page.getByRole('button', { name: 'Share or save' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Share or save this song' });
     await expect(dialog.getByRole('listitem')).toHaveCount(3);
-    await expect(dialog.getByRole('textbox')).toHaveValue(expected);
+    await expect(dialog).toContainText(/Drum and bass · 150 bpm · round \d · lyre-2\.42\.\d/);
+    await expect(dialog.getByRole('textbox')).toHaveValue(SHARED_LINK);
     await dialog.getByRole('button', { name: 'Copy' }).click();
     await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toMatch(expected);
+    expect(copied).toMatch(SHARED_LINK);
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(dialog).toBeHidden();
   });
 }
+
+test('a shared link opens the same genre, round and tempo, and tells if it comes from another version', async ({
+  page
+}) => {
+  await page.goto('/demo/index.html?song=lyre-2.42.3&genre=Drum+and+bass&tempo=150&version=0.0.1');
+  await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-2');
+  await expect(page.locator('#now-playing')).toContainText('150 bpm · round 3');
+  await expect.poll(() => page.evaluate(() => Math.round(window.lyrebird.music.tempo))).toBe(150);
+  const note = page.locator('#version-note');
+  await expect(note).toContainText('version 0.0.1');
+  // The address keeps the changed tempo, so reloading the page does too.
+  await expect(page).toHaveURL(/\?song=lyre-2\.42\.3&tempo=150$/);
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(note).toBeHidden();
+  await expect(page).toHaveURL(/\?song=lyre-2\.\d+\.1$/);
+});

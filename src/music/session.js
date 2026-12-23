@@ -23,11 +23,13 @@ const SECONDS_PER_MINUTE = 60;
  * @param {object} [options]
  * @param {(song:object) => object} [options.nextRound] Called each time the song loops, with the round that
  *   ends; returns the song to play next through the same instruments and effects.
+ * @param {number} [options.tempo] Beats per minute to play at, if not the song's own bpm.
  */
-export function createSession(context, firstSong, destination, { nextRound = null } = {}) {
+export function createSession(context, firstSong, destination, { nextRound = null, tempo = firstSong?.bpm } = {}) {
   validateSong(firstSong);
+  validateTempo(tempo);
   let song = firstSong;
-  const secondsPerBeat = SECONDS_PER_MINUTE / song.bpm;
+  let secondsPerBeat = SECONDS_PER_MINUTE / tempo;
   const output = context.createGain();
   const eraTone = song.era ? createEraTone(context, song.era, destination) : null;
   output.connect(eraTone ? eraTone.input : destination);
@@ -67,6 +69,10 @@ export function createSession(context, firstSong, destination, { nextRound = nul
     started: false,
     startTime: 0,
     startBeat: 0,
+    /** The tempo before startTime, which a change of tempo moves to the moment of the change. */
+    earlierSecondsPerBeat: secondsPerBeat,
+    /** Everything before this has been handed to the audio clock. */
+    scheduledUntil: 0,
     loopOffset: 0,
     event: 0,
     automation: 0,
@@ -104,7 +110,26 @@ export function createSession(context, firstSong, destination, { nextRound = nul
   }
 
   function timeToBeat(time) {
-    return cursor.startBeat + (time - cursor.startTime) / secondsPerBeat;
+    const tempoThen = time < cursor.startTime ? cursor.earlierSecondsPerBeat : secondsPerBeat;
+    return cursor.startBeat + (time - cursor.startTime) / tempoThen;
+  }
+
+  /**
+   * Changes the tempo while the song plays. The notes that are already on the audio clock keep their times, so the
+   * new tempo starts right after them, a fraction of a second from now.
+   */
+  function setTempo(bpm) {
+    validateTempo(bpm);
+    const changeTime = Math.max(cursor.scheduledUntil, cursor.startTime);
+    const changeBeat = timeToBeat(changeTime);
+    if (changeTime > cursor.startTime) {
+      cursor.earlierSecondsPerBeat = secondsPerBeat;
+    }
+    cursor.startTime = changeTime;
+    cursor.startBeat = changeBeat;
+    secondsPerBeat = SECONDS_PER_MINUTE / bpm;
+    delay.setTime(delaySettings.beats * secondsPerBeat, changeTime);
+    tracks.forEach(({ channel }) => channel.setTempo(secondsPerBeat, changeTime));
   }
 
   function firstIndexAtOrAfter(list, beat) {
@@ -117,6 +142,8 @@ export function createSession(context, firstSong, destination, { nextRound = nul
       started: true,
       startTime,
       startBeat,
+      earlierSecondsPerBeat: secondsPerBeat,
+      scheduledUntil: startTime,
       loopOffset: 0,
       event: firstIndexAtOrAfter(song.events, startBeat),
       automation: firstIndexAtOrAfter(song.automation, startBeat),
@@ -166,6 +193,7 @@ export function createSession(context, firstSong, destination, { nextRound = nul
     if (!cursor.started || cursor.finished) {
       return !cursor.finished;
     }
+    cursor.scheduledUntil = Math.max(cursor.scheduledUntil, untilTime);
     const untilBeat = timeToBeat(untilTime);
     for (;;) {
       const segmentEnd = cursor.loopOffset + song.lengthBeats;
@@ -240,7 +268,11 @@ export function createSession(context, firstSong, destination, { nextRound = nul
     get song() {
       return song;
     },
-    secondsPerBeat,
+    /** Beats per minute now, which setTempo can move away from the song's own bpm. */
+    get tempo() {
+      return SECONDS_PER_MINUTE / secondsPerBeat;
+    },
+    setTempo,
     prepare,
     start,
     scheduleUntil,
@@ -302,6 +334,12 @@ function validateNextRound(previous, next) {
   const missing = Object.keys(next.channels).find(name => !previous.channels[name]);
   if (missing) {
     throw new Error(`The next round uses channel "${missing}", which the song does not have`);
+  }
+}
+
+function validateTempo(bpm) {
+  if (!(bpm > 0 && Number.isFinite(bpm))) {
+    throw new Error(`The tempo must be a positive number of beats per minute (got ${bpm})`);
   }
 }
 

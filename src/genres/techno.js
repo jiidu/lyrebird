@@ -3,16 +3,17 @@
  *   intro → groove → acid → breakdown → peak → groove 2 → outro
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
- * acid line over the chord's own notes that mutates a few steps every eight bars while its filter sweeps, a
+ * acid line over the chord's own notes that leaves its rhythm for another and comes back while its filter sweeps, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
-import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, voiceTimeline } from '../compose/harmony.js';
-import { addAcidLine } from '../compose/acid.js';
+import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
+import { addAcidLine, createAcidRhythms } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
-import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
+import { LEAD_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
+import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -67,8 +68,8 @@ const DOUBLE_KICKS = [
 ];
 const DOUBLE_KICK_BARS = 4;
 const DOUBLE_KICK_CHANCE = 0.3;
-/** Fills that end every eighth bar: the kick stumbles, doubles up or drops out before the downbeat. */
-const KICK_FILLS = ['X...X...X.......', 'X...X..X..X.X.xx', 'X..X..X.X..X..X.', 'X...X...x.x.xxxx'];
+/** Fills that end every eighth bar: double kicks on several beats. Like every kick pattern, they never skip a beat. */
+const KICK_FILLS = ['X...X...X..XX..X', 'X...X..XX..XXX..', 'X..XX...XX..X..X', 'X...XX..X..XX..X'];
 const KICK_FILL_BARS = 8;
 /** Tom fills over the last beats of a phrase, as [16th step, MIDI note]: falling, tumbling and galloping. */
 const TOM_FILLS = [
@@ -112,13 +113,11 @@ const CLOSED_HAT_BARS = [
 /** The closed hats change speed this often. */
 const CLOSED_HAT_PHRASE_BARS = 2;
 /**
- * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often, the kick seldom. The
- * acid line, the open hat and the snares never do, because they carry the groove.
+ * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often. The kicks, the acid
+ * line, the open hat and the snares never do, because they carry the groove.
  */
 const RHYTHM_GAPS = {
   reese: { chance: 0.4, gaps: ['beat'] },
-  kick: { chance: 0.25, gaps: ['beat'], keepEveryFourth: true },
-  breakKick: { chance: 0.35, gaps: ['notes'] },
   breakHat: { chance: 0.35, gaps: ['beat'] },
   closedHat: { chance: 0.25, gaps: ['beat'] },
   shaker: { chance: 0.35, gaps: ['beat', 'tail'] },
@@ -132,7 +131,10 @@ const EFFECT_MOVES = {
   clap: { longReverb: 0.4, delay: 0.5 },
   rim: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7 },
-  pad: { phaser: 0.7, delay: 0.5 }
+  pad: { phaser: 0.7, delay: 0.5 },
+  sawLead: { delay: 0.7, longReverb: 0.5 },
+  squareLead: { phaser: 0.7, delay: 0.75 },
+  hooverLead: { flanger: 0.6, longReverb: 0.5 }
 };
 /**
  * Filter sweeps and LFO wobble: a second layer of moves that runs beside EFFECT_MOVES. cutoff
@@ -187,8 +189,8 @@ const CRASH_PUSH_BEATS = 1.5;
 /** Steps per bar of the acid line that jump to the seventh or the high third of the chord. */
 const ACID_TENSION = 2;
 
-/** The acid line's gate takes a new motion every half bar. */
-const ACID_GATE_BEATS = 2;
+/** The acid line's gate takes a new motion for every pass of the two-bar loop, so that it shapes whole phrases. */
+const ACID_GATE_BEATS = 8;
 /**
  * Glide times of the acid line's slides in seconds, as [start, end] of two bars: snappy, stretching out and
  * rubbery. The longest just fits in a 16th note at the fastest tempo, so every slide arrives in tune.
@@ -202,18 +204,18 @@ const ACID_GLIDE_MOTIONS = [
 ];
 const ACID_GLIDE_BEATS = 8;
 /**
- * The sounds the acid line changes between every four bars (see voiceAt in compose/acid.js): the plain 303,
- * hollow, long and dark, an octave up and bright, plucky, and an octave down as a growl.
+ * The sounds the acid line changes between every eight bars (see voiceAt in compose/acid.js): the plain 303,
+ * hollow, long and dark, an octave up, plucky, and an octave down as a growl. Only one goes up: the line belongs low.
  */
 const ACID_VOICES = [
   { wave: 'sawtooth' },
   { wave: 'square', decayScale: 0.5, cutoff: 1.4 },
   { wave: 'sawtooth', decayScale: 3, cutoff: 0.3 },
   { wave: 'square', decayScale: 2, cutoff: 0.6, octave: 1 },
-  { wave: 'sawtooth', decayScale: 0.35, cutoff: 2.5, octave: 1 },
+  { wave: 'sawtooth', decayScale: 0.35, cutoff: 2.5 },
   { wave: 'sawtooth', decayScale: 1.5, cutoff: 1.8, octave: -1 }
 ];
-const ACID_VOICE_BARS = 4;
+const ACID_VOICE_BARS = 8;
 
 /**
  * The 'acid' preset with an edge: accents open the filter further, there is a little more drive, and notes
@@ -321,6 +323,27 @@ const SHARP_SNARE = {
 };
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
+/** The leads, all kept dark: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
+const SAW_LEAD = {
+  ...INSTRUMENT_PRESETS.supersawLead,
+  oscillators: [{ wave: 'sawtooth', unison: 5, spread: 34, width: 0.8 }],
+  filter: { ...INSTRUMENT_PRESETS.supersawLead.filter, frequency: 1500 },
+  amp: { attack: 0.004, decay: 0.25, sustain: 0.6, release: 0.18 },
+  vibrato: null
+};
+const SQUARE_LEAD = { ...INSTRUMENT_PRESETS.squareLead, body: { drive: 2 } };
+const HOOVER_LEAD = {
+  engine: 'synth',
+  oscillators: [
+    { wave: 'sawtooth', unison: 4, spread: 60, width: 0.6 },
+    { wave: 'square', octave: -1, gain: 0.35 }
+  ],
+  filter: { frequency: 2200, q: 1.2, envelope: 0.8, decay: 0.3, sustain: 0.5, keyTrack: 0.3 },
+  amp: { attack: 0.008, decay: 0.3, sustain: 0.75, release: 0.12 },
+  pitch: { amount: -5, decay: 0.12 },
+  body: { drive: 2.5 },
+  gain: 0.18
+};
 /** A burst of white noise that opens an ambient moment and is left to echo away. */
 const NOISE_HISS = {
   engine: 'synth',
@@ -329,6 +352,9 @@ const NOISE_HISS = {
   amp: { attack: 0.005, decay: 0.1, sustain: 1, release: 0.2 },
   gain: 0.3
 };
+
+/** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 200, minIntensity: 0.6 };
 
 const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
@@ -355,7 +381,7 @@ const CHANNELS = {
     volume: -7,
     delay: 0.18,
     reverb: 0.1,
-    sidechain: 0.2,
+    sidechain: 0.5,
     highpass: 90,
     minIntensity: 0.4,
     inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, DISTORTION, ACID_CRUSHER, ACID_WOBBLE, PHASER, FLANGER]
@@ -376,7 +402,7 @@ const CHANNELS = {
     delay: 0.5,
     reverb: 0.4,
     pan: -0.2,
-    sidechain: 0.5,
+    sidechain: 0.7,
     highpass: 300,
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
@@ -387,17 +413,30 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
+  sawLead: { instrument: SAW_LEAD, volume: -5, ...LEAD_CHANNEL },
+  squareLead: { instrument: SQUARE_LEAD, volume: -13, ...LEAD_CHANNEL, inserts: [PHASER] },
+  hooverLead: { instrument: HOOVER_LEAD, volume: -10, ...LEAD_CHANNEL, inserts: [FLANGER] },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
-  crash: { instrument: 'crash', volume: -7, reverb: 0.3 },
+  crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
 
+const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
+/** C4, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
+const LEAD_CENTER = 60;
+const LEAD_CHANCE = 0.75;
+/** The hook is heard twice in a row, over two chords, so that it settles in the ear. */
+const LEAD_REPEATS = 2;
+const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
+
 const STAB_BEATS = 0.4;
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
-const ARP_CHANCE = 0.45;
+const ARP_CHANCE = 0.3;
+/** Notes per beat: no faster than 16ths, so that the arpeggio is a pattern and not a flurry. */
+const ARP_RATES = [2, 3, 4];
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
 /**
@@ -438,14 +477,15 @@ export function generateTechno(options = {}) {
     random: roundRandom('acid'),
     tension: ACID_TENSION,
     gateAt: createKnobMotion(roundRandom('acid gate'), totalBars, {
-      motions: AGGRESSIVE_GATE_MOTIONS,
+      motions: LEAD_GATE_MOTIONS,
       beatsPerMotion: ACID_GATE_BEATS
     }),
     glideAt: createKnobMotion(roundRandom('acid glide'), totalBars, {
       motions: ACID_GLIDE_MOTIONS,
       beatsPerMotion: ACID_GLIDE_BEATS
     }),
-    voiceAt: createAcidVoices(roundRandom('acid voice'))
+    voiceAt: createAcidVoices(roundRandom('acid voice')),
+    rhythmAt: createAcidRhythms(roundRandom('acid rhythm'))
   });
   addReese(builder, {
     sections: sectionsNamed(sections, ...Object.keys(REESE_OPENNESS)),
@@ -455,8 +495,20 @@ export function generateTechno(options = {}) {
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
+  const leadPlaysAt = addLead(builder, {
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    repeats: LEAD_REPEATS,
+    center: LEAD_CENTER,
+    chance: LEAD_CHANCE,
+    // One sound for the whole round: the same tune in another voice would sound like another tune.
+    channels: [roundRandom('lead sound').pick(LEAD_CHANNELS)],
+    sections: sectionsNamed(sections, ...LEAD_SECTIONS),
+    timeline: seventhTimeline,
+    random: roundRandom('lead')
+  });
   addStabsAndPads(builder, sections, seventhTimeline, {
     random: roundRandom('stabs'),
+    leadPlaysAt,
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
@@ -597,20 +649,25 @@ function addReese(builder, { sections, timeline, gateAt }) {
   }
 }
 
-function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
+function addStabsAndPads(builder, sections, timeline, { random, gateAt, leadPlaysAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
-  const chordNotesAt = beat => chordNotesIn(voiced, beat);
+  const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
+    let playsArp = false;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
-      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then.
-      if (bar > startBar && random.chance(ARP_CHANCE)) {
+      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then, but never over
+      // the lead, since two melodies at once would be hard to follow, and never twice in a row.
+      const drawsArp = bar > startBar && random.chance(ARP_CHANCE);
+      playsArp = drawsArp && !playsArp && !leadPlaysAt(bar);
+      if (playsArp) {
         addRateArp(builder, {
           channel: 'stab',
           startBeat: beatOf(bar),
           beats: beatOf(STAB_PHRASE_BARS),
           chordNotesAt,
+          rates: ARP_RATES,
           random
         });
       } else {
@@ -627,11 +684,6 @@ function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
       entry.notes.map(midi => ({ beat: entry.beat, duration: entry.duration, midi, velocity: 0.7 }))
     );
   }
-}
-
-/** The notes of the chord that sounds at a beat. */
-function chordNotesIn(voicings, beat) {
-  return voicings.find(entry => beat < entry.beat + entry.duration).notes;
 }
 
 function addStabPhrase(builder, { bar, rhythm, chordNotesAt, gateAt }) {
@@ -690,7 +742,7 @@ function addAmbientPads(builder, sections, { key, round, chordRandom, arpRandom 
         // The pads and the hiss have the first chord to themselves.
         startBeat: beatOf(section.startBar + AMBIENT_BARS_PER_CHORD),
         beats: sectionBeats - beatsPerChord,
-        chordNotesAt: beat => chordNotesIn(arpVoicings, beat),
+        chordNotesAt: beat => notesAt(arpVoicings, beat),
         random: arpRandom,
         ...mood.arp
       });

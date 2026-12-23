@@ -11,6 +11,10 @@ const DEFAULT_SAMPLE_RATE = 44100;
 /** Extra time after the last note so reverb and delay tails are not cut off. */
 const TAIL_SECONDS = 3;
 const START_OFFSET_SECONDS = 0.02;
+/** Notes are created this far ahead while a song renders: thousands of waiting ones would slow it down badly. */
+const SCHEDULE_AHEAD_SECONDS = 1;
+/** How often a render tells how far it is. */
+const PROGRESS_MILLISECONDS = 200;
 
 function createOfflineContext(seconds, sampleRate) {
   const OfflineContextClass = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
@@ -23,18 +27,50 @@ function createOfflineContext(seconds, sampleRate) {
 /**
  * Renders a song (or part of it) through the same mixer and master chain as live playback.
  * @param {object} song
- * @param {{seconds?:number, startBeat?:number, sampleRate?:number}} [options] seconds defaults to the rest of the song plus its tail.
+ * @param {{seconds?:number, startBeat?:number, sampleRate?:number, tempo?:number, onProgress?:(share:number) => void}} [options]
+ *   seconds defaults to the rest of the song plus its tail, tempo (beats per minute) to the song's own. onProgress is
+ *   called now and then with how much is ready, 0–1.
  * @returns {Promise<AudioBuffer>}
  */
-export async function renderSong(song, { seconds, startBeat = 0, sampleRate = DEFAULT_SAMPLE_RATE } = {}) {
-  const duration = seconds ?? ((song.lengthBeats - startBeat) * 60) / song.bpm + TAIL_SECONDS;
+export async function renderSong(
+  song,
+  { seconds, startBeat = 0, sampleRate = DEFAULT_SAMPLE_RATE, tempo = song.bpm, onProgress = null } = {}
+) {
+  const duration = seconds ?? ((song.lengthBeats - startBeat) * 60) / tempo + TAIL_SECONDS;
   const context = createOfflineContext(duration, sampleRate);
   const master = createMaster(context, { masterVolume: 1, musicVolume: 1 });
-  const session = createSession(context, song, master.music);
+  const session = createSession(context, song, master.music, { tempo });
   await session.prepare({ yieldBetweenChannels: false });
   session.start(START_OFFSET_SECONDS, startBeat);
-  session.scheduleUntil(seconds === undefined ? duration - TAIL_SECONDS : duration);
-  return context.startRendering();
+  scheduleWhileRendering(context, session, seconds === undefined ? duration - TAIL_SECONDS : duration);
+  return renderWithProgress(context, duration, onProgress);
+}
+
+/** Pauses the render once in a while to schedule the next notes. Firefox cannot pause, so it gets them all at once. */
+function scheduleWhileRendering(context, session, endTime) {
+  if (!context.suspend) {
+    session.scheduleUntil(endTime);
+    return;
+  }
+  const scheduleFrom = time => session.scheduleUntil(Math.min(endTime, time + 2 * SCHEDULE_AHEAD_SECONDS));
+  scheduleFrom(0);
+  for (let time = SCHEDULE_AHEAD_SECONDS; time < endTime - SCHEDULE_AHEAD_SECONDS; time += SCHEDULE_AHEAD_SECONDS) {
+    context.suspend(time).then(() => {
+      scheduleFrom(time);
+      return context.resume();
+    });
+  }
+}
+
+async function renderWithProgress(context, duration, onProgress) {
+  const timer = onProgress
+    ? setInterval(() => onProgress(Math.min(1, context.currentTime / duration)), PROGRESS_MILLISECONDS)
+    : null;
+  try {
+    return await context.startRendering();
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 /**
