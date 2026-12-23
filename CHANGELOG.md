@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.52
+
+- Techno sounds less sweet and wears out less quickly: its leads are lower, darker and rarer, and play bare signals of
+  roots, fifths and sevenths instead of little tunes. The stab arpeggios are slower, rarer and never follow each other.
+
 ## 0.2.51
 
 - A shared link brings the genre, the tempo you chose and the version of Lyrebird along with the song. The share window

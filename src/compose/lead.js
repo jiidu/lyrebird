@@ -22,16 +22,33 @@ const RHYTHMS = [
 ];
 /** The places of a chord's notes among its intervals. */
 const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
-const OPENINGS = [
-  [FIFTH, THIRD],
-  [THIRD, FIFTH],
-  [ROOT, THIRD],
-  [THIRD, THIRD]
-];
-const OPEN_ENDINGS = [FIFTH, SEVENTH];
-const RESTFUL_ENDINGS = [ROOT, THIRD];
+/** The characters a hook can have: which notes of the chord it is made of. */
+export const HOOK_MOODS = {
+  /** Around the third, the note that makes a chord sound happy or sad. */
+  tender: {
+    openings: [
+      [FIFTH, THIRD],
+      [THIRD, FIFTH],
+      [ROOT, THIRD],
+      [THIRD, THIRD]
+    ],
+    openEndings: [FIFTH, SEVENTH],
+    restfulEndings: [ROOT, THIRD]
+  },
+  /** Without the third: bare and hypnotic, more a signal than a tune, so that it bears repeating. */
+  bare: {
+    openings: [
+      [ROOT, ROOT],
+      [FIFTH, FIFTH],
+      [ROOT, SEVENTH],
+      [SEVENTH, SEVENTH]
+    ],
+    openEndings: [FIFTH, SEVENTH],
+    restfulEndings: [ROOT]
+  }
+};
 /** E4 to A5: above the chords, but never shrill. */
-const RANGE = { low: 64, high: 81 };
+const DEFAULT_RANGE = { low: 64, high: 81 };
 const NOTE_SHARE = 0.85;
 /** The last note rings on for this many steps. */
 const LAST_NOTE_STEPS = 8;
@@ -45,12 +62,13 @@ const HOOK_PATTERN_BARS = 4;
 /**
  * @param {object} random
  * @param {number} [stepBeats] How long a step of the rhythm is: longer at fast tempos, so that the tune stays calm.
+ * @param {object} [mood] One of HOOK_MOODS.
  * @returns {{bars:number, notes:Array<object>}} The melody as notes of whatever chord sounds when it is played.
  */
-export function createHook(random, stepBeats = DEFAULT_STEP_BEATS) {
+export function createHook(random, stepBeats = DEFAULT_STEP_BEATS, mood = HOOK_MOODS.tender) {
   const rhythm = parsePattern(random.pick(RHYTHMS));
-  const opening = random.pick(OPENINGS);
-  const halves = [random.pick(OPEN_ENDINGS), random.pick(RESTFUL_ENDINGS)].map(ending => [...opening, ending]);
+  const opening = random.pick(mood.openings);
+  const halves = [random.pick(mood.openEndings), random.pick(mood.restfulEndings)].map(ending => [...opening, ending]);
   const notes = halves.flatMap((tones, half) =>
     rhythm.map(({ step, velocity }, index) => {
       const nextStep = rhythm[index + 1]?.step ?? step + LAST_NOTE_STEPS;
@@ -65,13 +83,16 @@ export function createHook(random, stepBeats = DEFAULT_STEP_BEATS) {
   return { bars: (HOOK_PATTERN_BARS * STEPS_PER_BAR * stepBeats) / BEATS_PER_BAR, notes };
 }
 
-/** Plays the hook once over seventh chords, in the octaves that make it move as little as possible. */
-export function addHook(builder, { hook, channel, startBar, timeline, level = 1 }) {
+/**
+ * Plays the hook once over seventh chords, in the octaves that make it move as little as possible. range is the lowest
+ * and the highest note it may use, at least an octave apart.
+ */
+export function addHook(builder, { hook, channel, startBar, timeline, level = 1, range = DEFAULT_RANGE }) {
   const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
   const pitches = smoothestMelody(
     hook.notes.map(({ tone }, index) => {
       const chord = chordAt(timeline, beats[index]);
-      return notesInRange(chord.rootPc + chord.intervals[tone]);
+      return notesInRange(chord.rootPc + chord.intervals[tone], range);
     })
   );
   hook.notes.forEach(({ duration, velocity }, index) => {
@@ -80,9 +101,9 @@ export function addHook(builder, { hook, channel, startBar, timeline, level = 1 
 }
 
 /** Every note of a pitch class within the range of the melody. */
-function notesInRange(pitchClass) {
-  const lowest = RANGE.low + mod(pitchClass - RANGE.low, SEMITONES_PER_OCTAVE);
-  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= RANGE.high);
+function notesInRange(pitchClass, { low, high }) {
+  const lowest = low + mod(pitchClass - low, SEMITONES_PER_OCTAVE);
+  return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= high);
 }
 
 /**
@@ -119,9 +140,10 @@ function cheapest(melodies) {
  * @param {Array<object>} options.timeline Seventh chords.
  * @param {object} options.random
  * @param {number} [options.chance] How likely a phrase that may have the lead gets it.
+ * @param {{low:number, high:number}} [options.range] The lowest and the highest note.
  * @returns {(bar:number) => boolean} Whether the lead plays in a bar, so that other parts can make room for it.
  */
-export function addLead(builder, { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE }) {
+export function addLead(builder, { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE, range }) {
   const sounds = random.shuffle(channels);
   const leadBars = new Set();
   let phraseCount = 0;
@@ -131,7 +153,7 @@ export function addLead(builder, { hook, channels, sections, timeline, random, c
       const plays = rested && random.chance(chance);
       rested = !plays;
       if (plays) {
-        addHook(builder, { hook, channel: sounds[phraseCount % sounds.length], startBar, timeline });
+        addHook(builder, { hook, channel: sounds[phraseCount % sounds.length], startBar, timeline, range });
         phraseCount++;
         for (let bar = startBar; bar < startBar + hook.bars; bar++) {
           leadBars.add(bar);

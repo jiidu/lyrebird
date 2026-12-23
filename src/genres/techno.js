@@ -13,7 +13,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
-import { addLead, createHook } from '../compose/lead.js';
+import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -323,10 +323,11 @@ const SHARP_SNARE = {
 };
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
-/** The leads: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
+/** The leads, all kept dark: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
 const SAW_LEAD = {
   ...INSTRUMENT_PRESETS.supersawLead,
   oscillators: [{ wave: 'sawtooth', unison: 5, spread: 34, width: 0.8 }],
+  filter: { ...INSTRUMENT_PRESETS.supersawLead.filter, frequency: 1500 },
   amp: { attack: 0.004, decay: 0.25, sustain: 0.6, release: 0.18 },
   vibrato: null
 };
@@ -353,7 +354,7 @@ const NOISE_HISS = {
 };
 
 /** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
-const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 350, minIntensity: 0.6 };
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 200, minIntensity: 0.6 };
 
 const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
@@ -423,12 +424,17 @@ const CHANNELS = {
 };
 
 const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
+/** A3 to C5, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
+const LEAD_RANGE = { low: 57, high: 72 };
+const LEAD_CHANCE = 0.4;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 
 const STAB_BEATS = 0.4;
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
-const ARP_CHANCE = 0.45;
+const ARP_CHANCE = 0.3;
+/** Notes per beat: no faster than 16ths, so that the arpeggio is a pattern and not a flurry. */
+const ARP_RATES = [2, 3, 4];
 const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
 /**
@@ -488,7 +494,9 @@ export function generateTechno(options = {}) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
   const leadPlaysAt = addLead(builder, {
-    hook: createHook(roundRandom('hook')),
+    hook: createHook(roundRandom('hook'), STEP_BEATS, HOOK_MOODS.bare),
+    range: LEAD_RANGE,
+    chance: LEAD_CHANCE,
     channels: LEAD_CHANNELS,
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
     timeline: seventhTimeline,
@@ -643,16 +651,19 @@ function addStabsAndPads(builder, sections, timeline, { random, gateAt, leadPlay
   const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
+    let playsArp = false;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
       // The first phrase states the chords; after it the arpeggiator takes a phrase now and then, but never over
-      // the lead: two melodies at once would be hard to follow.
+      // the lead, since two melodies at once would be hard to follow, and never twice in a row.
       const drawsArp = bar > startBar && random.chance(ARP_CHANCE);
-      if (drawsArp && !leadPlaysAt(bar)) {
+      playsArp = drawsArp && !playsArp && !leadPlaysAt(bar);
+      if (playsArp) {
         addRateArp(builder, {
           channel: 'stab',
           startBeat: beatOf(bar),
           beats: beatOf(STAB_PHRASE_BARS),
           chordNotesAt,
+          rates: ARP_RATES,
           random
         });
       } else {
