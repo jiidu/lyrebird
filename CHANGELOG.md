@@ -5,6 +5,16 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.69
+
+- A new genre, Rally house: the house music of the rally games of the first two PlayStations, with a shuffled beat, a
+  bouncing bass, piano and synth stabs over deep minor chords and the sound of the console. Its song codes begin with
+  lyre-6.
+- A new genre, Psychedelic trance: built like Trance but faster and stranger, with a rolling bass on one note, a squelching
+  acid line, sequences that drift against the beat, and zaps and bubbles in the echo. Its song codes begin with lyre-7.
+- Drum and bass and Hardstyle are out of the genre menu until they sound better. Their song codes and shared links still
+  play. Liquid drum and bass stays.
+
 ## 0.2.68
 
 - Drum and bass flows better: the basslines have no gaps, their filter swells slowly instead of jumping, and dark held

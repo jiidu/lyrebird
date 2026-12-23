@@ -42,5 +42,11 @@ export const ALGORITHMS = [
     label: 'Rally house',
     genre: 'rallyHouse',
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-7',
+    label: 'Psychedelic trance',
+    genre: 'psytrance',
+    options: { seed: 6, form: 'short' }
   }
 ];

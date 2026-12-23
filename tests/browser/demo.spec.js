@@ -212,7 +212,11 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse']);
+  expect(names).toEqual([
+    'function',
+    'function',
+    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance'
+  ]);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -291,7 +295,8 @@ test('the genre menu switches the music that plays, and a song code switches the
     'Techno',
     'Liquid drum and bass',
     'Trance',
-    'Rally house'
+    'Rally house',
+    'Psychedelic trance'
   ]);
   await expect(status).toContainText('Now playing');
 
@@ -421,7 +426,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[1356]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[13567]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }

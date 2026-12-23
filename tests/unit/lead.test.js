@@ -11,10 +11,11 @@ const LEADS = {
   liquidDrumAndBass: ['sawLead', 'keysLead'],
   hardstyle: ['sawLead', 'wideLead'],
   trance: ['sawLead', 'squareLead', 'hooverLead'],
-  rallyHouse: ['keysLead', 'sawLead']
+  rallyHouse: ['keysLead', 'sawLead'],
+  psytrance: ['squareLead', 'hooverLead', 'metalLead']
 };
 /** These treat every phrase as a new start, which may begin at any height. */
-const REPEATING_GENRES = ['hardstyle', 'trance', 'rallyHouse'];
+const REPEATING_GENRES = ['hardstyle', 'trance', 'rallyHouse', 'psytrance'];
 const PHRASE_BEATS = 16;
 const phraseOf = beat => Math.floor(beat / PHRASE_BEATS);
 const RANGES = {
@@ -22,7 +23,8 @@ const RANGES = {
   liquidDrumAndBass: [64, 77],
   hardstyle: [57, 71],
   trance: [46, 66],
-  rallyHouse: [55, 67]
+  rallyHouse: [55, 67],
+  psytrance: [46, 66]
 };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
