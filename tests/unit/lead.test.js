@@ -8,10 +8,9 @@ import { generateSong } from '../../src/genres/index.js';
 const WIDEST_STEP = 9;
 const LEADS = {
   techno: ['sawLead', 'squareLead', 'hooverLead'],
-  drumAndBass: ['sawLead', 'softLead'],
   liquidDrumAndBass: ['sawLead', 'softLead']
 };
-const RANGES = { techno: [48, 66], drumAndBass: [64, 77], liquidDrumAndBass: [64, 77] };
+const RANGES = { techno: [48, 66], liquidDrumAndBass: [64, 77] };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
   for (let seed = 0; seed < 50; seed++) {

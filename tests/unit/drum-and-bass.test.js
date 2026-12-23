@@ -6,16 +6,17 @@ import { generateSong } from '../../src/genres/index.js';
 const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
 const KICKS = ['kick', 'tightKick', 'heavyKick'];
-const LIQUID_BASSES = ['reese', 'warmBass'];
-const MID_BASSES = ['warmBass', 'reese', 'neuro', 'growl', 'bounce'];
+const MID_BASSES = ['warmBass', 'reese', 'neuro', 'bounce'];
 const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'softLead', 'sawLead'];
 
 const ROLL_DRUMS = ['snare', 'tom'];
 const RISERS = ['riser', 'pulseRiser', 'reverseCymbal'];
 
-const shortSongs = SEEDS.flatMap(seed =>
-  ROUNDS.map(round => generateSong('drumAndBass', { seed, round, form: 'short' }))
-);
+const songsOf = genre =>
+  SEEDS.flatMap(seed => ROUNDS.map(round => generateSong(genre, { seed, round, form: 'short' })));
+const plainSongs = songsOf('drumAndBass');
+const liquidSongs = songsOf('liquidDrumAndBass');
+const shortSongs = [...plainSongs, ...liquidSongs];
 
 /** The sections of a song with where they start and end. */
 function sectionsOf(song) {
@@ -68,15 +69,26 @@ test('the sub plays every note of the mid-range bass an octave lower, one note a
   }
 });
 
-test('liquid drops take turns with hard ones, also across rounds, and all the styles are heard', () => {
-  for (const seed of SEEDS) {
-    const sounds = ROUNDS.flatMap(round => {
-      const song = generateSong('drumAndBass', { seed, round, form: 'short' });
-      return dropsOf(song).map(drop => midBassesIn(song, drop).join());
-    });
-    const isLiquid = sound => LIQUID_BASSES.includes(sound);
-    sounds.slice(1).forEach((sound, index) => assert.notEqual(isLiquid(sound), isLiquid(sounds[index])));
-    assert.equal(new Set(sounds).size, 4);
+test('the drops of drum and bass change their bass every time, and nothing else in them is melodic', () => {
+  const melodic = ['keys', 'softLead', 'sawLead', 'choir'];
+  for (const song of plainSongs) {
+    assert.ok(!song.events.some(({ channel }) => melodic.includes(channel)));
+    const [first, second] = dropsOf(song).map(drop => midBassesIn(song, drop).join());
+    assert.notEqual(first, second);
+  }
+  const heard = new Set(plainSongs.flatMap(song => dropsOf(song).map(drop => midBassesIn(song, drop).join())));
+  assert.deepEqual([...heard].sort(), ['bounce', 'neuro', 'reese']);
+});
+
+test('the bassline of drum and bass has at most three pitches over a chord', () => {
+  const chordBeats = 16;
+  for (const song of plainSongs) {
+    for (const drop of dropsOf(song)) {
+      for (let start = drop.start; start < drop.end; start += chordBeats) {
+        const pitches = eventsIn(song, 'sub', { start, end: start + chordBeats }).map(({ midi }) => midi);
+        assert.ok(new Set(pitches).size <= 3);
+      }
+    }
   }
 });
 
@@ -104,26 +116,16 @@ test('every pitched part of drum and bass plays notes of the key', () => {
   }
 });
 
-test('liquid drum and bass has only liquid drops with chords, and opens like the drum and bass of the same seed', () => {
-  let sameOpenings = 0;
-  for (const seed of SEEDS) {
-    for (const round of ROUNDS) {
-      const song = generateSong('liquidDrumAndBass', { seed, round, form: 'short' });
-      const [first, second] = dropsOf(song);
-      assert.deepEqual([midBassesIn(song, first), midBassesIn(song, second)], [['reese'], ['warmBass']]);
-      for (const drop of [first, second]) {
-        assert.ok(eventsIn(song, 'keys', drop).length > 0, 'keys');
-        assert.ok(
-          ['pad', 'choir'].some(channel => eventsIn(song, channel, drop).length > 0),
-          'pads'
-        );
-      }
+test('liquid drum and bass has only liquid drops with chords', () => {
+  for (const song of liquidSongs) {
+    const [first, second] = dropsOf(song);
+    assert.deepEqual([midBassesIn(song, first), midBassesIn(song, second)], [['reese'], ['warmBass']]);
+    for (const drop of [first, second]) {
+      assert.ok(eventsIn(song, 'keys', drop).length > 0, 'keys');
+      assert.ok(
+        ['pad', 'choir'].some(channel => eventsIn(song, channel, drop).length > 0),
+        'pads'
+      );
     }
-    const [liquid, mixed] = ['liquidDrumAndBass', 'drumAndBass'].map(genre => {
-      const song = generateSong(genre, { seed, form: 'short' });
-      return JSON.stringify(eventsIn(song, 'reese', dropsOf(song)[0]));
-    });
-    sameOpenings += liquid === mixed ? 1 : 0;
   }
-  assert.ok(sameOpenings > 0);
 });

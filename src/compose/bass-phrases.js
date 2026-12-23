@@ -42,6 +42,7 @@ const MID_VELOCITY = 0.9;
  * @param {string[]} options.style.channels The sounds of the first and the second bar.
  * @param {string[]} options.style.rhythms Two-bar patterns; two of them are drawn for the section.
  * @param {number} options.style.longestNote In 16ths: short notes punch, long ones roll into each other.
+ * @param {string[]} [options.style.tones] What the notes are drawn from, as names of TONES; the more often, the likelier.
  * @param {number} options.style.slideChance How likely a note is reached with a slide from the one before.
  */
 export function addBassPhrases(builder, { subChannel, section, timeline, low, random, cutoffAt, style }) {
@@ -61,7 +62,7 @@ export function addBassPhrases(builder, { subChannel, section, timeline, low, ra
   }
 }
 
-function createLoop(rhythm, { channels, longestNote, slideChance }, random) {
+function createLoop(rhythm, { channels, longestNote, slideChance, tones = TONE_CHOICES }, random) {
   const hits = parsePattern(rhythm);
   return hits.map(({ step, velocity }, index) => {
     const nextStep = hits[index + 1]?.step ?? LOOP_BARS * STEPS_PER_BAR;
@@ -70,7 +71,7 @@ function createLoop(rhythm, { channels, longestNote, slideChance }, random) {
       duration: Math.min(longestNote, nextStep - step) * STEP_BEATS * NOTE_SHARE,
       velocity,
       channel: channels[Math.floor(step / STEPS_PER_BAR) % channels.length],
-      tone: step === 0 ? 'root' : random.pick(TONE_CHOICES),
+      tone: step === 0 ? 'root' : random.pick(tones),
       slides: index > 0 && random.chance(slideChance)
     };
   });

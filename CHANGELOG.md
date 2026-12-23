@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.65
+
+- Drum and bass is simpler and steadier: one bass sound at a time that stays close to one note, and no melodies or chords
+  over the beat. Those are in Liquid drum and bass, which has not changed.
+
 ## 0.2.64
 
 - A new genre, Liquid drum and bass: only the drops with warm basses, electric piano and pads, which have had the best
