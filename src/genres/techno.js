@@ -353,7 +353,7 @@ const NOISE_HISS = {
 };
 
 /** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
-const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.35, highpass: 350, minIntensity: 0.6 };
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 350, minIntensity: 0.6 };
 
 const CHANNELS = {
   kick: { instrument: 'technoKick', volume: -3, sidechainSource: true, highpass: 28 },
@@ -380,7 +380,7 @@ const CHANNELS = {
     volume: -7,
     delay: 0.18,
     reverb: 0.1,
-    sidechain: 0.2,
+    sidechain: 0.5,
     highpass: 90,
     minIntensity: 0.4,
     inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, DISTORTION, ACID_CRUSHER, ACID_WOBBLE, PHASER, FLANGER]
@@ -401,7 +401,7 @@ const CHANNELS = {
     delay: 0.5,
     reverb: 0.4,
     pan: -0.2,
-    sidechain: 0.5,
+    sidechain: 0.7,
     highpass: 300,
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
@@ -417,7 +417,7 @@ const CHANNELS = {
   hooverLead: { instrument: HOOVER_LEAD, volume: -10, ...LEAD_CHANNEL, inserts: [FLANGER] },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
-  crash: { instrument: 'crash', volume: -7, reverb: 0.3 },
+  crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   riser: { instrument: 'riser', volume: -11, reverb: 0.3 },
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };

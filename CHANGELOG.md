@@ -6,6 +6,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.45
+
+- Techno pumps harder: the acid line, the stabs, the leads and the crashes duck further under every kick.
+
 ## 0.2.44
 
 - A second genre: modern drum and bass at 172–176 bpm. A two-step beat with ghost notes and a chopped break on top, a
