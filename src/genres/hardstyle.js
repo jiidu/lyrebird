@@ -120,7 +120,7 @@ const BUILD_UPS = [
 ];
 
 /** A short version of the hard techno kick: it leaves the rest of the beat to the reverse bass. */
-const SHORT_KICK = { ...INSTRUMENT_PRESETS.rawKick, hold: 0.03, decay: 0.2 };
+const SHORT_KICK = { ...INSTRUMENT_PRESETS.rawKick, drive: 24, hold: 0.03, decay: 0.2 };
 /** Swells up after the kick instead of hitting: the sound that the genre began with. */
 const REVERSE_BASS = {
   engine: 'synth',
@@ -129,9 +129,9 @@ const REVERSE_BASS = {
     { wave: 'square', gain: 0.5 },
     { wave: 'sine', gain: 0.8 }
   ],
-  filter: { frequency: 700, q: 1.5, envelope: 1.2, attack: 0.07, decay: 0.2, sustain: 0.6, keyTrack: 0.2 },
+  filter: { frequency: 1100, q: 2, envelope: 1.6, attack: 0.07, decay: 0.2, sustain: 0.6, keyTrack: 0.2 },
   amp: { attack: 0.05, decay: 0.2, sustain: 0.9, release: 0.03 },
-  body: { drive: 6 },
+  body: { drive: 16 },
   gain: 0.3
 };
 /** The melody's sound: a wall of saws with an octave on top, and a pitch that snaps into place at the start. */
@@ -168,7 +168,7 @@ const SCREECH = {
   filter: { type: 'bandpass', frequency: 900, q: 3.5, envelope: 1.6, attack: 0.04, decay: 0.16, sustain: 0.4 },
   amp: { attack: 0.004, decay: 0.2, sustain: 0.8, release: 0.05 },
   pitch: { amount: 7, decay: 0.09 },
-  body: { drive: 9, filters: [{ type: 'lowpass', frequency: 6500, q: 0.7 }] },
+  body: { drive: 22, filters: [{ type: 'lowpass', frequency: 6500, q: 0.7 }] },
   gain: 0.16
 };
 /** The same through the formants of an open vowel: it shouts rather than whistles. */
@@ -177,7 +177,7 @@ const VOWEL_SCREECH = {
   filter: { frequency: 1500, q: 2, envelope: 1.4, attack: 0.05, decay: 0.2, sustain: 0.5 },
   pitch: { amount: -5, decay: 0.12 },
   body: {
-    drive: 8,
+    drive: 20,
     formants: [
       { frequency: 700, q: 4, level: 1 },
       { frequency: 1150, q: 5, level: 0.9 },
@@ -187,8 +187,15 @@ const VOWEL_SCREECH = {
   gain: 0.3
 };
 
+/** Always on, over the drive that the sounds have themselves: in this genre nothing but the melody is clean. */
+const DISTORTION = { type: 'distortion', mix: 0.6 };
 /** Every kick ducks the rest of the mix. */
-const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
+const KICK_CHANNEL = {
+  sidechainSource: true,
+  highpass: 30,
+  // Some of the clean kick stays under the distortion, which cuts the low end.
+  inserts: [{ type: 'distortion', mix: 0.35 }]
+};
 /** Everything melodic makes way for the kick, which fills the spectrum from the bottom to the top. */
 const LEAD_CHANNEL = { delay: 0.25, reverb: 0.35, sidechain: 0.4, highpass: 250 };
 const SCREECH_CHANNEL = {
@@ -197,21 +204,21 @@ const SCREECH_CHANNEL = {
   sidechain: 0.5,
   highpass: 300,
   minIntensity: 0.4,
-  inserts: [{ type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 }]
+  inserts: [DISTORTION, { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 }]
 };
 const BREAKDOWN_CHANNEL = { delay: 0.35, reverb: 0.45, highpass: 150 };
 
 const CHANNELS = {
-  kick: { instrument: 'hardKick', volume: -6, ...KICK_CHANNEL },
-  roundKick: { instrument: 'roundHardKick', volume: -6, ...KICK_CHANNEL },
-  crunchKick: { instrument: 'crunchHardKick', volume: -5, ...KICK_CHANNEL },
-  sawKick: { instrument: 'sawHardKick', volume: -5, ...KICK_CHANNEL },
-  shortKick: { instrument: SHORT_KICK, volume: -3, ...KICK_CHANNEL },
+  kick: { instrument: 'hardKick', volume: -4, ...KICK_CHANNEL },
+  roundKick: { instrument: 'roundHardKick', volume: -4, ...KICK_CHANNEL },
+  crunchKick: { instrument: 'crunchHardKick', volume: -3, ...KICK_CHANNEL },
+  sawKick: { instrument: 'sawHardKick', volume: -3, ...KICK_CHANNEL },
+  shortKick: { instrument: SHORT_KICK, volume: -1, ...KICK_CHANNEL },
   reverseBass: {
     instrument: REVERSE_BASS,
-    volume: -6,
+    volume: -1,
     highpass: 32,
-    inserts: [{ type: 'phaser', rate: 0.3, stages: 4, frequency: 900, depth: 700, mix: 0 }]
+    inserts: [DISTORTION, { type: 'phaser', rate: 0.3, stages: 4, frequency: 900, depth: 700, mix: 0 }]
   },
   clap: { instrument: 'clap', volume: -4, reverb: 0.2 },
   openHat: { instrument: 'openHat', volume: 0, pan: -0.1 },
@@ -222,8 +229,8 @@ const CHANNELS = {
   sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
   wideLead: { instrument: WIDE_LEAD, volume: -2, ...LEAD_CHANNEL },
   chords: { instrument: CHORD_SAWS, volume: -5, reverb: 0.3, sidechain: 0.7, highpass: 200 },
-  screech: { instrument: SCREECH, volume: 0, ...SCREECH_CHANNEL },
-  vowelScreech: { instrument: VOWEL_SCREECH, volume: -3, ...SCREECH_CHANNEL },
+  screech: { instrument: SCREECH, volume: -7, ...SCREECH_CHANNEL },
+  vowelScreech: { instrument: VOWEL_SCREECH, volume: -10, ...SCREECH_CHANNEL },
   pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
   keys: { instrument: 'electricPiano', volume: -6, ...BREAKDOWN_CHANNEL },
   pluck: { instrument: 'pluck', volume: -3, ...BREAKDOWN_CHANNEL },
