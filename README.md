@@ -1,7 +1,7 @@
 # Lyrebird: a procedural music generator and Web Audio engine for games
 
 **A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library that composes electronic
-music, techno and drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
+music, techno, hardstyle, trance and drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
 recordings, no samples and no runtime dependencies. One file to include.
 
@@ -63,8 +63,8 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
 
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
-`playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`
-and **lyre-3** for `liquidDrumAndBass`.
+`playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
+**lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle` and **lyre-5** for `trance`.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -73,12 +73,16 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **Techno.** Four kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
+- **Techno.** Three kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under one mid-range
   bass that stays close to one note while its sound moves, at 172–176 bpm.
-- **Liquid drum and bass.** The same beats with only the liquid drops: warm basses under electric piano, pads and choir.
+- **Liquid drum and bass.** The same beats with warm basses under electric piano, pads and choir, and a short hook.
+- **Hardstyle.** Long distorted kicks tuned to the chords, a reverse bass between short ones, screeches, and a melody that
+  the breakdown introduces and the climax plays on wide saws.
+- **Trance.** A bass that rolls between the kicks, a running arpeggio with an opening filter, gated chords and one melody
+  that grows from a breakdown without drums to the climax.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.
@@ -90,7 +94,7 @@ may play the same code a little differently, because the algorithms keep changin
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
 
-The project is at the stage of building the algorithm and listening to how it sounds. There are two genres at the
+The project is at the stage of building the algorithm and listening to how it sounds. There are five genres at the
 moment, and more will be added as their algorithms are ready. The engine also has sound effects and more instruments
 than they use, but nobody has tuned them by ear yet.
 
@@ -207,7 +211,7 @@ The source is plain JavaScript (ES modules, JSDoc types):
 | `src/instruments` | Synth, FM, rendered (piano, plucks, mallets) and drum voices, and presets       |
 | `src/music`       | Song format, builder, drum patterns, scheduler session and player               |
 | `src/compose`     | Harmony, arrangement, basslines, breaks, leads, arpeggios and effect moves      |
-| `src/genres`      | One generator per genre: techno, and drum and bass                              |
+| `src/genres`      | One generator per genre                                                         |
 | `src/sfx`         | Sound effect presets                                                            |
 
 ## License

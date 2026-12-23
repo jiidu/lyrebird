@@ -9,7 +9,7 @@ import { channelSetting } from '../../src/mix/channel.js';
 import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
-const TECHNO_KICKS = ['kick', 'punchKick', 'deepKick', 'rawKick'];
+const TECHNO_KICKS = ['kick', 'punchKick', 'deepKick'];
 const isKick = event => TECHNO_KICKS.includes(event.channel);
 const AUTOMATABLE = [
   'cutoff',

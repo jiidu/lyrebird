@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.66
+
+- A new genre, Hardstyle: long distorted kicks tuned to the chords, a reverse bass, screeches and a melody on wide saws.
+  The hardest kick of techno has moved there. Its song codes begin with lyre-4.
+- A new genre, Trance: a bass that rolls between the kicks, running arpeggios, gated chords and one melody that grows from
+  the breakdown to the climax. Its song codes begin with lyre-5.
+
 ## 0.2.65
 
 - Drum and bass is simpler and steadier: one bass sound at a time that stays close to one note, and no melodies or chords

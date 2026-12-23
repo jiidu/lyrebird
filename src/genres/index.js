@@ -4,12 +4,16 @@
  */
 
 import { generateDrumAndBass, generateLiquidDrumAndBass } from './drum-and-bass.js';
+import { generateHardstyle } from './hardstyle.js';
 import { generateTechno } from './techno.js';
+import { generateTrance } from './trance.js';
 
 export const GENRES = {
   techno: generateTechno,
   drumAndBass: generateDrumAndBass,
-  liquidDrumAndBass: generateLiquidDrumAndBass
+  liquidDrumAndBass: generateLiquidDrumAndBass,
+  hardstyle: generateHardstyle,
+  trance: generateTrance
 };
 
 /**
