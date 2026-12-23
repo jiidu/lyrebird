@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.55
+
+- The Dancer visualizer is gone for now.
+
 ## 0.2.54
 
 - Techno melodies hold together: the acid line has one main rhythm that it leaves once and comes back to, stays low, and

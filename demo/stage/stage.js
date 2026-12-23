@@ -5,7 +5,6 @@
 
 import { ditherToFifteenBits } from './console-screen.js';
 import { createLevelMeter } from './levels.js';
-import { createDancerScene } from './scenes/dancer.js';
 import { createKaleidoscopeScene } from './scenes/kaleidoscope.js';
 import { createPlasmaScene } from './scenes/plasma.js';
 import { createRallyScene } from './scenes/rally.js';
@@ -14,7 +13,6 @@ import { createTunnelScene } from './scenes/tunnel.js';
 
 const FIXED_SCENES = {
   rally: { label: 'Rally', create: createRallyScene },
-  dancer: { label: 'Dancer', create: createDancerScene },
   tunnel: { label: 'Tunnel', create: createTunnelScene },
   kaleidoscope: { label: 'Kaleidoscope', create: createKaleidoscopeScene },
   plasma: { label: 'Plasma', create: createPlasmaScene }
