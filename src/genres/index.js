@@ -1,12 +1,14 @@
 /*
- * The genre generators by name. Lyrebird concentrates on techno for now; others join as their algorithms are ready.
+ * The genre generators by name. Others join as their algorithms are ready.
  * Each takes { seed, key, mode, bpm, era, round } (all optional) and returns song data.
  */
 
+import { generateDrumAndBass } from './drum-and-bass.js';
 import { generateTechno } from './techno.js';
 
 export const GENRES = {
-  techno: generateTechno
+  techno: generateTechno,
+  drumAndBass: generateDrumAndBass
 };
 
 /**

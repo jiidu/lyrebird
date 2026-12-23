@@ -6,6 +6,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.44
+
+- A second genre: modern drum and bass at 172–176 bpm. A two-step beat with ghost notes and a chopped break on top, a
+  clean sub under a mid-range bass that keeps moving, and drops in three styles: liquid roller, neurofunk and jump up.
+  Everything pumps: the kick and the snare both duck the basses, the chords and the leads.
+- The demo page has a Genre menu in place of the algorithm menu. Drum and bass songs have codes that begin with lyre-2.
+
 ## 0.2.43
 
 - Techno has leads: a supersaw, a gliding square and a rave hoover take turns playing a short hook now and then.

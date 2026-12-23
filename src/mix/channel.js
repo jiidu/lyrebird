@@ -162,7 +162,7 @@ export function createChannel(context, config, buses) {
       inserts.forEach(insert => insert.syncTo?.(time));
     },
 
-    /** Sidechain ducking: dips the channel when the kick hits, the pumping sound of dance music. */
+    /** Sidechain ducking: dips the channel when a sidechain source, such as the kick, hits, the pumping sound of dance music. */
     duck(time, releaseSeconds) {
       if (settings.sidechain <= 0) {
         return;

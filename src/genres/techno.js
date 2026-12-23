@@ -7,7 +7,7 @@
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
-import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, voiceTimeline } from '../compose/harmony.js';
+import { PROGRESSIONS, chordAt, chordTimeline, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
 import { addAcidLine, createAcidRhythms } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
@@ -496,7 +496,7 @@ export function generateTechno(options = {}) {
   addLead(builder, {
     channels: LEAD_CHANNELS,
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
-    chordNotesAt: beat => chordNotesIn(leadVoicings, beat),
+    chordNotesAt: beat => notesAt(leadVoicings, beat),
     random: roundRandom('lead')
   });
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
@@ -640,7 +640,7 @@ function addReese(builder, { sections, timeline, gateAt }) {
 function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
-  const chordNotesAt = beat => chordNotesIn(voiced, beat);
+  const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
@@ -667,11 +667,6 @@ function addStabsAndPads(builder, sections, timeline, { random, gateAt }) {
       entry.notes.map(midi => ({ beat: entry.beat, duration: entry.duration, midi, velocity: 0.7 }))
     );
   }
-}
-
-/** The notes of the chord that sounds at a beat. */
-function chordNotesIn(voicings, beat) {
-  return voicings.find(entry => beat < entry.beat + entry.duration).notes;
 }
 
 function addStabPhrase(builder, { bar, rhythm, chordNotesAt, gateAt }) {
@@ -730,7 +725,7 @@ function addAmbientPads(builder, sections, { key, round, chordRandom, arpRandom 
         // The pads and the hiss have the first chord to themselves.
         startBeat: beatOf(section.startBar + AMBIENT_BARS_PER_CHORD),
         beats: sectionBeats - beatsPerChord,
-        chordNotesAt: beat => chordNotesIn(arpVoicings, beat),
+        chordNotesAt: beat => notesAt(arpVoicings, beat),
         random: arpRandom,
         ...mood.arp
       });

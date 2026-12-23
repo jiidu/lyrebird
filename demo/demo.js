@@ -27,7 +27,7 @@ const elements = {
   notes: document.getElementById('notes'),
   arrangement: document.getElementById('arrangement'),
   play: document.getElementById('play'),
-  algorithm: document.getElementById('algorithm'),
+  genre: document.getElementById('genre'),
   songCode: document.getElementById('song-code'),
   hint: document.getElementById('start-hint'),
   nowPlaying: document.getElementById('now-playing'),
@@ -69,7 +69,7 @@ function markPlaying(isPlaying) {
   elements.play.setAttribute('aria-label', isPlaying ? 'Stop' : 'Play');
 }
 
-/** Starts a song at once: the page updates before the audio, and switching algorithms cuts instead of crossfading. */
+/** Starts a song at once: the page updates before the audio, and switching genres cuts instead of crossfading. */
 async function startSong(song, algorithm, startBeat = 0) {
   startsByItself = false;
   elements.hint.hidden = true;
@@ -207,8 +207,8 @@ function buildEffectLegend() {
   }
 }
 
-function buildAlgorithmMenu() {
-  elements.algorithm.append(...ALGORITHMS.map(({ name }) => new Option(name)));
+function buildGenreMenu() {
+  elements.genre.append(...ALGORITHMS.map(({ name, label }) => new Option(label, name)));
 }
 
 function composeWith({ genre, options }, round) {
@@ -235,7 +235,7 @@ function startFromCode() {
     elements.songCode.reportValidity();
     return;
   }
-  elements.algorithm.value = chosen.algorithm.name;
+  elements.genre.value = chosen.algorithm.name;
   startSong(composeWith(chosen.algorithm, chosen.round), chosen.algorithm);
 }
 
@@ -254,7 +254,7 @@ function togglePlaying() {
 }
 
 function chosenAlgorithm() {
-  return ALGORITHMS[elements.algorithm.selectedIndex];
+  return ALGORITHMS[elements.genre.selectedIndex];
 }
 
 function playNewSong() {
@@ -262,8 +262,8 @@ function playNewSong() {
   startFromCode();
 }
 
-/** Music that is playing changes to the new algorithm; otherwise only its notes are shown. */
-function changeAlgorithm() {
+/** Music that is playing changes to the new genre; otherwise only its notes are shown. */
+function changeGenre() {
   showRound(chosenAlgorithm());
   if (playing) {
     startFromCode();
@@ -281,13 +281,13 @@ function showRound(algorithm, round = 0) {
 function openFirstSong() {
   const linked = parseSongCode(codeInAddress(location.href));
   const { algorithm, round } = linked ?? { algorithm: ALGORITHMS[0], round: 0 };
-  elements.algorithm.value = algorithm.name;
+  elements.genre.value = algorithm.name;
   return showRound(algorithm, round);
 }
 
 document.getElementById('version').textContent = VERSION;
 buildEffectLegend();
-buildAlgorithmMenu();
+buildGenreMenu();
 performanceView.measureAudioLoad(openFirstSong());
 const stage = startStage(elements.stage, { getBeat: currentBeat, analyser: sound.createAnalyser() });
 buildScenePicker();
@@ -304,7 +304,7 @@ setUpPatchNotes({
 });
 
 elements.play.addEventListener('click', togglePlaying);
-elements.algorithm.addEventListener('change', changeAlgorithm);
+elements.genre.addEventListener('change', changeGenre);
 document.getElementById('song-code-form').addEventListener('submit', playTypedCode);
 document.getElementById('new-song').addEventListener('click', playNewSong);
 elements.seek.addEventListener('input', () => {

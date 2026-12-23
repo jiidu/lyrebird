@@ -34,7 +34,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const logoWidth = () => page.getByAltText('Lyrebird').evaluate(image => image.naturalWidth);
     await expect.poll(logoWidth, 'the logo loads').toBeGreaterThan(0);
     await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
-    await expect(page.getByRole('combobox', { name: 'Algorithm' })).toHaveValue('lyre-1');
+    await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-1');
     const playButton = page.locator('#play');
 
     // The song starts by itself when the browser lets it.
@@ -206,7 +206,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno']);
+  expect(names).toEqual(['function', 'function', 'techno,drumAndBass']);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -268,6 +268,32 @@ test('a song code in the address or in the field plays its round, and a wrong on
   await field.press('Enter');
   expect(await field.evaluate(input => input.validity.valid)).toBe(false);
   expect(await melody()).toBe(linked);
+  expect(errors).toEqual([]);
+});
+
+test('the genre menu switches the music that plays, and a song code switches the menu', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/demo/index.html');
+  const genre = page.getByRole('combobox', { name: 'Genre' });
+  const field = page.getByRole('textbox', { name: 'Song code' });
+  const status = page.locator('#now-playing');
+  await expect(genre.locator('option')).toHaveText(['Techno', 'Drum and bass']);
+  await expect(status).toContainText('Now playing');
+
+  await genre.selectOption('Drum and bass');
+  await expect(field).toHaveValue('lyre-2.6.1');
+  await expect(status).toContainText(/17[246] bpm/);
+  const channels = () => page.evaluate(() => Object.keys(window.lyrebird.music.song.channels));
+  await expect.poll(channels).toContain('sub');
+  const beat = () => page.evaluate(() => window.lyrebird.music.getPosition()?.beat ?? 0);
+  await expect.poll(beat).toBeGreaterThan(1);
+
+  await page.getByRole('button', { name: 'New song' }).click();
+  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await field.fill('lyre-1.6.1');
+  await field.press('Enter');
+  await expect(genre).toHaveValue('lyre-1');
+  await expect.poll(channels).toContain('acid');
   expect(errors).toEqual([]);
 });
 
