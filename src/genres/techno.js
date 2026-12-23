@@ -18,6 +18,7 @@ import { addGaps } from '../compose/gaps.js';
 import { LEAD_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
+import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import {
@@ -29,6 +30,17 @@ import {
   repeatProgression,
   rootInRange
 } from '../compose/arrangement.js';
+import {
+  BASS_LOW,
+  BASS_STYLES,
+  DRIVING_BASS,
+  HOOVER_LEAD,
+  NOISE_HISS,
+  SAW_LEAD,
+  SIZZLING_HAT,
+  SQUARE_LEAD,
+  bassOpenness
+} from './club-sounds.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
@@ -253,34 +265,6 @@ const ACID_VOICES = [
 ];
 const ACID_VOICE_BARS = 8;
 /**
- * The basses besides the acid line, for bass-phrases.js: a rolling one and a driving, darker one between the kicks, and
- * a metallic one that jumps across the beat.
- */
-const BASS_STYLES = [
-  {
-    channels: ['rollingBass'],
-    rhythms: ['.xxX.xxX.xxX.xxX  .xxX.xxX.xxX.xXx', '..xX..xX..xX..xX  ..xX..xX..xX.xXx'],
-    longestNote: 1,
-    slideChance: 0
-  },
-  {
-    channels: ['metalBass'],
-    rhythms: ['X..x..x...X..x..  X..x..x...X.x.x.', 'X..X...x..X.....  X..X...x..X..xx.'],
-    longestNote: 2,
-    slideChance: 0
-  },
-  {
-    channels: ['drivingBass'],
-    rhythms: ['.xX..xX..xX..xXx  .xX..xX..xX.xxXx', '.xxx.xxX.xxx.xxX  .xxx.xxX.xXx.xXx'],
-    longestNote: 2,
-    slideChance: 0.15
-  }
-];
-/** The mid-range plays an octave above this, from E2 up. */
-const BASS_LOW = 28;
-/** How far the filter of these basses opens over a section: [start, end]. */
-const BASS_OPENNESS = [0.8, 1.8];
-/**
  * Who has the bassline of a round: another bass than the acid line, or both in turns of this many bars. Listeners have
  * liked the songs without the acid line better, so it only visits.
  */
@@ -371,15 +355,6 @@ const SHORT_FORMS = [
   ]
 ];
 
-/** An open hat with body: it reaches down to 4 kHz, where the preset's thin top would drown under the kick. */
-const SIZZLING_HAT = {
-  ...INSTRUMENT_PRESETS.openHat,
-  frequency: 7500,
-  lowCut: 4000,
-  decay: 0.24,
-  noiseLevel: 0.7,
-  gain: 0.5
-};
 /** A snare that cracks: a strong, short drum-head tone up front and only a brief rattle behind it. */
 const SHARP_SNARE = {
   ...INSTRUMENT_PRESETS.breakSnare,
@@ -393,48 +368,6 @@ const SHARP_SNARE = {
 };
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
-/** The leads, all kept dark: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
-const SAW_LEAD = {
-  ...INSTRUMENT_PRESETS.supersawLead,
-  oscillators: [{ wave: 'sawtooth', unison: 5, spread: 34, width: 0.8 }],
-  filter: { ...INSTRUMENT_PRESETS.supersawLead.filter, frequency: 1500 },
-  amp: { attack: 0.004, decay: 0.25, sustain: 0.6, release: 0.18 },
-  vibrato: null
-};
-const SQUARE_LEAD = { ...INSTRUMENT_PRESETS.squareLead, body: { drive: 2 } };
-const HOOVER_LEAD = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 4, spread: 60, width: 0.6 },
-    { wave: 'square', octave: -1, gain: 0.35 }
-  ],
-  filter: { frequency: 2200, q: 1.2, envelope: 0.8, decay: 0.3, sustain: 0.5, keyTrack: 0.3 },
-  amp: { attack: 0.008, decay: 0.3, sustain: 0.75, release: 0.12 },
-  pitch: { amount: -5, decay: 0.12 },
-  body: { drive: 2.5 },
-  gain: 0.18
-};
-/** A burst of white noise that opens an ambient moment and is left to echo away. */
-const NOISE_HISS = {
-  engine: 'synth',
-  oscillators: [],
-  noise: { gain: 1, filterType: 'highpass', frequency: 1800, q: 0.6, attack: 0.01, decay: 0.7, release: 0.2 },
-  amp: { attack: 0.005, decay: 0.1, sustain: 1, release: 0.2 },
-  gain: 0.3
-};
-
-/** Detuned saws under a low filter: darker than the rolling bass, and it growls when the filter opens. */
-const DRIVING_BASS = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 3, spread: 20, width: 0.3 },
-    { wave: 'sine', octave: -1, gain: 0.5 }
-  ],
-  filter: { frequency: 360, q: 2.4, slope: 24, envelope: 2, decay: 0.14, sustain: 0.2, release: 0.05, keyTrack: 0.4 },
-  amp: { attack: 0.003, decay: 0.18, sustain: 0.65, release: 0.05 },
-  body: { drive: 2.8 },
-  gain: 0.32
-};
 
 /** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
 const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 200, minIntensity: 0.6 };
@@ -528,14 +461,12 @@ const LEAD_CHANCE = 0.75;
 const LEAD_REPEATS = 2;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 
-const STAB_BEATS = 0.4;
 const STAB_CHANNELS = ['stab', 'keysStab'];
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
 const ARP_CHANCE = 0.3;
 /** Notes per beat: no faster than 16ths, so that the arpeggio is a pattern and not a flurry. */
 const ARP_RATES = [2, 3, 4];
-const STAB_RHYTHMS = ['..x.....x.......', '...x..x.......x.', 'x.....x.....x...', '..x..x....x..x..'];
 
 /**
  * Besides the common options, form: 'short' composes a one-minute version that loops as a whole, and round
@@ -753,10 +684,8 @@ function acidPlaysAt(bassline, bar) {
 
 /** The round's other bass, wherever the acid line leaves it room. */
 function addOtherBass(builder, { sections, timeline, bassline, style, createRandom }) {
-  const [from, to] = BASS_OPENNESS;
   for (const section of sections) {
     const entryBar = section.startBar + (ACID_ENTRY_BARS[section.name] ?? 0);
-    const share = beat => (beat - beatOf(section.startBar)) / beatOf(section.bars);
     for (let bar = entryBar; bar < section.endBar; bar += BASS_TURN_BARS) {
       if (!acidPlaysAt(bassline, bar)) {
         addBassPhrases(builder, {
@@ -765,7 +694,7 @@ function addOtherBass(builder, { sections, timeline, bassline, style, createRand
           low: BASS_LOW,
           // The same draws every time, so that the bass comes back with the same phrase.
           random: createRandom(),
-          cutoffAt: beat => from + (to - from) * share(beat),
+          cutoffAt: bassOpenness(section),
           style
         });
       }
@@ -818,7 +747,7 @@ function addStabsAndPads(builder, sections, timeline, { channel, random, gateAt,
           random
         });
       } else {
-        addStabPhrase(builder, { channel, bar, rhythm, chordNotesAt, gateAt });
+        addStabs(builder, { channel, startBar: bar, bars: STAB_PHRASE_BARS, rhythm, chordNotesAt, gateAt });
       }
     }
   }
@@ -830,18 +759,6 @@ function addStabsAndPads(builder, sections, timeline, { channel, random, gateAt,
       'pad',
       entry.notes.map(midi => ({ beat: entry.beat, duration: entry.duration, midi, velocity: 0.7 }))
     );
-  }
-}
-
-function addStabPhrase(builder, { channel, bar, rhythm, chordNotesAt, gateAt }) {
-  for (let offset = 0; offset < STAB_PHRASE_BARS; offset++) {
-    for (const hit of parsePattern(rhythm)) {
-      const beat = beatOf(bar + offset) + hit.step * STEP_BEATS;
-      const gate = gateAt(beat);
-      for (const midi of chordNotesAt(beat)) {
-        builder.note(channel, beat, midi, STAB_BEATS * gate, 0.9 * hit.velocity, { gate });
-      }
-    }
   }
 }
 
