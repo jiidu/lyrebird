@@ -131,21 +131,25 @@ export function createHook(
  * Plays the hook once over seventh chords.
  * @param {number} [options.center] For a hook around the root: the note that the root is placed closest to.
  * @param {number} [options.highest] A hook around the root that goes above this note is played an octave lower.
- * @param {{low:number, high:number}} [options.range] For the other hooks: an octave or more to choose the notes from.
+ * @param {{low:number, high:number}} [options.range] An octave or more to choose the notes from. It takes the place of
+ *   center and highest, and keeps the steps small when the chord changes within the hook.
  * @returns {number} The last note, so that the next hook can carry on from there.
  */
 export function addHook(
   builder,
-  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity, range = DEFAULT_RANGE }
+  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity, range }
 ) {
   const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
   const tones = hook.notes.map(({ tone }, index) => ({ tone, chord: chordAt(timeline, beats[index]) }));
-  const pitches = hook.isAroundRoot
-    ? noHigherThan(
-        highest,
-        tones.map(note => pitchAroundRoot(note, center))
-      )
-    : smoothestMelody(tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone], range)));
+  const pitches =
+    hook.isAroundRoot && !range
+      ? noHigherThan(
+          highest,
+          tones.map(note => pitchAroundRoot(note, center))
+        )
+      : smoothestMelody(
+          tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone], range ?? DEFAULT_RANGE))
+        );
   hook.notes.forEach(({ duration, velocity }, index) => {
     builder.note(channel, beats[index], pitches[index], duration, velocity * level);
   });
@@ -211,11 +215,12 @@ function cheapest(melodies) {
  * @param {number} [options.repeats] How many times in a row a visit plays the hook.
  * @param {number} [options.center] See addHook.
  * @param {number} [options.highest] See addHook.
+ * @param {{low:number, high:number}} [options.range] See addHook.
  * @returns {(bar:number) => boolean} Whether the lead plays in a bar, so that other parts can make room for it.
  */
 export function addLead(
   builder,
-  { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE, repeats = 1, center, highest }
+  { hook, channels, sections, timeline, random, chance = DEFAULT_CHANCE, repeats = 1, center, highest, range }
 ) {
   const sounds = random.shuffle(channels);
   const leadBars = new Set();
@@ -230,7 +235,7 @@ export function addLead(
         const channel = sounds[phraseCount % sounds.length];
         let nearby = center;
         for (let bar = startBar; bar < startBar + phraseBars; bar += hook.bars) {
-          nearby = addHook(builder, { hook, channel, startBar: bar, timeline, center: nearby, highest });
+          nearby = addHook(builder, { hook, channel, startBar: bar, timeline, center: nearby, highest, range });
         }
         for (let bar = startBar; bar < startBar + phraseBars; bar++) {
           leadBars.add(bar);

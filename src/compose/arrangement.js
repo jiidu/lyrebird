@@ -79,6 +79,7 @@ export function resolveGenreOptions(options, defaults) {
  * @param {string} [spec.longReverb]
  * @param {object} [spec.delay]
  * @param {number} [spec.swing]
+ * @param {string[]} [spec.eras] The eras a song draws from when the options do not name one (see music/tone.js).
  */
 export function startGenreSong(options, spec) {
   const { seed, random, key, bpm } = resolveGenreOptions(options, spec);
@@ -99,7 +100,7 @@ export function startGenreSong(options, spec) {
     reverb: spec.reverb ?? 'hall',
     longReverb: spec.longReverb ?? null,
     delay: spec.delay,
-    era: options.era ?? null
+    era: options.era === undefined && spec.eras ? random.fork('era').pick(spec.eras) : (options.era ?? null)
   });
   const channels = typeof spec.channels === 'function' ? spec.channels(random) : spec.channels;
   for (const [name, config] of Object.entries(channels)) {
