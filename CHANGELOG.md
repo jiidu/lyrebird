@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.48
+
+- The development server's front page, http://localhost:8317, opens the demo page with its styles and scripts.
+
 ## 0.2.47
 
 - A tempo slider changes the speed of the music while it plays, from 80 to 200 bpm, without changing its pitch. The

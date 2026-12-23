@@ -238,6 +238,12 @@ test('the info window of the built page tells the size of the engine and its tec
   await expect(dialog).toBeHidden();
 });
 
+test('the front page of the development server opens the demo page and keeps the song code', async ({ page }) => {
+  await page.goto('/?song=lyre-2.7.1');
+  await expect(page).toHaveURL(/\/demo\/index\.html\?song=lyre-2\.7\.1$/);
+  await expect(page.getByRole('textbox', { name: 'Song code' })).toHaveValue('lyre-2.7.1');
+});
+
 test('the page links to its source code', async ({ page }) => {
   await page.goto('/demo/index.html');
   const link = page.getByRole('link', { name: 'GitHub' });

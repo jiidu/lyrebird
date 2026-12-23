@@ -6,6 +6,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const DEMO_PATH = '/demo/index.html';
 const DEFAULT_PORT = 8317;
 const PORT = Number(process.env.PORT ?? DEFAULT_PORT);
 const CONTENT_TYPES = {
@@ -18,8 +19,13 @@ const CONTENT_TYPES = {
 };
 
 const server = createServer(async (request, response) => {
-  const urlPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  const relativePath = normalize(urlPath === '/' ? '/demo/index.html' : urlPath);
+  const { pathname, search } = new URL(request.url, 'http://localhost');
+  // The page finds its styles and scripts next to itself, so the browser has to know where the page is.
+  if (pathname === '/') {
+    response.writeHead(302, { Location: DEMO_PATH + search }).end();
+    return;
+  }
+  const relativePath = normalize(decodeURIComponent(pathname));
   const filePath = join(ROOT, relativePath);
   // Refuse paths that climb out of the project folder.
   if (!filePath.startsWith(ROOT)) {
