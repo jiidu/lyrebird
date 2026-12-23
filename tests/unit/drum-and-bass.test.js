@@ -103,3 +103,27 @@ test('every pitched part of drum and bass plays notes of the key', () => {
     }
   }
 });
+
+test('liquid drum and bass has only liquid drops with chords, and opens like the drum and bass of the same seed', () => {
+  let sameOpenings = 0;
+  for (const seed of SEEDS) {
+    for (const round of ROUNDS) {
+      const song = generateSong('liquidDrumAndBass', { seed, round, form: 'short' });
+      const [first, second] = dropsOf(song);
+      assert.deepEqual([midBassesIn(song, first), midBassesIn(song, second)], [['reese'], ['warmBass']]);
+      for (const drop of [first, second]) {
+        assert.ok(eventsIn(song, 'keys', drop).length > 0, 'keys');
+        assert.ok(
+          ['pad', 'choir'].some(channel => eventsIn(song, channel, drop).length > 0),
+          'pads'
+        );
+      }
+    }
+    const [liquid, mixed] = ['liquidDrumAndBass', 'drumAndBass'].map(genre => {
+      const song = generateSong(genre, { seed, form: 'short' });
+      return JSON.stringify(eventsIn(song, 'reese', dropsOf(song)[0]));
+    });
+    sameOpenings += liquid === mixed ? 1 : 0;
+  }
+  assert.ok(sameOpenings > 0);
+});

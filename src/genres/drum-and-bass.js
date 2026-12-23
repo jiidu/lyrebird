@@ -2,9 +2,9 @@
  * Modern drum and bass at 172–176 bpm in 16-bar blocks:
  *   intro → build → drop → breakdown → second drop → outro
  * A two-step beat with the snare on 2 and 4, ghost notes and a chopped break layered quietly on top. Under it a
- * clean sub, and over the sub a mid-range bass whose sound keeps moving. Each drop is in one of three current
- * styles: a liquid roller with chords, neurofunk with growls that answer each other, or bouncing jump up. The two
- * drops of a song are never in the same one.
+ * clean sub, and over the sub a mid-range bass whose sound keeps moving. The drops of drum and bass alternate between
+ * two liquid styles with chords and two hard ones: neurofunk with growls that answer each other, and bouncing jump up.
+ * Liquid drum and bass is a genre of its own with only the liquid ones.
  */
 
 import { PROGRESSIONS, chordTimeline, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -406,11 +406,21 @@ const beatOf = bar => bar * BEATS_PER_BAR;
  * (0, 1, 2...) gives the same song new chords, basslines, drop styles and hooks over the same kind of drums.
  */
 export function generateDrumAndBass(options = {}) {
+  return compose(options, { title: 'Drum and bass', dropStyles: mixedStyles });
+}
+
+/** The same with only liquid drops. A seed opens with the drop that it has in drum and bass, if that one is liquid. */
+export function generateLiquidDrumAndBass(options = {}) {
+  return compose(options, { title: 'Liquid drum and bass', dropStyles: () => LIQUID_STYLES });
+}
+
+/** dropStyles gives the styles that the drops take in turns, from round to round too. */
+function compose(options, { title, dropStyles }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, romans, builder, finish } = startGenreSong(options, {
     genre: 'drumAndBass',
-    title: 'Drum and bass',
+    title,
     keys: ['F', 'F#', 'G', 'E', 'A', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [172, 174, 174, 176],
@@ -426,11 +436,11 @@ export function generateDrumAndBass(options = {}) {
   });
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   const timeline = diatonicSevenths(sectionChords(key, sections, romans), key);
-  const styles = dropStyles(random.fork('styles'), round);
+  const styles = dropStyles(random.fork('styles'));
 
   addDrums(builder, sections, random.fork('drums'), roundRandom('kick sounds').shuffle(KICK_CHANNELS));
-  sectionsNamed(sections, ...DROPS).forEach(section => {
-    const style = styles[section.name];
+  sectionsNamed(sections, ...DROPS).forEach((section, index) => {
+    const style = styles[(round * DROPS.length + index) % styles.length];
     const styleRandom = roundRandom(section.name);
     addBassPhrases(builder, {
       subChannel: 'sub',
@@ -481,15 +491,12 @@ function sectionChords(key, sections, romans) {
   });
 }
 
-/** Liquid and hard drops take turns, from round to round too: the liquid ones are what listeners have liked the most. */
-function dropStyles(random, round) {
+/** Liquid and hard drops in turns: the liquid ones are what listeners have liked the most. */
+function mixedStyles(random) {
   const drawn = random.shuffle([STYLES.roller, ...HARD_STYLES]);
   const hard = drawn.filter(style => style !== STYLES.roller);
   const startsLiquid = drawn[0] === STYLES.roller;
-  const order = LIQUID_STYLES.flatMap((liquid, index) =>
-    startsLiquid ? [liquid, hard[index]] : [hard[index], liquid]
-  );
-  return Object.fromEntries(DROPS.map((name, index) => [name, order[(round * DROPS.length + index) % order.length]]));
+  return LIQUID_STYLES.flatMap((liquid, index) => (startsLiquid ? [liquid, hard[index]] : [hard[index], liquid]));
 }
 
 /** kicks are the channels of the kick, the second one for the second drop. */

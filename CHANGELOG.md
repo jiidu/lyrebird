@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.64
+
+- A new genre, Liquid drum and bass: only the drops with warm basses, electric piano and pads, which have had the best
+  ratings. Its song codes begin with lyre-3.
+- Techno follows the latest ratings: rolling and metallic basses lead, a new driving bass joins them, and the acid line
+  only visits. The hollow bass and the organ are gone.
+
 ## 0.2.63
 
 - More kicks: four in techno and three in drum and bass, and every round changes its kick on the way.

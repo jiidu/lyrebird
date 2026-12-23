@@ -77,7 +77,7 @@ test('a song plays clean unless the options ask for the sound of a console', () 
 });
 
 test('the techno acid line sweeps its filter open through the acid section', () => {
-  const song = generateSong('techno', { seed: 6 });
+  const song = generateSong('techno', { seed: 6, bassline: 'acid' });
   const acidSection = song.markers.find(marker => marker.name === 'acid');
   const notes = song.events.filter(event => event.channel === 'acid' && event.beat >= acidSection.beat);
   const firstBar = notes.filter(note => note.beat < acidSection.beat + 4);
@@ -111,7 +111,7 @@ test('the short techno form is a one-minute loop with everything playing from th
 });
 
 test('the techno acid line varies its gate lengths and runs over an Amen-style break', () => {
-  const song = generateSong('techno', { seed: 6 });
+  const song = generateSong('techno', { seed: 6, bassline: 'acid' });
   const acid = song.events.filter(event => event.channel === 'acid');
   const lengths = acid.map(event => event.duration);
   assert.ok(Math.max(...lengths) > Math.min(...lengths) * 2.5);
@@ -185,8 +185,8 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
 });
 
 const TECHNO_LEADS = ['sawLead', 'squareLead', 'hooverLead'];
-const TECHNO_BASSES = ['acid', 'rollingBass', 'metalBass', 'hollowBass'];
-const TECHNO_STABS = ['stab', 'organStab', 'keysStab'];
+const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass', 'metalBass'];
+const TECHNO_STABS = ['stab', 'keysStab'];
 const PITCHED = ['rumble', 'reese', 'pad', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
 /** A song whose bassline is the acid line from beginning to end. */
 const ACID_SONG = { seed: 6, form: 'short', bassline: 'acid' };

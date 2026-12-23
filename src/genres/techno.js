@@ -4,7 +4,7 @@
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
  * acid line over the chord's own notes that leaves its rhythm for another and comes back while its filter sweeps, a
- * rolling, metallic or hollow bass that takes turns with it or its place, a
+ * rolling, driving or metallic bass that takes its place or turns with it, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
@@ -146,8 +146,7 @@ const EFFECT_MOVES = {
   hooverLead: { flanger: 0.6, longReverb: 0.5 },
   rollingBass: { flanger: 0.6, delay: 0.35 },
   metalBass: { phaser: 0.7, delay: 0.5, longReverb: 0.4 },
-  hollowBass: { phaser: 0.6, delay: 0.5 },
-  organStab: { delay: 0.8, longReverb: 0.6 },
+  drivingBass: { phaser: 0.6, delay: 0.35 },
   keysStab: { delay: 0.8, longReverb: 0.6 }
 };
 /**
@@ -164,7 +163,7 @@ const FILTER_MOVES = {
   pad: { wobble: 0.75, highpass: 900 },
   rollingBass: { cutoff: 500, highpass: 500 },
   metalBass: { cutoff: 700, highpass: 600 },
-  hollowBass: { cutoff: 500, highpass: 500 }
+  drivingBass: { cutoff: 500, highpass: 500 }
 };
 const FILTER_MOVE_CHANCE = 0.45;
 /** Distortion and bit crushing, a third layer of moves, so that dirt comes often and over the other effects. */
@@ -177,7 +176,7 @@ const DIRT_MOVES = {
   stab: { crusher: 0.6, distortion: 0.5 },
   rollingBass: { distortion: 0.6 },
   metalBass: { distortion: 0.5 },
-  hollowBass: { distortion: 0.5 }
+  drivingBass: { distortion: 0.6 }
 };
 const DIRT_MOVE_CHANCE = 0.4;
 /** Silent until a move turns them up. The wobbles run at eighths, triplets, quarters and half a bar. */
@@ -254,8 +253,8 @@ const ACID_VOICES = [
 ];
 const ACID_VOICE_BARS = 8;
 /**
- * The basses besides the acid line, for bass-phrases.js: a rolling one between the kicks, a metallic one that jumps
- * across the beat and a hollow one that answers the kick.
+ * The basses besides the acid line, for bass-phrases.js: a rolling one and a driving, darker one between the kicks, and
+ * a metallic one that jumps across the beat.
  */
 const BASS_STYLES = [
   {
@@ -271,18 +270,21 @@ const BASS_STYLES = [
     slideChance: 0
   },
   {
-    channels: ['hollowBass'],
-    rhythms: ['..X...X...X..xX.  ..X...X...X.x.X.', '..X..xX...X...X.  ..X..xX..xX..x..'],
+    channels: ['drivingBass'],
+    rhythms: ['.xX..xX..xX..xXx  .xX..xX..xX.xxXx', '.xxx.xxX.xxx.xxX  .xxx.xxX.xXx.xXx'],
     longestNote: 2,
-    slideChance: 0.25
+    slideChance: 0.15
   }
 ];
 /** The mid-range plays an octave above this, from E2 up. */
 const BASS_LOW = 28;
 /** How far the filter of these basses opens over a section: [start, end]. */
 const BASS_OPENNESS = [0.8, 1.8];
-/** Who has the bassline of a round: the acid line, another bass, or both in turns of this many bars. */
-const BASSLINES = ['acid', 'turns', 'turns', 'other'];
+/**
+ * Who has the bassline of a round: another bass than the acid line, or both in turns of this many bars. Listeners have
+ * liked the songs without the acid line better, so it only visits.
+ */
+const BASSLINES = ['other', 'other', 'other', 'turns'];
 const BASS_TURN_BARS = 8;
 
 /**
@@ -421,17 +423,17 @@ const NOISE_HISS = {
   gain: 0.3
 };
 
-/** A drawbar organ, short and round: the fundamental, the octave and the twelfth. */
-const ORGAN_STAB = {
+/** Detuned saws under a low filter: darker than the rolling bass, and it growls when the filter opens. */
+const DRIVING_BASS = {
   engine: 'synth',
   oscillators: [
-    { wave: 'sine' },
-    { wave: 'sine', octave: 1, gain: 0.55 },
-    { wave: 'sine', octave: 1, detune: 702, gain: 0.3 }
+    { wave: 'sawtooth', unison: 3, spread: 20, width: 0.3 },
+    { wave: 'sine', octave: -1, gain: 0.5 }
   ],
-  amp: { attack: 0.003, decay: 0.22, sustain: 0.35, release: 0.09 },
-  body: { drive: 2 },
-  gain: 0.2
+  filter: { frequency: 360, q: 2.4, slope: 24, envelope: 2, decay: 0.14, sustain: 0.2, release: 0.05, keyTrack: 0.4 },
+  amp: { attack: 0.003, decay: 0.18, sustain: 0.65, release: 0.05 },
+  body: { drive: 2.8 },
+  gain: 0.32
 };
 
 /** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
@@ -495,11 +497,10 @@ const CHANNELS = {
     ...STAB_CHANNEL,
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
-  organStab: { instrument: ORGAN_STAB, volume: -14, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -16, ...STAB_CHANNEL },
   rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
   metalBass: { instrument: 'fmBass', volume: -6, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
-  hollowBass: { instrument: 'houseBass', volume: -6, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
+  drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   pad: {
     instrument: 'warmPad',
     volume: -6,
@@ -529,7 +530,7 @@ const LEAD_REPEATS = 2;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 
 const STAB_BEATS = 0.4;
-const STAB_CHANNELS = ['stab', 'organStab', 'keysStab'];
+const STAB_CHANNELS = ['stab', 'keysStab'];
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
 const ARP_CHANCE = 0.3;
@@ -747,7 +748,7 @@ function rumbleParts(sections) {
 }
 
 function acidPlaysAt(bassline, bar) {
-  const isAcidTurn = Math.floor(bar / BASS_TURN_BARS) % 2 === 0;
+  const isAcidTurn = Math.floor(bar / BASS_TURN_BARS) % 2 === 1;
   return bassline === 'acid' || (bassline === 'turns' && isAcidTurn);
 }
 
