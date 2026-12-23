@@ -183,18 +183,28 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
 const TECHNO_LEADS = ['sawLead', 'squareLead', 'hooverLead'];
 const PITCHED = ['acid', 'rumble', 'reese', 'stab', 'pad', ...TECHNO_LEADS];
 
-test('a lead visits techno now and then for four bars, with every sound taking its turn', () => {
-  const songs = Array.from({ length: 20 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
+test('a lead visits techno for eight bars at a time, in one voice per round, playing its hook twice', () => {
+  const songs = Array.from({ length: 30 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
   const heard = new Set();
-  const phrasesPerSong = songs.map(song => {
-    const leads = song.events.filter(event => TECHNO_LEADS.includes(event.channel));
-    leads.forEach(event => heard.add(event.channel));
-    const phrases = [...new Set(leads.map(event => Math.floor(event.beat / 16)))];
-    phrases.slice(1).forEach((phrase, index) => assert.ok(phrase > phrases[index] + 1, 'the lead rests in between'));
-    return phrases.length;
-  });
+  let visits = 0;
+  for (const { events } of songs) {
+    const leads = events.filter(event => TECHNO_LEADS.includes(event.channel));
+    const voices = new Set(leads.map(event => event.channel));
+    voices.forEach(voice => heard.add(voice));
+    assert.ok(voices.size <= 1, 'one voice');
+    // The notes of a hook are tied together, and a visit has two hooks of six notes.
+    assert.equal(leads.length % 12, 0);
+    for (let start = 0; start < leads.length; start += 12) {
+      const visit = leads.slice(start, start + 12).map(({ beat }) => beat - leads[start].beat);
+      assert.deepEqual(
+        visit.slice(6),
+        visit.slice(0, 6).map(beat => beat + 16)
+      );
+      visits++;
+    }
+  }
+  assert.ok(visits > 5);
   assert.deepEqual([...heard].sort(), [...TECHNO_LEADS].sort());
-  assert.ok(phrasesPerSong.some(count => count > 0) && Math.max(...phrasesPerSong) <= 4, 'a visitor, not a fixture');
 });
 
 test('every techno part plays notes of the key, and the acid, bass and stabs share the same chord', () => {
@@ -321,32 +331,29 @@ test('techno leaves gaps in its percussion but not in the acid line', () => {
   }
 });
 
-test('the techno acid line takes a new rhythm every four bars and loops it for as long', () => {
-  const { events, markers } = generateSong('techno', { seed: 6, form: 'short' });
-  const isRest = beat => markers.findLast(marker => marker.beat <= beat).name === 'ambient';
+test('the techno acid line keeps coming back to its main rhythm', () => {
+  const { events } = generateSong('techno', { seed: 6, form: 'short' });
   const stepsFrom = (start, beats) =>
     events
       .filter(event => event.channel === 'acid' && event.beat >= start && event.beat < start + beats)
       .map(event => event.beat - start)
       .join();
-  const rhythms = [];
-  for (let phrase = 0; phrase < 128; phrase += 16) {
-    if (!isRest(phrase)) {
-      rhythms.push(stepsFrom(phrase, 8));
-      assert.equal(stepsFrom(phrase + 8, 8), rhythms.at(-1), 'both passes of the loop have the same rhythm');
-    }
-  }
-  assert.equal(new Set(rhythms).size, rhythms.length, 'no rhythm returns within the round');
+  // The peak: main, main, contrast, main, each for two passes of the two-bar loop.
+  const [first, second, contrast, last] = [64, 80, 96, 112].map(start => {
+    assert.equal(stepsFrom(start, 8), stepsFrom(start + 8, 8), 'both passes have the same rhythm');
+    return stepsFrom(start, 8);
+  });
+  assert.equal(second, first);
+  assert.equal(last, first);
+  assert.notEqual(contrast, first);
 });
 
-test('the techno acid gate goes from full notes to very short ones', () => {
+test('the techno acid gate moves between short and full notes, but never clips a note to a click', () => {
   const acid = generateSong('techno', { seed: 6, form: 'short' }).events.filter(event => event.channel === 'acid');
   const gates = acid.map(event => event.gate);
-  assert.equal(Math.min(...gates), 0.2);
+  assert.ok(Math.min(...gates) >= 0.4);
+  assert.ok(Math.min(...gates) < 0.6);
   assert.equal(Math.max(...gates), 1);
-  const isVeryShort = event => event.gate <= 0.3;
-  const share = acid.filter(isVeryShort).length / acid.length;
-  assert.ok(share > 0.15 && share < 0.6, `${Math.round(share * 100)} % of the notes are very short`);
 });
 
 test('the techno arpeggiator breaks the stab chords into single notes and changes speed on every beat', () => {

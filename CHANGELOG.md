@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.54
+
+- Techno melodies hold together: the acid line has one main rhythm that it leaves once and comes back to, stays low, and
+  is less chopped. The lead plays long, tied notes that leave the root and return to it, twice in a row and in the same
+  voice for the whole round.
+
 ## 0.2.53
 
 - The page opens with a new song every time, in either genre, and so does changing the genre. A link with a song in it

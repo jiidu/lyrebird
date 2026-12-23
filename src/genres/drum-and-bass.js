@@ -385,7 +385,7 @@ export function generateDrumAndBass(options = {}) {
     }
   });
   addIntroAndOutroPads(builder, sections, timeline);
-  const hook = createHook(roundRandom('hook'), HOOK_STEP_BEATS);
+  const hook = createHook(roundRandom('hook'), { stepBeats: HOOK_STEP_BEATS });
   addBeatlessSections(builder, sectionsNamed(sections, ...BEATLESS), timeline, hook);
   addLead(builder, {
     hook,

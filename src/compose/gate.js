@@ -13,14 +13,13 @@ const GATE_MOTIONS = [
   [1, 1],
   [0.5, 0.25]
 ];
-/** For a lead line: down to short stabs, with wide sweeps between the extremes. */
-export const AGGRESSIVE_GATE_MOTIONS = [
-  [0.2, 0.2],
-  [0.2, 1],
-  [1, 0.2],
+/** For a lead line: wide sweeps between short and tied notes, but always long enough to hear the pitch. */
+export const LEAD_GATE_MOTIONS = [
+  [0.4, 1],
+  [1, 0.4],
   [1, 1],
-  [0.45, 0.2],
-  [0.3, 0.3]
+  [0.7, 0.7],
+  [0.4, 0.7]
 ];
 
 /**

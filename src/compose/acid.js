@@ -54,8 +54,19 @@ const ACID_RHYTHMS = {
   offBeat: 'x.X. .xX. ..X. .xX.  x.X. .xX. ..X. xxXx',
   halfTime: 'X... x.X. ..x. X.x.  X... x.X. ..xx Xxxx'
 };
-/** The loop as it was composed, a nearly unbroken roll of 16ths, takes its turn among the rhythms. */
+/** The loop as it was composed: a nearly unbroken roll of 16ths. */
 const OWN_RHYTHM = null;
+/** Rhythms that keep rolling carry a song; the others, with their holes and jolts, are heard against them. */
+const MAIN_RHYTHMS = [OWN_RHYTHM, ACID_RHYTHMS.gallop, ACID_RHYTHMS.betweenKicks, ACID_RHYTHMS.syncopated];
+const CONTRASTING_RHYTHMS = [
+  ACID_RHYTHMS.threes,
+  ACID_RHYTHMS.question,
+  ACID_RHYTHMS.stutter,
+  ACID_RHYTHMS.offBeat,
+  ACID_RHYTHMS.halfTime
+];
+/** Main, main, contrast, main: the oldest way to make a repeating line make sense. */
+const RHYTHM_FORM = ['main', 'main', 'contrast', 'main'];
 const DEFAULT_RHYTHM_BARS = 4;
 /** In a rhythm with rests, a slide holds its note over a rest of at most this many steps. */
 const LONGEST_HELD_REST = 2;
@@ -64,14 +75,14 @@ const LONGEST_HELD_REST = 2;
 const COLOR_DEGREES = [6, 9];
 
 /**
- * A rhythm for every few bars, in an order drawn from the seed: each is heard once before any comes back.
+ * A main rhythm that keeps coming back and one that contrasts with it, both drawn from the seed.
  * @param {object} random
  * @param {number} [barsPerRhythm]
  * @returns {(bar:number) => string|null} The rhythmAt of addAcidLine.
  */
 export function createAcidRhythms(random, barsPerRhythm = DEFAULT_RHYTHM_BARS) {
-  const rhythms = random.shuffle([OWN_RHYTHM, ...Object.values(ACID_RHYTHMS)]);
-  return bar => rhythms[Math.floor(bar / barsPerRhythm) % rhythms.length];
+  const rhythms = { main: random.pick(MAIN_RHYTHMS), contrast: random.pick(CONTRASTING_RHYTHMS) };
+  return bar => rhythms[RHYTHM_FORM[Math.floor(bar / barsPerRhythm) % RHYTHM_FORM.length]];
 }
 
 /**

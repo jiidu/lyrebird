@@ -3,7 +3,7 @@
  *   intro → groove → acid → breakdown → peak → groove 2 → outro
  * Minor or Phrygian, 128–134 bpm, harmony moving only every four bars. The interest comes from
  * evolving loops: a distorted kick with rumble underneath, polyrhythmic percussion, a snarling 303-style
- * acid line over the chord's own notes that takes a new rhythm every four bars while its filter sweeps, a
+ * acid line over the chord's own notes that leaves its rhythm for another and comes back while its filter sweeps, a
  * distorted reese bass growling between the kicks, and dub chord stabs echoing through the delay.
  */
 
@@ -12,7 +12,7 @@ import { addAcidLine, createAcidRhythms } from '../compose/acid.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addGaps } from '../compose/gaps.js';
-import { AGGRESSIVE_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
+import { LEAD_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
@@ -189,8 +189,8 @@ const CRASH_PUSH_BEATS = 1.5;
 /** Steps per bar of the acid line that jump to the seventh or the high third of the chord. */
 const ACID_TENSION = 2;
 
-/** The acid line's gate takes a new motion every half bar. */
-const ACID_GATE_BEATS = 2;
+/** The acid line's gate takes a new motion for every pass of the two-bar loop, so that it shapes whole phrases. */
+const ACID_GATE_BEATS = 8;
 /**
  * Glide times of the acid line's slides in seconds, as [start, end] of two bars: snappy, stretching out and
  * rubbery. The longest just fits in a 16th note at the fastest tempo, so every slide arrives in tune.
@@ -204,18 +204,18 @@ const ACID_GLIDE_MOTIONS = [
 ];
 const ACID_GLIDE_BEATS = 8;
 /**
- * The sounds the acid line changes between every four bars (see voiceAt in compose/acid.js): the plain 303,
- * hollow, long and dark, an octave up and bright, plucky, and an octave down as a growl.
+ * The sounds the acid line changes between every eight bars (see voiceAt in compose/acid.js): the plain 303,
+ * hollow, long and dark, an octave up, plucky, and an octave down as a growl. Only one goes up: the line belongs low.
  */
 const ACID_VOICES = [
   { wave: 'sawtooth' },
   { wave: 'square', decayScale: 0.5, cutoff: 1.4 },
   { wave: 'sawtooth', decayScale: 3, cutoff: 0.3 },
   { wave: 'square', decayScale: 2, cutoff: 0.6, octave: 1 },
-  { wave: 'sawtooth', decayScale: 0.35, cutoff: 2.5, octave: 1 },
+  { wave: 'sawtooth', decayScale: 0.35, cutoff: 2.5 },
   { wave: 'sawtooth', decayScale: 1.5, cutoff: 1.8, octave: -1 }
 ];
-const ACID_VOICE_BARS = 4;
+const ACID_VOICE_BARS = 8;
 
 /**
  * The 'acid' preset with an edge: accents open the filter further, there is a little more drive, and notes
@@ -424,9 +424,11 @@ const CHANNELS = {
 };
 
 const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
-/** A3 to C5, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
-const LEAD_RANGE = { low: 57, high: 72 };
-const LEAD_CHANCE = 0.4;
+/** C4, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
+const LEAD_CENTER = 60;
+const LEAD_CHANCE = 0.75;
+/** The hook is heard twice in a row, over two chords, so that it settles in the ear. */
+const LEAD_REPEATS = 2;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 
 const STAB_BEATS = 0.4;
@@ -475,7 +477,7 @@ export function generateTechno(options = {}) {
     random: roundRandom('acid'),
     tension: ACID_TENSION,
     gateAt: createKnobMotion(roundRandom('acid gate'), totalBars, {
-      motions: AGGRESSIVE_GATE_MOTIONS,
+      motions: LEAD_GATE_MOTIONS,
       beatsPerMotion: ACID_GATE_BEATS
     }),
     glideAt: createKnobMotion(roundRandom('acid glide'), totalBars, {
@@ -494,10 +496,12 @@ export function generateTechno(options = {}) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
   const leadPlaysAt = addLead(builder, {
-    hook: createHook(roundRandom('hook'), STEP_BEATS, HOOK_MOODS.bare),
-    range: LEAD_RANGE,
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    repeats: LEAD_REPEATS,
+    center: LEAD_CENTER,
     chance: LEAD_CHANCE,
-    channels: LEAD_CHANNELS,
+    // One sound for the whole round: the same tune in another voice would sound like another tune.
+    channels: [roundRandom('lead sound').pick(LEAD_CHANNELS)],
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
     timeline: seventhTimeline,
     random: roundRandom('lead')
