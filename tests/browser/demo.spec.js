@@ -174,7 +174,7 @@ test('every visualizer draws its own moving picture, and full view hides the pla
   const snapshot = () => page.locator('#stage').evaluate(canvas => canvas.toDataURL());
   await page.goto('/demo/index.html');
   const buttons = page.getByRole('group', { name: 'Visualizer' }).getByRole('button');
-  await expect(buttons).toHaveCount(5);
+  await expect(buttons).toHaveCount(10);
   await expect(buttons.first()).toHaveText('Random');
   await expect(buttons.first()).toHaveAttribute('aria-pressed', 'true');
   for (const button of await buttons.all()) {

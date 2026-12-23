@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.56
+
+- New visualizers: Night drive, a synthwave city with a neon road and windows that light up with the music, and four
+  abstract ones: Lava, Warp, Ribbons and Ridges.
+
 ## 0.2.55
 
 - The Dancer visualizer is gone for now.
