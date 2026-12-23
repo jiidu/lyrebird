@@ -101,6 +101,7 @@ export function createAcidRhythms(random, barsPerRhythm = DEFAULT_RHYTHM_BARS) {
  *   own; see createAcidRhythms.
  * @param {number} [options.tension] How many off-beat steps per bar jump to the chord's seventh or high third,
  *   accented and slid out of. Every note of the line belongs to the chord and the key.
+ * @param {number} [options.highest] Notes above this one are played an octave lower.
  * @param {(beat:number) => number} [options.gateAt] Scales the length of the notes at a beat; slides stay tied.
  * @param {(beat:number) => number} [options.glideAt] How long a slide takes at a beat, in seconds.
  * @param {(beat:number) => {wave?:string, decayScale?:number, cutoff?:number, octave?:number}} [options.voiceAt]
@@ -119,6 +120,7 @@ export function addAcidLine(
     random,
     mutationBars = DEFAULT_MUTATION_BARS,
     tension = 0,
+    highest = Infinity,
     gateAt = null,
     glideAt = null,
     voiceAt = null,
@@ -146,6 +148,7 @@ export function addAcidLine(
         timeline,
         key,
         sweep,
+        highest,
         gateAt,
         glideAt,
         voiceAt
@@ -240,7 +243,10 @@ function sweepFor(section, entryBar, [from, to]) {
   };
 }
 
-function addAcidBars(builder, { channel, steps: pattern, startBeat, timeline, key, sweep, gateAt, glideAt, voiceAt }) {
+function addAcidBars(
+  builder,
+  { channel, steps: pattern, startBeat, timeline, key, sweep, highest, gateAt, glideAt, voiceAt }
+) {
   const steps = glideAt ? withPortamento(pattern, startBeat, glideAt) : pattern;
   let slideFrom = null;
   steps.forEach((step, index) => {
@@ -250,7 +256,8 @@ function addAcidBars(builder, { channel, steps: pattern, startBeat, timeline, ke
     const beat = startBeat + index * STEP_BEATS;
     const chord = chordAt(timeline, beat);
     const { octave = 0, cutoff = 1, ...sound } = voiceAt?.(beat) ?? {};
-    const midi = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET) + octave * SEMITONES_PER_OCTAVE;
+    const played = scaleIndexToMidi(key, chord.degree + step.degree + REGISTER_OFFSET) + octave * SEMITONES_PER_OCTAVE;
+    const midi = played > highest ? played - SEMITONES_PER_OCTAVE : played;
     // A slide ties into the next note and glides to it, the signature 303 sound.
     const restSteps = restAfter(steps, index);
     const isTied = step.slide && restSteps <= (step.holdsOverRests ? LONGEST_HELD_REST : 0);

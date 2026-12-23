@@ -5,6 +5,14 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.62
+
+- Techno has more instruments: a rolling, a metallic and a hollow bass that take turns with the acid line or replace it,
+  and an organ and an electric piano beside the stabs.
+- New song no longer offers only songs like the ones you have liked: about every other one is chosen for being different.
+- The first ratings have been listened to: the basslines and leads that went high were the ones turned down, so they now
+  stay lower in both genres.
+
 ## 0.2.61
 
 - Opening or reloading the page always brings a new song: the address no longer remembers the last one. Share gives a link

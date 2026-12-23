@@ -1,15 +1,18 @@
 /*
  * The visitor's taste, as numbers: how much each part of a song plays and how long its notes are. New songs are drawn
- * from several candidates, preferring one that is like the good songs and unlike the bad ones. The composing itself does not
- * change, so a song code still means the same music for everyone.
+ * from several candidates. Every other one or so resembles the good songs, and the rest are as unlike the latest songs
+ * as possible: otherwise the first liked song would decide everything that is heard after it. The composing itself does
+ * not change, so a song code still means the same music for everyone.
  */
 
 import { withNewSeed } from './song-code.js';
 
 /** Composing one takes some milliseconds, so this many do not make the page wait. */
 const CANDIDATE_COUNT = 12;
-/** How often a new song is drawn freely all the same, so that there is always something new to like. */
-const SURPRISE_CHANCE = 0.25;
+/** How often a new song is chosen for being different. */
+const DIFFERENT_CHANCE = 0.5;
+/** A familiar song is any of this many best candidates: always taking the best one would make them all alike. */
+const FAMILIAR_CHOICES = 4;
 
 /** @returns {Object<string, number>} The traits of a song: its tempo, and each part's notes per beat and their length. */
 export function traitsOf(song) {
@@ -35,30 +38,57 @@ export function distanceBetween(traits, otherTraits) {
   return differences.reduce((sum, difference) => sum + difference, 0) / names.length;
 }
 
-/**
- * How well a song suits a taste; the larger, the better. It is compared with the closest rated song, not with the
- * average: a taste for two styles is not one for their mix.
- */
+/** How far a song is from the closest of some others. It is not compared with their average: two styles are not one mix. */
+function distanceToNearest(traits, others) {
+  return Math.min(...others.map(other => distanceBetween(traits, other)));
+}
+
+/** How well a song suits a taste; the larger, the better. */
 export function suitability(traits, { good, bad }) {
-  const nearest = songs => (songs.length === 0 ? 0 : Math.min(...songs.map(song => distanceBetween(traits, song))));
+  const nearest = songs => (songs.length === 0 ? 0 : distanceToNearest(traits, songs));
   return nearest(bad) - nearest(good);
 }
 
 /**
  * The algorithm with the seed of a new song.
  * @param {object} algorithm
- * @param {{good:Array<object>, bad:Array<object>}} taste The traits of the songs rated in the same genre.
+ * @param {{good:Array<object>, bad:Array<object>, recent:Array<object>}} taste The traits of the songs rated in the
+ *   same genre and of those heard last.
  * @param {(algorithm:object) => object} compose Composes the first round.
  * @param {() => number} [random]
  */
 export function withSeedToTaste(algorithm, taste, compose, random = Math.random) {
-  const hasTaste = taste.good.length + taste.bad.length > 0;
-  if (!hasTaste || random() < SURPRISE_CHANCE) {
+  if (taste.good.length + taste.bad.length === 0) {
     return withNewSeed(algorithm);
   }
   const candidates = Array.from({ length: CANDIDATE_COUNT }, () => {
     const candidate = withNewSeed(algorithm);
-    return { candidate, score: suitability(traitsOf(compose(candidate)), taste) };
+    return { candidate, traits: traitsOf(compose(candidate)) };
   });
-  return candidates.reduce((best, other) => (other.score > best.score ? other : best)).candidate;
+  const chosen =
+    random() < DIFFERENT_CHANCE ? mostDifferent(candidates, taste) : oneOfFamiliar(candidates, taste, random);
+  return chosen.candidate;
+}
+
+/** The candidate farthest from everything that has been liked or heard lately, but not one of those near a bad song. */
+function mostDifferent(candidates, { good, bad, recent }) {
+  const acceptable = bestBy(candidates, ({ traits }) => suitability(traits, { good: [], bad })).slice(
+    0,
+    CANDIDATE_COUNT / 2
+  );
+  const known = [...good, ...recent];
+  return known.length === 0 ? acceptable[0] : bestBy(acceptable, ({ traits }) => distanceToNearest(traits, known))[0];
+}
+
+function oneOfFamiliar(candidates, taste, random) {
+  const familiar = bestBy(candidates, ({ traits }) => suitability(traits, taste)).slice(0, FAMILIAR_CHOICES);
+  return familiar[Math.floor(random() * familiar.length)];
+}
+
+/** The items from the highest score to the lowest. */
+function bestBy(items, scoreOf) {
+  return items
+    .map(item => ({ item, score: scoreOf(item) }))
+    .sort((one, other) => other.score - one.score)
+    .map(({ item }) => item);
 }

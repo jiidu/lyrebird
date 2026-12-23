@@ -70,7 +70,7 @@ for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
     const melody = () =>
       page.evaluate(() =>
         window.lyrebird.music.song.events
-          .filter(event => event.channel === 'acid')
+          .filter(event => event.channel === 'rumble')
           .map(event => event.midi)
           .join()
       );
