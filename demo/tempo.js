@@ -1,11 +1,10 @@
 /* The tempo slider: changes the speed of the music while it plays. The button beside it brings back the song's own. */
 
 /**
- * @param {{slider:HTMLInputElement, resetButton:HTMLElement, onChange:(bpm:number) => void,
- *   onSettled:() => void}} options onChange is called while the visitor changes the tempo, not when show() does, and
- *   onSettled when the slider is let go.
+ * @param {{slider:HTMLInputElement, resetButton:HTMLElement, onChange:(bpm:number) => void}} options
+ *   onChange is called while the visitor changes the tempo, not when show() does.
  */
-export function createTempoControl({ slider, resetButton, onChange, onSettled }) {
+export function createTempoControl({ slider, resetButton, onChange }) {
   let ownBpm = Number(slider.value);
 
   function update() {
@@ -17,21 +16,16 @@ export function createTempoControl({ slider, resetButton, onChange, onSettled })
     update();
     onChange(Number(slider.value));
   });
-  slider.addEventListener('change', onSettled);
   resetButton.addEventListener('click', () => {
     slider.value = String(ownBpm);
     update();
     onChange(ownBpm);
-    onSettled();
   });
 
   return {
     /** The tempo that is chosen, in beats per minute. */
     get bpm() {
       return Number(slider.value);
-    },
-    get isChanged() {
-      return Number(slider.value) !== ownBpm;
     },
     /** Moves the slider as if the visitor had; it stops at its ends. */
     set(bpm) {

@@ -55,20 +55,24 @@ export function songInAddress(address) {
 }
 
 /**
- * The page's address with a song in it, so that opening it plays the song. Details that are left out are removed.
+ * The page's address with a song in it, so that opening it plays the song.
  * @param {string} address
- * @param {{code:string, genre?:string, tempo?:number, version?:string}} song The code alone decides the music; genre
- *   is there for people to read, and version tells whether the algorithms have changed since.
+ * @param {{code:string, genre:string, tempo:number, version:string}} song The code alone decides the music; genre is
+ *   there for people to read, and version tells whether the algorithms have changed since.
  */
 export function addressWithSong(address, { code, genre, tempo, version }) {
   const url = new URL(address);
-  url.searchParams.set(SONG_PARAMETER, code);
-  for (const [name, value] of Object.entries({ genre, tempo, version })) {
-    if (value === undefined) {
-      url.searchParams.delete(name);
-    } else {
-      url.searchParams.set(name, String(value));
-    }
+  for (const [name, value] of Object.entries({ [SONG_PARAMETER]: code, genre, tempo, version })) {
+    url.searchParams.set(name, String(value));
+  }
+  return url.href;
+}
+
+/** The page's address without the details that addressWithSong adds. */
+export function addressWithoutSong(address) {
+  const url = new URL(address);
+  for (const name of [SONG_PARAMETER, 'genre', 'tempo', 'version']) {
+    url.searchParams.delete(name);
   }
   return url.href;
 }

@@ -245,7 +245,7 @@ test('the info window of the built page tells the size of the engine and its tec
 
 test('the front page of the development server opens the demo page and keeps the song code', async ({ page }) => {
   await page.goto('/?song=lyre-2.7.1');
-  await expect(page).toHaveURL(/\/demo\/index\.html\?song=lyre-2\.7\.1$/);
+  await expect(page).toHaveURL(/\/demo\/index\.html$/);
   await expect(page.getByRole('textbox', { name: 'Song code' })).toHaveValue('lyre-2.7.1');
 });
 
@@ -265,13 +265,11 @@ test('a song code in the address or in the field plays its round, and a wrong on
   await expect(page.locator('#now-playing')).toContainText('round 3');
   await expect.poll(melody).not.toBe('');
   const linked = await melody();
-  await expect(page).toHaveURL(/\?song=lyre-1\.42\.3$/);
 
   await field.fill('lyre-1.7.1');
   await field.press('Enter');
   await expect(page.locator('#now-playing')).toContainText('round 1');
   await expect.poll(melody).not.toBe(linked);
-  await expect(page).toHaveURL(/\?song=lyre-1\.7\.1$/);
   await field.fill('lyre-1.42.3');
   await field.press('Enter');
   await expect.poll(melody).toBe(linked);
@@ -412,14 +410,18 @@ test('rated songs are remembered, can be played again and are ready to send to G
   expect(errors).toEqual([]);
 });
 
-test('without a song in the address the page opens with a new one', async ({ page, context }) => {
+test('opening and reloading the page brings a new song, also after a link to a song', async ({ page }) => {
   const field = page.getByRole('textbox', { name: 'Song code' });
-  await page.goto('/demo/index.html');
-  await expect(field).toHaveValue(/^lyre-[12]\.\d{1,6}\.\d$/);
-  const first = await field.inputValue();
-  const another = await context.newPage();
-  await another.goto('/demo/index.html');
-  await expect(another.getByRole('textbox', { name: 'Song code' })).not.toHaveValue(first);
+  await page.goto('/demo/index.html?song=lyre-1.6.1&genre=Techno&tempo=140&version=0.0.1');
+  await expect(field).toHaveValue('lyre-1.6.1');
+  await expect(page).toHaveURL(/\/demo\/index\.html$/);
+  let previous = 'lyre-1.6.1';
+  for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
+    await open();
+    await expect(field).toHaveValue(/^lyre-[12]\.\d{1,6}\.\d$/);
+    await expect(field).not.toHaveValue(previous);
+    previous = await field.inputValue();
+  }
 });
 
 test('the new song button plays another song from its first round, also when nothing plays', async ({ page }) => {
@@ -473,10 +475,7 @@ test('a shared link opens the same genre, round and tempo, and tells if it comes
   await expect.poll(() => page.evaluate(() => Math.round(window.lyrebird.music.tempo))).toBe(150);
   const note = page.locator('#version-note');
   await expect(note).toContainText('version 0.0.1');
-  // The address keeps the changed tempo, so reloading the page does too.
-  await expect(page).toHaveURL(/\?song=lyre-2\.42\.3&tempo=150$/);
 
   await page.getByRole('button', { name: 'New song' }).click();
   await expect(note).toBeHidden();
-  await expect(page).toHaveURL(/\?song=lyre-2\.\d+\.1$/);
 });

@@ -10,7 +10,7 @@ import { setUpPatchNotes } from './patch-notes.js';
 import { createPerformanceView } from './performance-view.js';
 import { setUpRatings } from './ratings.js';
 import { isOnline, setUpSharing } from './share.js';
-import { addressWithSong, formatSongCode, parseSongCode, songInAddress } from './song-code.js';
+import { addressWithoutSong, formatSongCode, parseSongCode, songInAddress } from './song-code.js';
 import { createSpectrumView } from './spectrum-view.js';
 import { SCENES, startStage } from './stage/stage.js';
 import { traitsOf, withSeedToTaste } from './taste.js';
@@ -64,9 +64,7 @@ const tempo = createTempoControl({
   onChange(bpm) {
     sound.setTempo(bpm);
     showStatus();
-  },
-  // Browsers limit how often the address may change, so it waits until the slider is let go.
-  onSettled: () => showCode(shown.code)
+  }
 });
 
 const ratings = setUpRatings({
@@ -248,15 +246,20 @@ function codeOf({ name, options }, round) {
   return formatSongCode({ name, seed: options.seed, round });
 }
 
-/** Puts a round's code in the page's address and in the field, unless the visitor is typing there. */
+/** Puts a round's code in the field, unless the visitor is typing there. */
 function showCode(code) {
   if (document.activeElement !== elements.songCode) {
     elements.songCode.value = code;
   }
-  // Some browsers do not let a page opened from disk change its address.
+}
+
+/**
+ * Browsers offer the addresses they remember, and one with a song in it would open the same song again and again.
+ * Some browsers do not let a page opened from disk change its address.
+ */
+function removeSongFromAddress() {
   if (isOnline()) {
-    const changedTempo = tempo.isChanged ? tempo.bpm : undefined;
-    history.replaceState(null, '', addressWithSong(location.href, { code, tempo: changedTempo }));
+    history.replaceState(null, '', addressWithoutSong(location.href));
   }
 }
 
@@ -333,13 +336,13 @@ function openFirstSong() {
   const song = showRound(algorithm, round);
   if (linked && link.tempo) {
     tempo.set(link.tempo);
-    showCode(shown.code);
   }
   if (linked && link.version && link.version !== VERSION) {
     linkedOldCode = shown.code;
     elements.versionNote.textContent = `Shared from version ${link.version}: this may sound different.`;
     elements.versionNote.hidden = false;
   }
+  removeSongFromAddress();
   return song;
 }
 
