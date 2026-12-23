@@ -441,6 +441,49 @@ const DRUMS = {
     drive: 4,
     gain: 0.85
   },
+  /** Short and snappy, with the hard click of a 909. */
+  punchKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'kick',
+    startFrequency: 290,
+    endFrequency: 54,
+    pitchDecay: 0.028,
+    hold: 0.03,
+    decay: 0.3,
+    click: 0.8,
+    clickFrequency: 5000,
+    drive: 2.4,
+    gain: 0.95
+  },
+  /** Deep and round: it pushes rather than hits. */
+  deepKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'kick',
+    startFrequency: 150,
+    endFrequency: 43,
+    pitchDecay: 0.06,
+    hold: 0.05,
+    decay: 0.55,
+    click: 0.2,
+    drive: 2.6,
+    gain: 0.95
+  },
+  /** Overdriven until its tail growls. */
+  rawKick: {
+    category: 'drums',
+    engine: 'drum',
+    kind: 'kick',
+    startFrequency: 340,
+    endFrequency: 48,
+    pitchDecay: 0.06,
+    hold: 0.05,
+    decay: 0.42,
+    click: 0.5,
+    drive: 11,
+    gain: 0.72
+  },
   kick808: {
     category: 'drums',
     engine: 'drum',
@@ -598,6 +641,8 @@ const DRUMS = {
 
 const FX = {
   riser: { category: 'fx', engine: 'fx', effect: 'riser', from: 300, to: 9000, q: 3, gain: 0.3 },
+  /** A riser chopped into pulses that speed up. */
+  pulseRiser: { category: 'fx', engine: 'fx', effect: 'riser', from: 500, to: 7000, q: 2, pulse: [4, 18], gain: 0.4 },
   downlifter: { category: 'fx', engine: 'fx', effect: 'downlifter', from: 200, to: 6000, q: 2, gain: 0.25 },
   impact: {
     category: 'fx',

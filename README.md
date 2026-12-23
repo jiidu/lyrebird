@@ -72,11 +72,11 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **Techno.** Distorted kicks that never skip a beat, acid lines that take turns with rolling, metallic and hollow basses, chopped breakbeats, growling reese
+- **Techno.** Four kicks that never skip a beat, acid lines that take turns with rolling, metallic and hollow basses, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, a clean sub under a moving mid-range
-  bass, and drops that change between liquid roller, neurofunk and jump up, at 172–176 bpm.
+  bass, and drops that alternate between two liquid styles and neurofunk or jump up, at 172–176 bpm.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

@@ -5,8 +5,13 @@ import { generateSong } from '../../src/genres/index.js';
 
 const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
-const MID_BASSES = ['reese', 'neuro', 'growl', 'bounce'];
-const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'softLead', 'sawLead'];
+const KICKS = ['kick', 'tightKick', 'heavyKick'];
+const LIQUID_BASSES = ['reese', 'warmBass'];
+const MID_BASSES = ['warmBass', 'reese', 'neuro', 'growl', 'bounce'];
+const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'softLead', 'sawLead'];
+
+const ROLL_DRUMS = ['snare', 'tom'];
+const RISERS = ['riser', 'pulseRiser', 'reverseCymbal'];
 
 const shortSongs = SEEDS.flatMap(seed =>
   ROUNDS.map(round => generateSong('drumAndBass', { seed, round, form: 'short' }))
@@ -36,8 +41,9 @@ test('drum and bass plays at 172 to 176 bpm, and its long form lasts several min
 test('every bar of a drop has the kick on the downbeat and the snare on 2 and 4', () => {
   for (const song of [...shortSongs, generateSong('drumAndBass', { seed: 1 })]) {
     for (const drop of dropsOf(song)) {
-      const beatsOf = channel => new Set(eventsIn(song, channel, drop).map(event => event.beat));
-      const [kicks, snares] = [beatsOf('kick'), beatsOf('snare')];
+      const beatsOf = channels =>
+        new Set(channels.flatMap(channel => eventsIn(song, channel, drop)).map(event => event.beat));
+      const [kicks, snares] = [beatsOf(KICKS), beatsOf(['snare'])];
       for (let bar = drop.start; bar < drop.end; bar += 4) {
         assert.ok(kicks.has(bar), `${song.title}: no kick at ${bar}`);
         assert.ok(snares.has(bar + 1) && snares.has(bar + 3), `${song.title}: no backbeat at ${bar}`);
@@ -62,25 +68,27 @@ test('the sub plays every note of the mid-range bass an octave lower, one note a
   }
 });
 
-test('no drop has the bass sounds of the one before it, not even across rounds', () => {
+test('liquid drops take turns with hard ones, also across rounds, and all the styles are heard', () => {
   for (const seed of SEEDS) {
     const sounds = ROUNDS.flatMap(round => {
       const song = generateSong('drumAndBass', { seed, round, form: 'short' });
       return dropsOf(song).map(drop => midBassesIn(song, drop).join());
     });
-    sounds.slice(1).forEach((sound, index) => assert.notEqual(sound, sounds[index]));
-    assert.equal(new Set(sounds).size, 3, 'all three styles are heard');
+    const isLiquid = sound => LIQUID_BASSES.includes(sound);
+    sounds.slice(1).forEach((sound, index) => assert.notEqual(isLiquid(sound), isLiquid(sounds[index])));
+    assert.equal(new Set(sounds).size, 4);
   }
 });
 
-test('the breakdown rests from the kick and the bass and ends in a snare roll', () => {
+test('the breakdown rests from the kick and the bass and ends in a roll or a riser', () => {
   for (const song of shortSongs) {
     const breakdown = sectionsOf(song).find(({ name }) => name === 'breakdown');
-    for (const channel of ['kick', 'sub', ...MID_BASSES]) {
+    for (const channel of [...KICKS, 'sub', ...MID_BASSES]) {
       assert.equal(eventsIn(song, channel, breakdown).length, 0, channel);
     }
     assert.ok(eventsIn(song, 'pad', breakdown).length > 0);
-    assert.ok(eventsIn(song, 'snare', { ...breakdown, start: breakdown.end - 4 }).length > 4);
+    const buildUp = [...ROLL_DRUMS, ...RISERS].flatMap(channel => eventsIn(song, channel, breakdown));
+    assert.ok(buildUp.length > 0);
   }
 });
 

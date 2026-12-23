@@ -9,7 +9,10 @@ import { createNoiseSource, startNoise } from '../dsp/noise.js';
 
 const STOP_MARGIN_SECONDS = 0.1;
 
-/** Noise sweeping up through a resonant bandpass, getting louder: tension before a drop. */
+/**
+ * Noise sweeping up through a resonant bandpass, getting louder: tension before a drop. params.pulse chops it into
+ * pulses, as [first, last] per second.
+ */
 function playRiser(context, destination, time, note, params) {
   const duration = note.duration;
   const end = time + duration;
@@ -22,10 +25,31 @@ function playRiser(context, destination, time, note, params) {
   gain.gain.setValueAtTime(0.0001, time);
   gain.gain.exponentialRampToValueAtTime(note.velocity ?? 0.8, end);
   gain.gain.setTargetAtTime(0, end, 0.02);
-  noise.connect(filter).connect(gain).connect(destination);
+  const pulse = params.pulse ? createPulse(context, time, end, params.pulse) : null;
+  noise
+    .connect(filter)
+    .connect(gain)
+    .connect(pulse?.gate ?? destination);
+  pulse?.gate.connect(destination);
   startNoise(noise, time);
   noise.stop(end + STOP_MARGIN_SECONDS);
-  disconnectWhenEnded(noise, [noise, filter, gain]);
+  disconnectWhenEnded(noise, [noise, filter, gain, ...(pulse?.nodes ?? [])]);
+}
+
+/** A gain that a square wave opens and closes, at a rate that changes from one to another. */
+function createPulse(context, time, end, [from, to]) {
+  const gate = context.createGain();
+  gate.gain.value = 0.5;
+  const oscillator = context.createOscillator();
+  oscillator.type = 'square';
+  sweepFrequency(oscillator.frequency, { start: time, end, from, to });
+  // The square swings between -1 and 1, so half of it around a half goes from closed to open.
+  const depth = context.createGain();
+  depth.gain.value = 0.5;
+  oscillator.connect(depth).connect(gate.gain);
+  oscillator.start(time);
+  oscillator.stop(end + STOP_MARGIN_SECONDS);
+  return { gate, nodes: [gate, oscillator, depth] };
 }
 
 /** The reverse: noise falling in pitch and fading, releasing the tension after a drop. */

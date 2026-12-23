@@ -5,6 +5,15 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.63
+
+- More kicks: four in techno and three in drum and bass, and every round changes its kick on the way.
+- The build-ups are no longer the same snare roll every time: falling, tumbling, triplet and halting rolls on the snare or
+  the toms, a pulsing riser and a reversed cymbal, and sometimes only the riser.
+- Half of the drum and bass drops are now liquid, with a second liquid style: a warm bass under a choir.
+- Congas and a cowbell join the percussion of techno.
+- Ratings can be sent again if the message on GitHub was left unsent.
+
 ## 0.2.62
 
 - Techno has more instruments: a rolling, a metallic and a hollow bass that take turns with the acid line or replace it,

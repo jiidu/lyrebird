@@ -363,10 +363,7 @@ test('the export button downloads the round as a WAV file at the chosen tempo', 
   expect(errors).toEqual([]);
 });
 
-test('rated songs are remembered, can be played again and are ready to send to GitHub once', async ({
-  page,
-  context
-}) => {
+test('rated songs are remembered, can be played again and are ready to send to GitHub', async ({ page, context }) => {
   const errors = collectErrors(page);
   // The test must not depend on GitHub, nor send anything there.
   await context.route('https://github.com/**', route => route.fulfill({ body: 'GitHub' }));
@@ -374,7 +371,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   const good = page.getByRole('button', { name: 'Good song' });
   const bad = page.getByRole('button', { name: 'Not for me' });
   const openList = page.getByRole('button', { name: /^Your ratings/ });
-  const send = page.getByRole('link', { name: /^Send my ratings/ });
+  const send = page.getByRole('link', { name: /^Send (my ratings|them again)/ });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const dialog = page.getByRole('dialog', { name: 'Songs you have rated' });
   await expect(openList).toBeHidden();
@@ -396,7 +393,8 @@ test('rated songs are remembered, can be played again and are ready to send to G
     /sound good:\s+- `lyre-2\.6\.2`.*do not sound good:\s+- `lyre-1\.7\.1`/s
   );
   await issue.close();
-  await expect(send).toBeHidden();
+  // The page cannot know whether the visitor really sent the issue, so the same ratings can be sent again.
+  await expect(send).toHaveText('Send them again (2)');
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();

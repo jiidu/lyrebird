@@ -51,35 +51,6 @@ export function addNotes(builder, channel, notes, { velocityScale = 1, octave = 
   }
 }
 
-/** The stages of a rising roll: up to this share of its length, one hit every so many beats. */
-const RISING_ROLL_STAGES = [
-  { until: 0.5, spacing: 0.5 },
-  { until: 0.875, spacing: 0.25 },
-  { until: 1, spacing: 0.125 }
-];
-/** How far the drum is tuned from the first hit to the last, in semitones. */
-const RISING_ROLL_PITCHES = [-4, 9];
-const RISING_ROLL_VELOCITIES = [0.2, 1];
-
-/**
- * The 90s rave build-up: a snare roll that gets denser, louder and higher until the next section hits.
- * Every hit is re-tuned, as producers did by turning a sampler's pitch while the roll ran.
- */
-export function addRisingRoll(builder, channel, startBeat, lengthBeats) {
-  const [fromPitch, toPitch] = RISING_ROLL_PITCHES;
-  const [fromVelocity, toVelocity] = RISING_ROLL_VELOCITIES;
-  let offset = 0;
-  while (offset < lengthBeats) {
-    const progress = offset / lengthBeats;
-    const { spacing } = RISING_ROLL_STAGES.find(stage => progress < stage.until);
-    const velocity = fromVelocity + (toVelocity - fromVelocity) * progress;
-    builder.note(channel, startBeat + offset, 60, spacing, velocity, {
-      pitch: fromPitch + (toPitch - fromPitch) * progress
-    });
-    offset += spacing;
-  }
-}
-
 /** Resolves the options every genre accepts: seed, key, mode and bpm. */
 export function resolveGenreOptions(options, defaults) {
   const seed = options.seed ?? Math.floor(Math.random() * 1e9);
