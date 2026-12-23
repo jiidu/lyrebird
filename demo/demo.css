@@ -138,6 +138,7 @@ h3 {
 
 .window-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
 }
 
@@ -527,6 +528,7 @@ h2 {
   }
 
   /* Everything may shrink on the narrowest phones instead of sticking out. */
+  .visualizers,
   .setting,
   .setting select {
     min-width: 0;

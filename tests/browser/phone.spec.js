@@ -8,13 +8,20 @@ const MIN_TOUCH_HEIGHT = 40;
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
+const NORMAL_TEXT = 'body { letter-spacing: normal; }';
+/** Phones have different fonts: this makes the text about as wide as the widest of them. */
+const WIDE_TEXT = 'body, button, select, input { letter-spacing: 0.09em; }';
+
 test('the page fits a phone and its controls are big enough', async ({ page }) => {
   await page.goto('/demo/index.html');
-  for (const width of [320, 412]) {
-    await page.setViewportSize({ width, height: 800 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBe(width);
-  }
   await page.getByRole('button', { name: 'Good song' }).click();
+  for (const css of [NORMAL_TEXT, WIDE_TEXT]) {
+    await page.addStyleTag({ content: css });
+    for (const width of [320, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px ${css}`).toBe(width);
+    }
+  }
   for (const control of await page
     .locator('.hero button, .hero a, .hero select, .launch button, .settings button, .settings select')
     .all()) {
