@@ -239,7 +239,13 @@ function buildEffectLegend() {
 }
 
 function buildGenreMenu() {
-  elements.genre.append(...ALGORITHMS.map(({ name, label }) => new Option(label, name)));
+  for (const { name, label, isHidden = false } of ALGORITHMS) {
+    const option = new Option(label, name);
+    // A song code can still choose a hidden genre. Browsers that show hidden options at least do not let them be picked.
+    option.hidden = isHidden;
+    option.disabled = isHidden;
+    elements.genre.append(option);
+  }
 }
 
 function composeWith({ genre, options }, round = 0) {
@@ -299,7 +305,8 @@ function togglePlaying() {
 }
 
 function anyAlgorithm() {
-  return ALGORITHMS[Math.floor(Math.random() * ALGORITHMS.length)];
+  const offered = ALGORITHMS.filter(({ isHidden }) => !isHidden);
+  return offered[Math.floor(Math.random() * offered.length)];
 }
 
 function chosenAlgorithm() {
@@ -314,8 +321,10 @@ function newSongOf(algorithm) {
   return chosen;
 }
 
+/** A song code may have brought up a hidden genre, and the next song leaves it. */
 function playNewSong() {
-  showRound(newSongOf(chosenAlgorithm()));
+  const chosen = chosenAlgorithm();
+  showRound(newSongOf(chosen.isHidden ? anyAlgorithm() : chosen));
   startFromCode();
 }
 

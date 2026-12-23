@@ -40,6 +40,21 @@ export const PROGRESSIONS = {
     ['i', 'i', 'VII', 'i'],
     ['i', 'i', 'iv', 'VI']
   ],
+  /** Almost a drone: the tonic, and now and then the chord a step above or below it. For the Phrygian mode. */
+  psytrance: [
+    ['i', 'i', 'i', 'II'],
+    ['i', 'i', 'i', 'i'],
+    ['i', 'i', 'vii', 'i'],
+    ['i', 'II', 'i', 'i']
+  ],
+  /** Minor chords next to each other, as when one sampled chord is played on several keys. */
+  rallyHouse: [
+    ['i', 'i', 'iv', 'iv'],
+    ['i', 'iv', 'i', 'v'],
+    ['i', 'VII', 'iv', 'i'],
+    ['i', 'i', 'VI', 'v'],
+    ['iv', 'i', 'iv', 'v']
+  ],
   techno: [
     ['i', 'i', 'VII', 'i'],
     ['i', 'VI', 'i', 'VII'],

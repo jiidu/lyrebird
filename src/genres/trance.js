@@ -9,9 +9,8 @@
  * brings back.
  */
 
-import { PROGRESSIONS, chordAt, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
-import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
-import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
+import { PROGRESSIONS, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
+import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
@@ -19,7 +18,7 @@ import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
-import { rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import {
   BASS_LOW,
   BASS_STYLES,
@@ -31,41 +30,20 @@ import {
   SQUARE_LEAD,
   bassOpenness
 } from './club-sounds.js';
+import {
+  ARP_PLACES,
+  CLUB_KICK,
+  GROOVES,
+  addArpeggio,
+  addTranceMelody,
+  addTransitions,
+  tranceForm
+} from './trance-parts.js';
 
 const BEATS_PER_BAR = 4;
-const STEPS_PER_BAR = 16;
 const STEP_BEATS = 0.25;
 const STEPS_PER_BEAT = 4;
 const BARS_PER_CHORD = 4;
-const SEMITONES_PER_OCTAVE = 12;
-
-const FORM = [
-  { name: 'intro', bars: 16 },
-  { name: 'groove', bars: 32 },
-  { name: 'breakdown', bars: 32 },
-  { name: 'climax', bars: 32 },
-  { name: 'groove 2', bars: 16 },
-  { name: 'outro', bars: 16 }
-];
-/** About a minute, for the demo. The rounds of an endless song take these in turn. */
-const SHORT_FORMS = [
-  [
-    { name: 'groove', bars: 8 },
-    { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 }
-  ],
-  [
-    { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 },
-    { name: 'groove', bars: 8 }
-  ],
-  [
-    { name: 'groove', bars: 16 },
-    { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 }
-  ]
-];
-const GROOVES = ['groove', 'groove 2'];
 
 /** The round draws one of each of these. */
 const KICK_CHANNELS = ['kick', 'softKick'];
@@ -74,12 +52,7 @@ const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
 const STAB_CHANNELS = ['stab', 'keysStab'];
 /** The basses of techno without the notes that land on the beat, which belongs to the kick in trance. */
 const TRANCE_BASS_STYLES = BASS_STYLES.map(style => ({ ...style, rhythms: style.rhythms.map(clearTheBeats) }));
-/** The melody gathers around C4 and stays below F#4: high saws would make it an anthem. */
-const LEAD_PLACEMENT = { center: 60, highest: 66 };
-const APPROACH_CUTOFFS = [250, 4000];
-
-/** The places among a seventh chord's intervals. The third, which would make the sequence sweet, is not used. */
-const [ROOT, FIFTH, SEVENTH, OCTAVE] = [0, 2, 3, 4];
+const { ROOT, FIFTH, SEVENTH, OCTAVE } = ARP_PLACES;
 /** Sequences that keep returning to the root. Those that do not fill a bar shift against the beat. */
 const ARP_WALKS = [
   [ROOT, ROOT, OCTAVE, ROOT, FIFTH, ROOT, SEVENTH, ROOT],
@@ -87,12 +60,6 @@ const ARP_WALKS = [
   [ROOT, ROOT, FIFTH, ROOT, ROOT, OCTAVE, ROOT, FIFTH],
   [ROOT, FIFTH, ROOT, SEVENTH, ROOT, OCTAVE]
 ];
-/** G2: the sequence belongs just above the bass. */
-const ARP_LOW = 43;
-/** 16ths with an accent that goes its own way over the beat. */
-const ARP_RHYTHMS = ['XxxXxxXxxXxxXxXx', 'XxXxXxXxXxXxXxXx', 'XxxXxxXxXxxXxxXx'];
-const ARP_SHARE = 0.7;
-const ARP_RATE = 4;
 /** The low-pass of the arpeggio over a section, in Hz: [start, end]. */
 const ARP_CUTOFFS = {
   intro: [250, 500],
@@ -101,9 +68,6 @@ const ARP_CUTOFFS = {
   'groove 2': [3500, 900],
   outro: [800, 300]
 };
-/** It stays behind the melody in the climax. */
-const CLIMAX_ARP_LEVEL = 0.8;
-
 /** The trance gate: a held chord that is only let through on these steps. */
 const GATE_RHYTHMS = ['x.xx.xx.x.xx.xx.', 'xx.xx.xx.xx.x.x.', 'x..x..x.x..x..x.'];
 const GATE_SHARE = 0.8;
@@ -114,11 +78,11 @@ const EFFECT_MOVES = {
   gatedChords: { phaser: 0.6, longReverb: 0.4 },
   pluck: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7, phaser: 0.6 },
-  keysStab: { delay: 0.8, longReverb: 0.6 }
+  keysStab: { delay: 0.8, longReverb: 0.6 },
+  sawLead: { flanger: 0.6, delay: 0.7, longReverb: 0.5 },
+  sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
-const ROLL_BARS = 4;
-const LONGEST_RISER_BARS = 8;
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.halting, riser: 'reverseCymbal' },
@@ -127,8 +91,6 @@ const BUILD_UPS = [
   { drum: null, riser: 'pulseRiser' }
 ];
 
-/** Long and firm, without the bright click of a 909. */
-const CLUB_KICK = { ...INSTRUMENT_PRESETS.punchKick, endFrequency: 47, decay: 0.34, click: 0.35, drive: 3 };
 /**
  * The gated chords: they open and close at once, so that the gate is heard. Four notes sound at a time, so three saws
  * in each are wide enough and light to play.
@@ -140,6 +102,20 @@ const GATED_SAWS = {
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
 };
 
+/** The saw of the leads with teeth: resonance that is heard when the filter moves, and an overdriven body. */
+const BITING_SAW = {
+  ...SAW_LEAD,
+  oscillators: [{ wave: 'sawtooth', unison: 4, spread: 34, width: 0.8 }],
+  filter: { ...SAW_LEAD.filter, frequency: 1300, q: 3.5, slope: 24, envelope: 1.7, decay: 0.3 },
+  body: { drive: 3 }
+};
+const PLUCKED_SAW = {
+  ...BITING_SAW,
+  oscillators: [{ wave: 'sawtooth', unison: 2, spread: 24, width: 0.8 }],
+  filter: { ...BITING_SAW.filter, decay: 0.14, sustain: 0.15 },
+  amp: { attack: 0.003, decay: 0.16, sustain: 0.35, release: 0.08 }
+};
+
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
@@ -147,6 +123,10 @@ const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
 const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300, inserts: [PHASER] };
 const LEAD_CHANNEL = { delay: 0.35, reverb: 0.4, sidechain: 0.45, highpass: 220 };
+const SAW_INSERTS = [
+  { type: 'distortion', drive: 14, lowCut: 250, tone: 7000, mix: 0.3 },
+  { type: 'flanger', rate: 0.15, feedback: 0.55, mix: 0 }
+];
 
 const CHANNELS = {
   kick: { instrument: CLUB_KICK, volume: -4, ...KICK_CHANNEL },
@@ -174,7 +154,8 @@ const CHANNELS = {
   },
   stab: { instrument: 'stab', volume: -12, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
-  sawLead: { instrument: SAW_LEAD, volume: 1, ...LEAD_CHANNEL },
+  sawLead: { instrument: BITING_SAW, volume: -4.5, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
+  sawArp: { instrument: PLUCKED_SAW, volume: -2, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
@@ -196,7 +177,7 @@ export function generateTrance(options = {}) {
     keys: ['F#', 'A', 'G', 'E', 'F', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [132, 134, 134, 136],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: tranceForm(options),
     progressions: PROGRESSIONS.trance,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -227,6 +208,8 @@ export function generateTrance(options = {}) {
   }
   addArpeggio(builder, partsWithBeat, seventhTimeline, {
     channel: pickSound(ARP_CHANNELS),
+    walks: ARP_WALKS,
+    cutoffs: ARP_CUTOFFS,
     random: roundRandom('arpeggio')
   });
   addGrooveStabs(builder, sectionsNamed(sections, ...GROOVES), seventhTimeline, {
@@ -237,22 +220,12 @@ export function generateTrance(options = {}) {
   addGatedChords(builder, sectionsNamed(sections, 'climax'), seventhTimeline, roundRandom('gate').pick(GATE_RHYTHMS));
   for (const section of sectionsNamed(sections, 'breakdown')) {
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
-    addAnthemBreakdown(builder, section, seventhTimeline, {
-      hook,
-      padChannel: 'pad',
-      softChannel: 'pluck',
-      leadChannel,
-      approachCutoffs: APPROACH_CUTOFFS,
-      placement: LEAD_PLACEMENT
-    });
   }
-  for (const section of sectionsNamed(sections, 'climax')) {
-    addMelody(builder, section, seventhTimeline, {
-      hook,
-      channel: leadChannel,
-      placement: LEAD_PLACEMENT
-    });
-  }
+  addTranceMelody(builder, sections, seventhTimeline, {
+    hook,
+    leadChannel,
+    arpChannel: leadChannel === 'sawLead' ? 'sawArp' : null
+  });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,
@@ -286,29 +259,6 @@ function addDrums(builder, sections, kickChannel) {
   }
 }
 
-function addArpeggio(builder, sections, timeline, { channel, random }) {
-  const walk = random.pick(ARP_WALKS);
-  const accents = parsePattern(random.pick(ARP_RHYTHMS));
-  for (const { name, startBar, endBar } of sections) {
-    const start = beatOf(startBar);
-    const level = name === 'climax' ? CLIMAX_ARP_LEVEL : 1;
-    for (let bar = startBar; bar < endBar; bar++) {
-      for (const { step, velocity } of accents) {
-        const beat = beatOf(bar) + step * STEP_BEATS;
-        const chord = chordAt(timeline, beat);
-        const intervals = [...chord.intervals, SEMITONES_PER_OCTAVE];
-        const position = (bar - startBar) * STEPS_PER_BAR + step;
-        const midi = rootInRange(chord, ARP_LOW) + intervals[walk[position % walk.length]];
-        builder.note(channel, beat, midi, STEP_BEATS * ARP_SHARE, velocity * level, { arpRate: ARP_RATE });
-      }
-    }
-    const [from, to] = ARP_CUTOFFS[name];
-    builder.automate(channel, start, 'cutoff', from);
-    // The jump to the first cutoff takes a moment, and the sweep starts after it.
-    builder.automate(channel, start + STEP_BEATS, 'cutoff', to, beatOf(endBar) - start - STEP_BEATS);
-  }
-}
-
 function addGrooveStabs(builder, sections, timeline, { channel, rhythm, gateAt }) {
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
@@ -327,20 +277,5 @@ function addGatedChords(builder, sections, timeline, rhythm) {
         builder.chord('gatedChords', beat, notesAt(voiced, beat), STEP_BEATS * GATE_SHARE, velocity);
       }
     }
-  }
-}
-
-function addTransitions(builder, sections, nextBuildUp) {
-  for (const section of sectionsNamed(sections, 'breakdown')) {
-    addBuildUp(builder, nextBuildUp(), beatOf(section.endBar), {
-      rollBeats: beatOf(ROLL_BARS),
-      riserBeats: beatOf(Math.min(section.bars / 2, LONGEST_RISER_BARS))
-    });
-  }
-  for (const section of sectionsNamed(sections, ...GROOVES, 'breakdown', 'climax')) {
-    builder.note('crash', beatOf(section.startBar), 49, 4, 0.8);
-  }
-  for (const section of sectionsNamed(sections, 'climax')) {
-    builder.note('impact', beatOf(section.startBar), 36, 4, 0.9);
   }
 }

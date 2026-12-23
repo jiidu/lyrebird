@@ -212,7 +212,11 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual(['function', 'function', 'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance']);
+  expect(names).toEqual([
+    'function',
+    'function',
+    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance'
+  ]);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -287,17 +291,16 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('option')).toHaveText([
-    'Techno',
-    'Drum and bass',
+  await expect(genre.locator('option:not([hidden])')).toHaveText([
     'Liquid drum and bass',
-    'Hardstyle',
-    'Trance'
+    'Trance',
+    'Rally house',
+    'Psychedelic trance'
   ]);
   await expect(status).toContainText('Now playing');
 
-  await genre.selectOption('Drum and bass');
-  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await genre.selectOption('Liquid drum and bass');
+  await expect(field).toHaveValue(/^lyre-3\.\d{1,6}\.1$/);
   await expect(status).toContainText(/17[246] bpm/);
   const channels = () => page.evaluate(() => Object.keys(window.lyrebird.music.song.channels));
   await expect.poll(channels).toContain('sub');
@@ -305,7 +308,7 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect.poll(beat).toBeGreaterThan(1);
 
   await page.getByRole('button', { name: 'New song' }).click();
-  await expect(field).toHaveValue(/^lyre-2\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-3\.\d{1,6}\.1$/);
   await field.fill('lyre-1.6.1');
   await field.press('Enter');
   await expect(genre).toHaveValue('lyre-1');
@@ -340,7 +343,7 @@ test("the tempo slider changes the speed while the song plays, and its button br
   await reset.click();
   expect(await tempo()).toBe(ownTempo);
   await slider.fill('90');
-  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Drum and bass');
+  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Liquid drum and bass');
   await expect(status).toContainText(/17[246] bpm/);
   expect(errors).toEqual([]);
 });
@@ -404,7 +407,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();
-  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.1$/);
   await openList.click();
   await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await expect(dialog).toBeHidden();
@@ -422,7 +425,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[1-5]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }
@@ -435,7 +438,7 @@ test('the new song button plays another song from its first round, also when not
   const newSong = page.getByRole('button', { name: 'New song' });
   await expect(page.locator('#now-playing')).toContainText('round 3');
   await newSong.click();
-  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.1$/);
   await expect(field).not.toHaveValue('lyre-1.6.1');
   await expect(page.locator('#now-playing')).toContainText('round 1');
 
