@@ -7,7 +7,7 @@ recordings, no samples and no runtime dependencies. One file to include.
 
 **[Listen to it in your browser](https://jiidu.github.io/lyrebird/)**
 
-More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+Games by me: [Jiidu Games](https://jiidu.github.io/games/).
 
 ![The demo page: a live spectrum, the notes, every track with its effects, and a visualizer behind them](docs/demo-page.png)
 

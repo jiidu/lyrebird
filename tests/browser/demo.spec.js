@@ -261,7 +261,7 @@ test('the page links to its source code', async ({ page }) => {
 
 test('the page links to the games of the same author', async ({ page }) => {
   await page.goto('/demo/index.html');
-  const link = page.getByRole('link', { name: 'More games by me' });
+  const link = page.getByRole('link', { name: 'Games by me' });
   await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/games/');
 });
 
