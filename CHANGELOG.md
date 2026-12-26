@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.76
+
+- The demo page has a link to more games by me.
+
 ## 0.2.75
 
 - No song or round begins with its quiet part any more.
