@@ -17,7 +17,7 @@ import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { mod } from '../core/units.js';
-import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { BASS_LOW, SAW_LEAD, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 
 const BEATS_PER_BAR = 4;
@@ -50,6 +50,23 @@ const SHORT_FORMS = [
     { name: 'groove', bars: 12 },
     { name: 'breakdown', bars: 4 },
     { name: 'drive', bars: 16 }
+  ],
+  [
+    { name: 'breakdown', bars: 8 },
+    { name: 'drive', bars: 16 },
+    { name: 'groove 2', bars: 8 }
+  ],
+  [
+    { name: 'groove', bars: 4 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'drive', bars: 16 },
+    { name: 'groove 2', bars: 8 }
+  ],
+  [
+    { name: 'groove', bars: 16 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'drive', bars: 8 },
+    { name: 'groove 2', bars: 4 }
   ]
 ];
 const GROOVES = ['groove', 'groove 2'];
@@ -97,8 +114,8 @@ const NINTH = 14;
 const HIGHEST_STAB = 79;
 const PAD_VELOCITY = 0.75;
 
-/** One octave from G3 up, among the stabs rather than above them. */
-const LEAD_PLACEMENT = { range: { low: 55, high: 67 } };
+/** From D#3 up, among the stabs rather than above them, and wide enough that no step needs to be a leap. */
+const LEAD_PLACEMENT = { range: { low: 51, high: 67 } };
 const LEAD_CHANCE = 0.8;
 
 const RHYTHM_GAPS = {
@@ -203,7 +220,7 @@ export function generateRallyHouse(options = {}) {
     keys: ['F', 'G', 'A', 'C', 'D', 'E'],
     mode: 'minor',
     tempos: [126, 128, 130, 132],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.rallyHouse,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -243,7 +260,7 @@ export function generateRallyHouse(options = {}) {
     rhythm: roundRandom('stabs').pick(HOUSE_STABS)
   });
   addLead(builder, {
-    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     channels: [pickSound(LEAD_CHANNELS)],
     sections: sectionsNamed(sections, 'drive'),
     timeline: chords,

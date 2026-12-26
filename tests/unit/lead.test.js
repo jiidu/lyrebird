@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRandom } from '../../src/core/random.js';
-import { createHook } from '../../src/compose/lead.js';
+import { HOOK_MOODS, createHook } from '../../src/compose/lead.js';
 import { generateSong } from '../../src/genres/index.js';
 
 /** A sixth: anything wider is hard to sing back. */
@@ -15,7 +15,7 @@ const LEADS = {
   psytrance: ['squareLead', 'hooverLead', 'metalLead']
 };
 /** These treat every phrase as a new start, which may begin at any height. */
-const REPEATING_GENRES = ['hardstyle', 'trance', 'rallyHouse', 'psytrance'];
+const REPEATING_GENRES = ['techno', 'hardstyle', 'trance', 'rallyHouse', 'psytrance'];
 const PHRASE_BEATS = 16;
 const phraseOf = beat => Math.floor(beat / PHRASE_BEATS);
 const RANGES = {
@@ -23,7 +23,7 @@ const RANGES = {
   liquidDrumAndBass: [64, 77],
   hardstyle: [57, 71],
   trance: [46, 66],
-  rallyHouse: [55, 67],
+  rallyHouse: [51, 67],
   psytrance: [46, 66]
 };
 
@@ -35,6 +35,16 @@ test('a hook has few notes, and its answer begins like its statement but ends di
     const [statement, answer] = [notes.slice(0, 3), notes.slice(3)].map(half => half.map(note => note.tone));
     assert.deepEqual(answer.slice(0, 2), statement.slice(0, 2));
     assert.notDeepEqual(answer.at(-1), statement.at(-1));
+  }
+});
+
+test('new songs seldom share their melody, whatever its mood', () => {
+  for (const [name, mood] of Object.entries(HOOK_MOODS)) {
+    const melodies = Array.from({ length: 100 }, (_, seed) => {
+      const { notes } = createHook(createRandom(seed), { mood });
+      return notes.map(({ offset, tone }) => `${tone}@${offset}`).join();
+    });
+    assert.ok(new Set(melodies).size > 50, `${name}: ${new Set(melodies).size}`);
   }
 });
 

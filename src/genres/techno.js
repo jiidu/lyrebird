@@ -23,6 +23,7 @@ import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import {
+  formByTurns,
   startGenreSong,
   sectionsNamed,
   addNotes,
@@ -496,7 +497,7 @@ export function generateTechno(options = {}) {
     keys: ['A', 'F', 'G', 'D', 'E', 'C'],
     mode: ['minor', 'phrygian', 'minor'],
     tempos: [128, 130, 132, 134],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.techno,
     round,
     barsPerChord: BARS_PER_CHORD,

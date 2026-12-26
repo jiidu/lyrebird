@@ -4,7 +4,7 @@
  */
 
 import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
-import { sectionsNamed, rootInRange } from '../compose/arrangement.js';
+import { formByTurns, sectionsNamed, rootInRange } from '../compose/arrangement.js';
 import { addBuildUp } from '../compose/build-ups.js';
 import { chordAt } from '../compose/harmony.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
@@ -123,13 +123,9 @@ export const PLUCK_MOVES = { delay: 0.8, longReverb: 0.65, phaser: 0.5 };
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** The sections of a song: the whole form, or a short one. The seed draws the first short one, and the rounds go on from it. */
-export function tranceForm({ form, round = 0 }, random) {
-  if (form !== 'short') {
-    return FORM;
-  }
-  const first = random.int(0, SHORT_FORMS.length - 1);
-  return SHORT_FORMS[(first + round) % SHORT_FORMS.length];
+/** The form for the options of a song: the whole one, or the short ones by turns. */
+export function tranceForm({ form, round = 0 }) {
+  return form === 'short' ? formByTurns(SHORT_FORMS, round) : FORM;
 }
 
 /**

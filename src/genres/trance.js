@@ -225,7 +225,7 @@ export function generateTrance(options = {}) {
     keys: ['F#', 'A', 'G', 'E', 'F', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [132, 134, 134, 136],
-    form: songRandom => tranceForm(options, songRandom),
+    form: tranceForm(options),
     progressions: PROGRESSIONS.trance,
     round,
     barsPerChord: BARS_PER_CHORD,

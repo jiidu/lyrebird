@@ -18,7 +18,7 @@ import { createKnobMotion } from '../compose/gate.js';
 import { addHook, addLead, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
-import { repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
@@ -54,6 +54,21 @@ const SHORT_FORMS = [
     { name: 'breakdown', bars: 8 },
     { name: 'drop', bars: 16 },
     { name: 'drop 2', bars: 24 }
+  ],
+  [
+    { name: 'drop', bars: 8 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'drop 2', bars: 32 }
+  ],
+  [
+    { name: 'drop', bars: 32 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'drop 2', bars: 8 }
+  ],
+  [
+    { name: 'drop', bars: 16 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'drop 2', bars: 16 }
   ]
 ];
 const DROPS = ['drop', 'drop 2'];
@@ -486,7 +501,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
     keys: ['F', 'F#', 'G', 'E', 'A', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [172, 174, 174, 176],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.drumAndBass,
     round,
     barsPerChord: BARS_PER_CHORD,

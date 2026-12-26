@@ -15,7 +15,7 @@ import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
@@ -50,6 +50,24 @@ const SHORT_FORMS = [
     { name: 'climax', bars: 16 },
     { name: 'reverse bass', bars: 8 },
     { name: 'raw', bars: 8 }
+  ],
+  [
+    { name: 'raw', bars: 8 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 },
+    { name: 'reverse bass', bars: 8 }
+  ],
+  [
+    { name: 'reverse bass', bars: 8 },
+    { name: 'raw', bars: 8 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 }
+  ],
+  [
+    { name: 'reverse bass', bars: 8 },
+    { name: 'raw', bars: 16 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 8 }
   ]
 ];
 
@@ -269,7 +287,7 @@ export function generateHardstyle(options = {}) {
     keys: ['F', 'F#', 'G', 'A', 'E', 'D'],
     mode: 'minor',
     tempos: [148, 150, 150, 152, 155],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.hardstyle,
     round,
     barsPerChord: BARS_PER_CHORD,

@@ -222,7 +222,7 @@ export function generatePsytrance(options = {}) {
     keys: ['F', 'F#', 'G', 'E', 'D', 'A'],
     mode: 'phrygian',
     tempos: [138, 140, 142, 144],
-    form: songRandom => tranceForm(options, songRandom),
+    form: tranceForm(options),
     progressions: PROGRESSIONS.psytrance,
     round,
     barsPerChord: BARS_PER_CHORD,

@@ -21,6 +21,14 @@ export function layoutSections(list) {
   return { sections, totalBars: bar };
 }
 
+/**
+ * One of the forms, for the form of startGenreSong: the seed draws the first one, so that new songs differ in how they
+ * are built, and the rounds of an endless song go on from it. The forms must be equally long.
+ */
+export function formByTurns(forms, round) {
+  return random => forms[(random.int(0, forms.length - 1) + round) % forms.length];
+}
+
 /** The sections whose name is in names. */
 export function sectionsNamed(sections, ...names) {
   return sections.filter(section => names.includes(section.name));

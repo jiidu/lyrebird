@@ -10,6 +10,8 @@ import { REVERB_PRESETS } from '../../src/effects/reverb.js';
 
 const SEEDS = [1, 2, 3, 17, 'game'];
 const TECHNO_KICKS = ['kick', 'punchKick', 'deepKick'];
+/** Techno in the form acid (8 bars), ambient (8) and peak (16): the seed starts from another form and comes to it in this round. */
+const AMBIENT_IN_THE_MIDDLE = { seed: 6, form: 'short', round: 2 };
 const isKick = event => TECHNO_KICKS.includes(event.channel);
 const AUTOMATABLE = [
   'cutoff',
@@ -74,6 +76,16 @@ test('all rounds of an endless song are equally long, as the player needs them t
   }
 });
 
+test('new songs of every genre differ in where the beat rests', () => {
+  for (const genre of Object.keys(GENRES)) {
+    const places = Array.from({ length: 60 }, (_, seed) => {
+      const { markers } = generateSong(genre, { seed, form: 'short' });
+      return markers.find(({ name }) => ['breakdown', 'ambient'].includes(name)).beat;
+    });
+    assert.ok(new Set(places).size >= 4, `${genre}: ${[...new Set(places)]}`);
+  }
+});
+
 test('techno lasts several minutes and loops after the intro', () => {
   const song = generateSong('techno', { seed: 1 });
   const minutes = song.lengthBeats / song.bpm;
@@ -106,7 +118,7 @@ test('techno has its bass from the first bar, and the growl opens up towards the
 });
 
 test('the short techno form is a one-minute loop with everything playing from the first bar', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short', bassline: 'acid' });
+  const song = generateSong('techno', { ...AMBIENT_IN_THE_MIDDLE, bassline: 'acid' });
   validateSong(song);
   assert.equal((song.lengthBeats * 60) / song.bpm, 60);
   assert.equal(song.loopStartBeat, 0);
@@ -134,7 +146,7 @@ test('the techno acid line varies its gate lengths and runs over an Amen-style b
 });
 
 test('techno turns the effects of its layers up bar by bar and back down on the downbeat', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   assert.ok(REVERB_PRESETS[song.longReverb].rt60 > REVERB_PRESETS[song.reverb].rt60 * 2);
   for (const effect of ['flanger', 'phaser', 'longReverb', 'delay', 'highpass', 'wobble', 'crusher', 'distortion']) {
     const moves = song.automation.filter(item => item.param === effect);
@@ -155,7 +167,7 @@ test('techno turns the effects of its layers up bar by bar and back down on the 
 });
 
 test('the ambient part of the short techno form is pads after a hiss of noise, without a beat', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   const [ambient, peak] = ['ambient', 'peak'].map(name => song.markers.find(marker => marker.name === name).beat);
   const longestBuildUp = 16;
   const channels = song.events
@@ -165,7 +177,7 @@ test('the ambient part of the short techno form is pads after a hiss of noise, w
 });
 
 test('the techno kick keeps the beat, sometimes hits twice and fills every eighth bar', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   const peak = song.markers.find(marker => marker.name === 'peak').beat;
   const hitsInBar = (channel, bar) =>
     song.events
@@ -199,7 +211,7 @@ const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass', 'metalBass'];
 const TECHNO_STABS = ['stab', 'keysStab'];
 const PITCHED = ['rumble', 'reese', 'pad', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
 /** A song whose bassline is the acid line from beginning to end. */
-const ACID_SONG = { seed: 6, form: 'short', bassline: 'acid' };
+const ACID_SONG = { ...AMBIENT_IN_THE_MIDDLE, bassline: 'acid' };
 
 test('a lead visits techno for eight bars at a time, in one voice per round, playing its hook twice', () => {
   const songs = Array.from({ length: 30 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
@@ -288,7 +300,7 @@ test('every techno round has new chords and a new melody over the same drums, an
 });
 
 test('techno closes low-pass filters over a bar and opens them again on the downbeat', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   const sweeps = song.automation.filter(item => item.param === 'cutoff' && item.channel !== 'pad');
   const own = item => channelSetting(song.channels[item.channel], 'cutoff');
   assert.ok(sweeps.some(item => item.value < own(item) && item.rampBeats > 0));
@@ -296,7 +308,7 @@ test('techno closes low-pass filters over a bar and opens them again on the down
 });
 
 test('the techno closed hats change speed, from one a beat to 32nd notes, and leave room for the open hat', () => {
-  const song = generateSong('techno', { seed: 6, form: 'short' });
+  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   const hats = song.events.filter(event => event.channel === 'closedHat').map(event => event.beat);
   const perBar = new Map();
   for (const beat of hats) {

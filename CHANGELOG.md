@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.74
+
+- New songs of every genre now differ in how they are built: the quiet part can come at four or five places, and in the
+  drum and bass genres it is sometimes twice as long. Before, it always came at the same point of a new song.
+- There are more melodies in every genre that has them, still simple and low. Older song codes play other music now.
+
 ## 0.2.73
 
 - New songs of Trance and Psychedelic trance no longer all have the same build: the breakdown can come at the start or after
