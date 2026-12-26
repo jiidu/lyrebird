@@ -72,18 +72,15 @@ test('the breakdown introduces the melody of the climax, and the raw part shouts
   }
 });
 
-test('chords are held under every part', () => {
+test('only the breakdown has chords', () => {
   for (const song of songs) {
-    for (const name of new Set(song.markers.map(marker => marker.name))) {
-      for (const [start, end] of partsNamed(song, name)) {
-        const chords = eventsIn(song, ['heldChords', 'pad'], [start, end]);
-        const starts = new Set(chords.map(({ beat }) => beat));
-        const heldBeats = [...starts].reduce(
-          (sum, start) => sum + chords.find(({ beat }) => beat === start).duration,
-          0
-        );
-        assert.equal(heldBeats, end - start, name);
-      }
-    }
+    const breakdowns = partsNamed(song, 'breakdown');
+    const chordBeats = song.events
+      .filter(({ midi, beat, channel }) =>
+        song.events.some(other => other.channel === channel && other.beat === beat && other.midi > midi)
+      )
+      .map(({ beat }) => beat);
+    assert.ok(chordBeats.length > 0);
+    assert.ok(chordBeats.every(beat => breakdowns.some(([start, end]) => beat >= start && beat < end)));
   }
 });
