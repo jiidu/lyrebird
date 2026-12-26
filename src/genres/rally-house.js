@@ -87,7 +87,7 @@ const BASS_RHYTHMS = [
 ];
 /** Mostly the root, with the octave that makes a house bass bounce. */
 const BASS_TONES = ['root', 'root', 'root', 'octave', 'seventhBelow'];
-const BASS_STYLES = ['houseBass', 'organBass', 'rollingBass'].map(channel => ({
+const BASS_STYLES = ['houseBass', 'organBass'].map(channel => ({
   channels: [channel],
   rhythms: BASS_RHYTHMS,
   longestNote: 2,
@@ -105,8 +105,8 @@ const STAB_CUTOFFS = {
   'groove 2': [6000, 1200]
 };
 const NINTH = 14;
-/** The ninth sits on top of the stab, but never above this note (G5), where it would sound sweet. */
-const HIGHEST_STAB = 79;
+/** The ninth sits on top of the stab, but never above this note (D5), where it would sound sweet. */
+const HIGHEST_STAB = 74;
 const PAD_VELOCITY = 0.75;
 
 /** From D#3 up, among the stabs rather than above them, and wide enough that no step needs to be a leap. */
@@ -185,7 +185,6 @@ const CHANNELS = {
   crash: { instrument: 'crash', volume: -8, reverb: 0.3, sidechain: 0.4 },
   houseBass: { instrument: 'houseBass', volume: -3.5, ...BASS_CHANNEL },
   organBass: { instrument: ORGAN_BASS, volume: -4.5, ...BASS_CHANNEL },
-  rollingBass: { instrument: 'rollingBass', volume: -3.5, ...BASS_CHANNEL },
   // The two pianos hit much harder than the synthesizers, so they are level with those only when turned down this far.
   pianoStab: { instrument: 'piano', volume: -5.5, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -10, ...STAB_CHANNEL },

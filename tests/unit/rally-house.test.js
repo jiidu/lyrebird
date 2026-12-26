@@ -4,7 +4,7 @@ import { createKey } from '../../src/core/theory.js';
 import { generateSong } from '../../src/genres/index.js';
 
 const KICKS = ['kick', 'softKick'];
-const BASSES = ['houseBass', 'organBass', 'rollingBass'];
+const BASSES = ['houseBass', 'organBass'];
 const STABS = ['pianoStab', 'keysStab', 'synthStab', 'organStab'];
 const LEADS = ['keysLead', 'sawLead'];
 const songs = [1, 2, 3, 6].flatMap(seed => [
@@ -50,6 +50,12 @@ test('pads hold the harmony through the whole song, and every main part has stab
     for (const section of sectionsOf(song).filter(({ name }) => !['intro', 'outro'].includes(name))) {
       assert.ok(eventsIn(song, STABS, section).length > 0, section.name);
     }
+  }
+});
+
+test('the stabs stay below the height where they would sound sweet', () => {
+  for (const song of songs) {
+    assert.ok(song.events.every(({ channel, midi }) => !STABS.includes(channel) || midi <= 74));
   }
 });
 
