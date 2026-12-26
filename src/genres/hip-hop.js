@@ -1,0 +1,381 @@
+/*
+ * Hip hop at about 90 bpm, in the boom bap manner of the 1990s:
+ *   intro → verse → chorus → breakdown → verse → chorus → outro
+ * A heavy kick and snare swing behind the beat, and over them runs a two-bar loop of dusty minor chords, as if it had
+ * been sampled from an old record. The verse leaves room, as it would for a rapper; the chorus adds a held layer and a
+ * short, low hook. The breakdown takes the drums away and muffles the loop.
+ */
+
+import { PROGRESSIONS, chordAt, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
+import { addBuildUp } from '../compose/build-ups.js';
+import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
+import { addGaps } from '../compose/gaps.js';
+import { HOOK_MOODS, createHook } from '../compose/lead.js';
+import { addMelody } from '../compose/anthem.js';
+import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import { parsePattern, patternLength } from '../music/notation.js';
+import { chordsIn, formByTurns, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+
+const BEATS_PER_BAR = 4;
+const STEP_BEATS = 0.25;
+const BARS_PER_CHORD = 1;
+/** The drums drag their feet: well on the way to a triplet, but not quite there. */
+const SWING = 0.6;
+/** E1, 41 Hz: the bass stays within an octave from here. */
+const BASS_LOW = 28;
+
+const FORM = [
+  { name: 'intro', bars: 4 },
+  { name: 'verse', bars: 16 },
+  { name: 'chorus', bars: 8 },
+  { name: 'breakdown', bars: 8 },
+  { name: 'verse', bars: 16 },
+  { name: 'chorus', bars: 8 },
+  { name: 'outro', bars: 4 }
+];
+/** About a minute, for the demo. The rounds of an endless song take these in turn. */
+const SHORT_FORMS = [
+  [
+    { name: 'verse', bars: 8 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'chorus', bars: 12 }
+  ],
+  [
+    { name: 'chorus', bars: 8 },
+    { name: 'verse', bars: 8 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'chorus', bars: 4 }
+  ],
+  [
+    { name: 'verse', bars: 12 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'chorus', bars: 8 }
+  ],
+  [
+    { name: 'chorus', bars: 4 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'verse', bars: 8 },
+    { name: 'chorus', bars: 8 }
+  ]
+];
+const PARTS_WITH_BASS = ['verse', 'chorus'];
+
+/** Two bars each. The snare never leaves 2 and 4: the kick is what makes the groove. */
+const KICKS = [
+  'X......x..X.....  X.....xx..X.....',
+  'X.x.......X..x..  X.x....x..X.....',
+  'X.....x...X.....  X..x......X..x..',
+  'X......X..x.....  X.x....X..x...x.'
+];
+const SNARE = '....X.......X...';
+const GHOST_SNARES = ['.......g.g......', '.........g.....g', '.......g.......g'];
+const HATS = ['x.x.x.x.x.x.x.x.', 'x.x.x.xox.x.x.x.', 'x.xox.x.x.x.xox.'];
+const FILL = { kick: 'X......x..X.....', snare: '....X..o..o.X.xx' };
+const FILL_BARS = 4;
+
+/** Two-bar loops of chords. Each is held until the next one, as a chopped sample is. */
+const LOOPS = [
+  'X.........x.....  X.....x.........',
+  'X.....x.....x...  X.....x.........',
+  'X..x......x.....  X..x......x.....',
+  'X.......x.....x.  ..x.....x.......'
+];
+const LOOP_SHARE = 0.95;
+/** A hand never lands on every key at once. */
+const STRUM_BEATS = 0.015;
+const LOOP_CHANNELS = ['keysLoop', 'pianoLoop', 'vibesLoop', 'guitarLoop'];
+const LAYER_CHANNELS = ['strings', 'choir', 'pad'];
+const LEAD_CHANNELS = ['keysLead', 'vibesLead', 'pluckLead'];
+const BASS_CHANNELS = ['roundBass', 'pluckedBass'];
+/** The loop's low-pass in Hz where it is muffled and where it is open. */
+const MUFFLED_CUTOFF = 700;
+const OPEN_CUTOFF = 4500;
+const LAYER_VELOCITY = 0.6;
+
+/** The bass falls with the kick. No note rings for longer than this. */
+const LONGEST_BASS_BEATS = 1.5;
+/** Mostly the root: the other notes only lean on it. Places among the chord's intervals. */
+const BASS_TONES = [0, 0, 0, 0, 2, 3];
+
+/** From A3 up: a hook to nod to rather than to whistle. */
+const LEAD_PLACEMENT = { range: { low: 57, high: 72 } };
+
+const RHYTHM_GAPS = {
+  closedHat: { chance: 0.3, gaps: ['beat', 'notes'] },
+  ghostSnare: { chance: 0.4, gaps: ['notes'] }
+};
+const EFFECT_MOVES = {
+  keysLoop: { delay: 0.5, phaser: 0.5 },
+  pianoLoop: { delay: 0.5, longReverb: 0.4 },
+  vibesLoop: { delay: 0.5, longReverb: 0.4 },
+  guitarLoop: { delay: 0.5, phaser: 0.5 },
+  snare: { longReverb: 0.4 },
+  keysLead: { delay: 0.6, longReverb: 0.5 },
+  vibesLead: { delay: 0.6, longReverb: 0.5 },
+  pluckLead: { delay: 0.6, longReverb: 0.5 }
+};
+const EFFECT_MOVE_CHANCE = 0.3;
+/** Attack and release in seconds. */
+const ENVELOPE_MOVES = {
+  keysLoop: { attack: [0.002, 0.03], release: [0.4, 0.9] },
+  pianoLoop: { attack: [0.002, 0.03], release: [0.35, 0.8] },
+  vibesLoop: { release: [0.6, 1.2] },
+  guitarLoop: { attack: [0.002, 0.02], release: [0.3, 0.8] }
+};
+
+/** A kick from a worn drum break: short, thick and a little overdriven. */
+const DUSTY_KICK = {
+  ...INSTRUMENT_PRESETS.breakKick,
+  startFrequency: 150,
+  endFrequency: 50,
+  decay: 0.34,
+  click: 0.4,
+  drive: 3.4
+};
+/** Lower and thicker than a snare for fast music. */
+const DUSTY_SNARE = {
+  ...INSTRUMENT_PRESETS.breakSnare,
+  tone: 178,
+  toneDecay: 0.1,
+  toneLevel: 0.8,
+  noiseLowCut: 1300,
+  noiseDecay: 0.19
+};
+const ROUND_BASS = {
+  engine: 'synth',
+  oscillators: [{ wave: 'sine' }, { wave: 'triangle', gain: 0.5 }, { wave: 'sawtooth', gain: 0.25 }],
+  filter: { frequency: 600, q: 0.8, envelope: 0.8, decay: 0.2, sustain: 0.4, keyTrack: 0.3 },
+  amp: { attack: 0.006, decay: 0.3, sustain: 0.8, release: 0.08 },
+  body: { drive: 2 },
+  gain: 0.45
+};
+/** The strings of a jazz guitar, played softly near the neck. */
+const MELLOW_GUITAR = {
+  ...INSTRUMENT_PRESETS.funkGuitar,
+  brightness: 0.35,
+  decay: 1.6,
+  pickPosition: 0.3,
+  maxSeconds: 2.5,
+  release: 0.3,
+  body: { filters: [{ type: 'peaking', frequency: 350, q: 0.8, gain: 3 }] }
+};
+/** A double bass sampled from the same old record. */
+const PLUCKED_BASS = {
+  ...MELLOW_GUITAR,
+  brightness: 0.12,
+  decay: 1.2,
+  release: 0.12,
+  stereoSpread: 0,
+  body: {
+    drive: 1.6,
+    filters: [
+      { type: 'lowshelf', frequency: 120, gain: 8 },
+      { type: 'lowpass', frequency: 400, q: 0.6 }
+    ]
+  },
+  gain: 0.7
+};
+
+const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 900, depth: 600, mix: 0 };
+/** What makes the loop sound sampled: a light crush and the wow of a worn record. */
+const DUST = [
+  { type: 'crusher', bits: 6, mix: 0.2 },
+  { type: 'chorus', rate: 0.6, depth: 0.0025, mix: 0.35 }
+];
+const LOOP_CHANNEL = {
+  reverb: 0.2,
+  delay: 0.15,
+  sidechain: 0.35,
+  highpass: 160,
+  lowpass: OPEN_CUTOFF,
+  humanize: 0.012,
+  inserts: [...DUST, PHASER]
+};
+const LAYER_CHANNEL = { reverb: 0.45, sidechain: 0.4, highpass: 220, lowpass: 3500 };
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.25, highpass: 200, humanize: 0.012, minIntensity: 0.4 };
+const BASS_CHANNEL = { sidechain: 0.35, highpass: 32 };
+
+const CHANNELS = {
+  kick: { instrument: DUSTY_KICK, volume: -2, sidechainSource: true, highpass: 30 },
+  snare: {
+    instrument: DUSTY_SNARE,
+    volume: -2,
+    reverb: 0.15,
+    humanize: 0.008,
+    inserts: [{ type: 'saturation', drive: 3, mix: 0.4 }]
+  },
+  ghostSnare: { instrument: DUSTY_SNARE, volume: -8, humanize: 0.012 },
+  closedHat: { instrument: 'closedHat', volume: 5, pan: 0.12, humanize: 0.012 },
+  openHat: { instrument: 'openHat', volume: 0, pan: 0.12 },
+  crash: { instrument: 'crash', volume: -6, reverb: 0.3 },
+  roundBass: { instrument: ROUND_BASS, volume: -11, ...BASS_CHANNEL },
+  pluckedBass: { instrument: PLUCKED_BASS, volume: 0, ...BASS_CHANNEL },
+  keysLoop: { instrument: 'electricPiano', volume: -7, ...LOOP_CHANNEL },
+  pianoLoop: { instrument: 'piano', volume: -6, ...LOOP_CHANNEL },
+  vibesLoop: { instrument: 'vibraphone', volume: -7, ...LOOP_CHANNEL },
+  guitarLoop: { instrument: MELLOW_GUITAR, volume: 4, ...LOOP_CHANNEL },
+  strings: { instrument: 'strings', volume: -5, ...LAYER_CHANNEL },
+  choir: { instrument: 'choir', volume: -10, ...LAYER_CHANNEL },
+  pad: { instrument: 'warmPad', volume: -6, ...LAYER_CHANNEL },
+  keysLead: { instrument: 'electricPiano', volume: -4, ...LEAD_CHANNEL },
+  vibesLead: { instrument: 'vibraphone', volume: -4, ...LEAD_CHANNEL },
+  pluckLead: { instrument: 'pluck', volume: 1, ...LEAD_CHANNEL },
+  reverseCymbal: { instrument: 'reverseCymbal', volume: -10, reverb: 0.3 }
+};
+
+/** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
+export function generateHipHop(options = {}) {
+  const round = options.round ?? 0;
+  const isShort = options.form === 'short';
+  const { random, key, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
+    genre: 'hipHop',
+    title: 'Hip hop',
+    keys: ['C', 'D', 'E', 'F', 'G', 'A'],
+    mode: ['minor', 'minor', 'dorian'],
+    tempos: [86, 88, 90, 92, 94],
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
+    progressions: PROGRESSIONS.hipHop,
+    round,
+    barsPerChord: BARS_PER_CHORD,
+    channels: CHANNELS,
+    reverb: 'room',
+    longReverb: 'hall',
+    delay: { beats: 0.75, feedback: 0.3 },
+    swing: SWING
+  });
+  const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
+  const pickSound = channels => roundRandom(`sound of ${channels[0]}`).pick(channels);
+  const chords = diatonicSevenths(timeline, key);
+  const kicks = roundRandom('kicks').pick(KICKS);
+  const loopChannel = pickSound(LOOP_CHANNELS);
+
+  addDrums(
+    builder,
+    sections.filter(({ name }) => name !== 'breakdown'),
+    { kicks, random: roundRandom('drums') }
+  );
+  addBass(builder, sectionsNamed(sections, ...PARTS_WITH_BASS), chords, {
+    channel: pickSound(BASS_CHANNELS),
+    kicks,
+    random: roundRandom('bass')
+  });
+  addLoop(builder, sections, chords, { channel: loopChannel, rhythm: roundRandom('loop').pick(LOOPS) });
+  const choruses = sectionsNamed(sections, 'chorus');
+  addLayer(builder, choruses, chords, pickSound(LAYER_CHANNELS));
+  const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true });
+  const leadChannel = pickSound(LEAD_CHANNELS);
+  for (const chorus of choruses) {
+    addMelody(builder, chorus, chords, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
+  }
+  addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
+  addEffectMoves(builder, {
+    moves: EFFECT_MOVES,
+    totalBars,
+    random: roundRandom('effects'),
+    chance: EFFECT_MOVE_CHANCE
+  });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
+  addTransitions(builder, sections);
+  return finish(isShort ? undefined : 'verse');
+}
+
+const beatOf = bar => bar * BEATS_PER_BAR;
+
+/** The same two bars over and over, with a fill at the end of every fourth. */
+function addDrums(builder, sections, { kicks, random }) {
+  const kickBars = kicks.split('  ');
+  const hats = random.pick(HATS);
+  const ghosts = random.pick(GHOST_SNARES);
+  for (const { startBar, bars } of sections) {
+    for (let bar = 0; bar < bars; bar++) {
+      const beat = beatOf(startBar + bar);
+      const isFill = (bar + 1) % FILL_BARS === 0;
+      builder.pattern('kick', beat, isFill ? FILL.kick : kickBars[bar % kickBars.length]);
+      builder.pattern('snare', beat, isFill ? FILL.snare : SNARE);
+      builder.pattern('closedHat', beat, hats);
+      if (isFill) {
+        builder.note('openHat', beat + 3.5, 60, 0.5, 0.7);
+      } else {
+        builder.pattern('ghostSnare', beat, ghosts);
+      }
+    }
+  }
+}
+
+/** One bassline for the whole song: a note with every kick, each with its own place in the chord. */
+function addBass(builder, sections, timeline, { channel, kicks, random }) {
+  const hits = heldHits(kicks);
+  // A chord begins on its root, whatever the line does after that.
+  const tones = hits.map(({ offset }) => (offset % beatOf(BARS_PER_CHORD) === 0 ? 0 : random.pick(BASS_TONES)));
+  forEachRepeat(sections, patternLength(kicks) * STEP_BEATS, start => {
+    hits.forEach(({ offset, beats, velocity }, index) => {
+      const beat = start + offset;
+      const chord = chordAt(timeline, beat);
+      const midi = rootInRange({ rootPc: chord.rootPc + chord.intervals[tones[index]] }, BASS_LOW);
+      builder.note(channel, beat, midi, Math.min(beats, LONGEST_BASS_BEATS) * LOOP_SHARE, velocity);
+    });
+  });
+}
+
+function addLoop(builder, sections, timeline, { channel, rhythm }) {
+  const voiced = voiceTimeline(timeline, { low: 52, high: 69, voices: 4 });
+  const hits = heldHits(rhythm);
+  forEachRepeat(sections, patternLength(rhythm) * STEP_BEATS, start => {
+    for (const { offset, beats, velocity } of hits) {
+      const beat = start + offset;
+      const untilNextChord = beatOf(BARS_PER_CHORD) - (beat % beatOf(BARS_PER_CHORD));
+      const duration = Math.min(beats, untilNextChord) * LOOP_SHARE;
+      builder.chord(channel, beat, notesAt(voiced, beat), duration, velocity, { strum: STRUM_BEATS });
+    }
+  });
+  for (const { name, startBar, endBar } of sections) {
+    const isMuffled = !PARTS_WITH_BASS.includes(name);
+    builder.automate(channel, beatOf(startBar), 'cutoff', isMuffled ? MUFFLED_CUTOFF : OPEN_CUTOFF);
+    if (name === 'breakdown') {
+      const middle = beatOf((startBar + endBar) / 2);
+      builder.automate(channel, middle, 'cutoff', OPEN_CUTOFF, beatOf(endBar) - middle);
+    }
+  }
+}
+
+/** The hits of a pattern with how long each lasts until the next one, in beats. */
+function heldHits(pattern) {
+  const hits = parsePattern(pattern);
+  const length = patternLength(pattern);
+  return hits.map(({ step, velocity }, index) => ({
+    offset: step * STEP_BEATS,
+    beats: ((hits[index + 1]?.step ?? length) - step) * STEP_BEATS,
+    velocity
+  }));
+}
+
+/** Calls play with the beat of each repeat of a pattern that lasts the given number of beats. */
+function forEachRepeat(sections, patternBeats, play) {
+  for (const { startBar, endBar } of sections) {
+    for (let beat = beatOf(startBar); beat < beatOf(endBar); beat += patternBeats) {
+      play(beat);
+    }
+  }
+}
+
+function addLayer(builder, sections, timeline, channel) {
+  const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 3 });
+  for (const section of sections) {
+    for (const { beat, duration, notes } of chordsIn(voiced, section)) {
+      builder.chord(channel, beat, notes, duration, LAYER_VELOCITY);
+    }
+  }
+}
+
+function addTransitions(builder, sections) {
+  for (const { endBar } of sectionsNamed(sections, 'breakdown')) {
+    addBuildUp(builder, { drum: null, riser: 'reverseCymbal' }, beatOf(endBar), {
+      rollBeats: 0,
+      riserBeats: beatOf(1)
+    });
+  }
+  for (const { startBar } of sectionsNamed(sections, 'chorus')) {
+    builder.note('crash', beatOf(startBar), 49, 4, 0.7);
+  }
+}

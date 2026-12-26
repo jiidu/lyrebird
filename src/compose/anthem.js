@@ -1,11 +1,10 @@
 /*
- * The breakdown and the climax of anthemic dance music, such as hardstyle and trance: one melody that runs through the
- * song. The breakdown introduces it on a soft sound over pads and lets the lead approach behind an opening filter; the
- * climax plays it in full, with chords in its own rhythm.
+ * The melody and the breakdown of anthemic dance music, such as hardstyle and trance: one melody that runs through the
+ * song. The breakdown introduces it on a soft sound over pads and lets the lead approach behind an opening filter.
  */
 
 import { chordsIn } from './arrangement.js';
-import { notesAt, voiceTimeline } from './harmony.js';
+import { voiceTimeline } from './harmony.js';
 import { addHook } from './lead.js';
 
 const BEATS_PER_BAR = 4;
@@ -14,7 +13,6 @@ const INTRODUCTION_LEVEL = 0.8;
 const APPROACH_LEVEL = 0.7;
 /** The lead's low-pass while it approaches, from the start to the end, in Hz. */
 const DEFAULT_APPROACH_CUTOFFS = [350, 14000];
-const CHORD_LEVEL = 0.8;
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
@@ -60,16 +58,4 @@ export function addAnthemBreakdown(
   builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
   builder.automate(leadChannel, beatOf(middleBar), 'cutoff', open, beatOf(endBar - middleBar));
   builder.automate(leadChannel, beatOf(endBar), 'cutoff', builder.channelSetting(leadChannel, 'cutoff'));
-}
-
-/** @param {{hook:object, leadChannel:string, chordChannel:string, placement?:object}} parts placement: see addMelody. */
-export function addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel, placement }) {
-  addMelody(builder, section, timeline, { hook, channel: leadChannel, placement });
-  const voiced = voiceTimeline(timeline, { low: 55, high: 74, voices: 4 });
-  for (let bar = section.startBar; bar + hook.bars <= section.endBar; bar += hook.bars) {
-    for (const { offset, duration, velocity } of hook.notes) {
-      const beat = beatOf(bar) + offset;
-      builder.chord(chordChannel, beat, notesAt(voiced, beat), duration, velocity * CHORD_LEVEL);
-    }
-  }
 }

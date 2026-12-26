@@ -3,7 +3,7 @@
  *   intro → build → drop → breakdown → second drop → outro
  * A two-step beat with the snare on 2 and 4, ghost notes and a chopped break layered quietly on top. Under it a
  * clean sub, and over the sub a mid-range bass whose sound keeps moving. There are two genres of it. Drum and bass is
- * dark and plain: one torn bass rolls on nearly one note under held minor chords and an echoing stab. Liquid drum and bass
+ * dark and plain: one bass rolls on nearly one note under held minor chords and an echoing stab. Liquid drum and bass
  * has warm basses under chords, and a short hook on a lead.
  */
 
@@ -151,17 +151,6 @@ const STYLES = {
     hasChords: true,
     padChannel: 'choir'
   },
-  /** A growling bass that holds its notes: the moving filter is what happens. */
-  neurofunk: {
-    channels: ['neuro'],
-    rhythms: [
-      'X.....x...x.....  X.....x...x.....',
-      'X.........x.....  X.........x.....',
-      'X.....x.........  X.....x.........'
-    ],
-    ...PLAIN_BASSLINE,
-    hasChords: false
-  },
   /** Short, even notes that bounce off the beat. */
   jumpUp: {
     channels: ['bounce'],
@@ -174,10 +163,9 @@ const STYLES = {
     hasChords: false
   }
 };
-/** The roller without its chords and with a torn sound: long notes that run into each other. */
+/** The roller without its chords: long notes that run into each other. */
 STYLES.rolling = {
   ...STYLES.roller,
-  channels: ['tornReese'],
   rhythms: [
     'X.....x...x..x..  X.....x...x..x..',
     'X..x..x...x..x..  X..x..x...x..x..',
@@ -188,7 +176,7 @@ STYLES.rolling = {
   hasChords: false
 };
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
-const PLAIN_STYLES = [STYLES.rolling, STYLES.neurofunk, STYLES.jumpUp];
+const PLAIN_STYLES = [STYLES.rolling, STYLES.jumpUp];
 const FILTER_MOTION_BEATS = 2;
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -208,10 +196,8 @@ const RHYTHM_GAPS = {
 };
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
-  neuro: { flanger: 0.5 },
   bounce: { wobble: 0.5 },
   reese: { phaser: 0.75, wobble: 0.5 },
-  tornReese: { phaser: 0.6 },
   darkPad: { phaser: 0.6 },
   darkStab: { longReverb: 0.6 },
   keys: { delay: 0.95, longReverb: 0.6 },
@@ -225,10 +211,8 @@ const EFFECT_MOVES = {
 const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
 const ENVELOPE_MOVES = {
-  neuro: { attack: [0.004, 0.03] },
-  bounce: { attack: [0.003, 0.03] },
+  bounce: { attack: [0.008, 0.03] },
   reese: { attack: [0.01, 0.05] },
-  tornReese: { attack: [0.01, 0.05] },
   warmBass: { attack: [0.008, 0.04] },
   darkStab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keys: { attack: [0.002, 0.03], release: [0.5, 1] },
@@ -238,12 +222,9 @@ const ENVELOPE_MOVES = {
 
 const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
-/** The basses of the plain drops are always dirty; their effect moves only make it worse. */
-const CONSTANT_DISTORTION = { type: 'distortion', mix: 0.7 };
-const CONSTANT_CRUSHER = { type: 'crusher', bits: 3, mix: 0.3 };
+/** Some dirt for the bounce. More of it, and its short notes push in front of the beat. */
+const LIGHT_DISTORTION = { type: 'distortion', mix: 0.35 };
 const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
-/** Always on: its moving notches keep the neurofunk bass changing even on a held note. */
-const NOTCHES = { type: 'phaser', rate: 0.7, stages: 6, frequency: 900, depth: 700, q: 1.2, mix: 0.5 };
 /** Wobbles at eighths, eighth triplets and quarters. */
 const createWobble = (beats, frequency) => ({ type: 'wobble', beats, frequency, depth: 1.6, mix: 0 });
 
@@ -286,16 +267,6 @@ const ROLLING_REESE = {
   filter: { frequency: 620, q: 1.6, slope: 24, envelope: 0.8, decay: 0.35, sustain: 0.5, keyTrack: 0.3 },
   body: { drive: 2.6 }
 };
-/** The same bass for the plain drops: wider, brighter and overdriven until it breaks up. */
-const TORN_REESE = {
-  ...ROLLING_REESE,
-  oscillators: [
-    { wave: 'sawtooth', unison: 4, spread: 64, width: 0.4 },
-    { wave: 'square', detune: -22, gain: 0.5 }
-  ],
-  filter: { ...ROLLING_REESE.filter, frequency: 1100, q: 3 },
-  body: { drive: 12 }
-};
 /** Round and soft: mostly its fundamental, with just enough saw to be heard on small speakers. */
 const WARM_BASS = {
   engine: 'synth',
@@ -305,30 +276,17 @@ const WARM_BASS = {
   body: { drive: 1.6 },
   gain: 0.4
 };
-/** Saws detuned until they beat against each other, with a dissonant edge on top, driven until they tear. */
-const NEURO_BASS = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 3, spread: 70, width: 0.35 },
-    { wave: 'square', detune: 24, gain: 0.6 },
-    { wave: 'sawtooth', octave: 1, detune: -35, gain: 0.4 }
-  ],
-  filter: { frequency: 900, q: 6, slope: 24, envelope: 1.8, decay: 0.18, sustain: 0.45, keyTrack: 0.2 },
-  amp: { attack: 0.004, decay: 0.2, sustain: 0.85, release: 0.04 },
-  body: { drive: 14 },
-  gain: 0.3
-};
-/** The jump up bass: resonant and overdriven, each note falling into its pitch. */
+/** The jump up bass: each note falls a little into its pitch. Dirty, but round enough to stay behind the beat. */
 const BOUNCING_BASS = {
   engine: 'synth',
   oscillators: [
     { wave: 'square', unison: 2, spread: 30 },
     { wave: 'sawtooth', octave: 1, detune: 25, gain: 0.5 }
   ],
-  filter: { frequency: 700, q: 9, slope: 24, envelope: 2.4, decay: 0.14, sustain: 0.2, keyTrack: 0.3 },
-  amp: { attack: 0.003, decay: 0.18, sustain: 0.7, release: 0.04 },
-  pitch: { amount: 7, decay: 0.07 },
-  body: { drive: 13 },
+  filter: { frequency: 600, q: 4, slope: 24, envelope: 1.4, decay: 0.2, sustain: 0.35, keyTrack: 0.3 },
+  amp: { attack: 0.008, decay: 0.18, sustain: 0.7, release: 0.04 },
+  pitch: { amount: 3, decay: 0.05 },
+  body: { drive: 7 },
   gain: 0.3
 };
 /** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
@@ -346,8 +304,6 @@ const SHORT_SAW_LEAD = {
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
-/** The torn basses dip less, so that the line flows on under the beat. */
-const TORN_BASS = { ...MID_BASS, sidechain: 0.45 };
 const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.5, highpass: 350, minIntensity: 0.6 };
 
 const CHANNELS = {
@@ -373,25 +329,14 @@ const CHANNELS = {
   breakHat: { instrument: TIGHT_RIDE, volume: -14, pan: -0.15, inserts: [CRUSHER, FLANGER] },
   sub: { instrument: 'subBass', volume: -11, sidechain: 0.8, lowpass: 160 },
   reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, createWobble(1, 700)] },
-  tornReese: {
-    instrument: TORN_REESE,
-    volume: -11,
-    ...TORN_BASS,
-    inserts: [PHASER, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(1, 700)]
-  },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
-  neuro: {
-    instrument: NEURO_BASS,
-    volume: -10,
-    ...TORN_BASS,
-    // Distorted again after the moving notches: what they leave is torn into new harmonics all the time.
-    inserts: [NOTCHES, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 900), FLANGER]
-  },
   bounce: {
     instrument: BOUNCING_BASS,
     volume: -8,
-    ...TORN_BASS,
-    inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
+    ...MID_BASS,
+    // Dips less than the others, so that the line flows on under the beat.
+    sidechain: 0.45,
+    inserts: [LIGHT_DISTORTION, createWobble(0.5, 1000)]
   },
   // Short chords with room between them: the echo and the chorus tie them to the pads.
   keys: {
@@ -452,6 +397,8 @@ const PAD_CUTOFFS = [600, 6000];
 const DROP_PAD_VELOCITY = 0.35;
 /** The hook moves in eighths, half as fast as in techno: at this tempo 16ths would rush it. */
 const HOOK_STEP_BEATS = 0.5;
+/** D4 to D5: higher than this, the hook grates. */
+const HOOK_RANGE = { low: 62, high: 74 };
 const BREAKDOWN_HOOK_LEVEL = 0.8;
 const CRASH_BARS = 8;
 /** A beatless section ends in a riser and a snare roll of at most this many bars. */
@@ -545,7 +492,8 @@ function compose(options, { title, dropStyles, isMelodic }) {
       channels: LEAD_CHANNELS,
       sections: sectionsNamed(sections, ...DROPS),
       timeline,
-      random: roundRandom('lead')
+      random: roundRandom('lead'),
+      range: HOOK_RANGE
     });
     addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
   }
@@ -696,7 +644,7 @@ function addOpeningPads(builder, sections, timeline) {
 function introduceHook(builder, sections, timeline, hook) {
   for (const section of sections) {
     const startBar = section.endBar - hook.bars;
-    addHook(builder, { hook, channel: 'keys', startBar, timeline, level: BREAKDOWN_HOOK_LEVEL });
+    addHook(builder, { hook, channel: 'keys', startBar, timeline, level: BREAKDOWN_HOOK_LEVEL, range: HOOK_RANGE });
   }
 }
 

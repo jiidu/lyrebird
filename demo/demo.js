@@ -239,13 +239,13 @@ function buildEffectLegend() {
 }
 
 function buildGenreMenu() {
-  for (const { name, label, isHidden = false } of ALGORITHMS) {
-    const option = new Option(label, name);
-    // A song code can still choose a hidden genre. Browsers that show hidden options at least do not let them be picked.
-    option.hidden = isHidden;
-    option.disabled = isHidden;
-    elements.genre.append(option);
+  const unfinished = document.createElement('optgroup');
+  unfinished.label = 'Work in progress';
+  for (const { name, label, isUnfinished } of ALGORITHMS) {
+    const group = isUnfinished ? unfinished : elements.genre;
+    group.append(new Option(label, name));
   }
+  elements.genre.append(unfinished);
 }
 
 function composeWith({ genre, options }, round = 0) {
@@ -304,13 +304,13 @@ function togglePlaying() {
   }
 }
 
-function anyAlgorithm() {
-  const offered = ALGORITHMS.filter(({ isHidden }) => !isHidden);
-  return offered[Math.floor(Math.random() * offered.length)];
+function anyFinishedAlgorithm() {
+  const finished = ALGORITHMS.filter(({ isUnfinished }) => !isUnfinished);
+  return finished[Math.floor(Math.random() * finished.length)];
 }
 
 function chosenAlgorithm() {
-  return ALGORITHMS[elements.genre.selectedIndex];
+  return ALGORITHMS.find(({ name }) => name === elements.genre.value);
 }
 
 /** A song that the page has not chosen before, to the visitor's taste but not always like the previous ones. */
@@ -321,10 +321,8 @@ function newSongOf(algorithm) {
   return chosen;
 }
 
-/** A song code may have brought up a hidden genre, and the next song leaves it. */
 function playNewSong() {
-  const chosen = chosenAlgorithm();
-  showRound(newSongOf(chosen.isHidden ? anyAlgorithm() : chosen));
+  showRound(newSongOf(chosenAlgorithm()));
   startFromCode();
 }
 
@@ -343,11 +341,11 @@ function showRound(algorithm, round = 0) {
   return song;
 }
 
-/** Opens the round in the page's address (?song=lyre-1.6.3), or else a new song in any genre. */
+/** Opens the round in the page's address (?song=lyre-1.6.3), or else a new song in any finished genre. */
 function openFirstSong() {
   const link = songInAddress(location.href);
   const linked = parseSongCode(link.code);
-  const { algorithm, round } = linked ?? { algorithm: newSongOf(anyAlgorithm()), round: 0 };
+  const { algorithm, round } = linked ?? { algorithm: newSongOf(anyFinishedAlgorithm()), round: 0 };
   elements.genre.value = algorithm.name;
   const song = showRound(algorithm, round);
   if (linked && link.tempo) {
