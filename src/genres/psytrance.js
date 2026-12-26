@@ -35,7 +35,7 @@ const BARS_PER_CHORD = 4;
 
 /** The round draws one of each of these. */
 const ARP_CHANNELS = ['arp', 'bellArp'];
-const LEAD_CHANNELS = ['squareLead', 'hooverLead', 'metalLead'];
+const LEAD_CHANNELS = ['squareLead', 'hooverLead'];
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
 const ROLLING_BASS = {
@@ -87,8 +87,7 @@ const EFFECT_MOVES = {
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
   bubble: { longReverb: 0.8, delay: 0.9 },
-  pluck: PLUCK_MOVES,
-  metalLead: { flanger: 0.7, delay: 0.75, longReverb: 0.5 }
+  pluck: PLUCK_MOVES
 };
 const EFFECT_MOVE_CHANCE = 0.45;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
@@ -96,8 +95,7 @@ const ENVELOPE_MOVES = {
   arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
   bellArp: { attack: [0.005, 0.03], release: [0.15, 0.7] },
   zap: { release: [0.06, 0.5] },
-  bubble: { release: [0.06, 0.5] },
-  metalLead: { release: [0.15, 0.6] }
+  bubble: { release: [0.06, 0.5] }
 };
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -126,19 +124,6 @@ const METAL_ARP = {
   detune: 9,
   gain: 0.22
 };
-/** The same metal for long notes: it stays bright while a note is held, growls and has a second, higher clang on top. */
-const METAL_LEAD = {
-  ...METAL_ARP,
-  index: 6,
-  indexDecay: 0.8,
-  indexSustain: 0.55,
-  tine: { ratio: 5.03, index: 1.2, decay: 0.25 },
-  amp: { ...METAL_ARP.amp, sustain: 0.8, release: 0.2 },
-  detune: 16,
-  body: { drive: 3 }
-};
-/** The low-pass of the metal lead in the climax, in Hz: [closed, open]. */
-const METAL_SWELL = [1200, 11000];
 /** A short pulse that falls or rises over two octaves as it starts. */
 const flyingSound = ({ semitones, seconds }) => ({
   engine: 'synth',
@@ -190,15 +175,6 @@ const CHANNELS = {
   },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
-  metalLead: {
-    instrument: METAL_LEAD,
-    volume: -8,
-    ...LEAD_CHANNEL,
-    inserts: [
-      { type: 'distortion', drive: 12, lowCut: 250, tone: 8000, mix: 0.3 },
-      { type: 'flanger', rate: 0.13, feedback: 0.6, mix: 0 }
-    ]
-  },
   pad: {
     instrument: 'warmPad',
     volume: -5,
@@ -257,11 +233,9 @@ export function generatePsytrance(options = {}) {
     random: roundRandom('arpeggio')
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
-  const leadChannel = pickSound(LEAD_CHANNELS);
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
-    leadChannel,
-    swellCutoffs: leadChannel === 'metalLead' ? METAL_SWELL : null
+    leadChannel: pickSound(LEAD_CHANNELS)
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
