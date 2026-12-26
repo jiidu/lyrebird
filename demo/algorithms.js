@@ -1,7 +1,7 @@
 /*
  * The algorithms that the demo page can play. Each has a name of its own (lyre-1, lyre-2, ...) and stands for a
- * genre, a seed and the options that compose its music. The page offers them by the name of the genre. The hidden ones
- * wait for a better sound: only their song codes still play them.
+ * genre, a seed and the options that compose its music. The page offers them by the name of the genre. The
+ * unfinished ones wait for a better sound: the menu keeps them in a group of their own, and the page does not open with them.
  */
 
 export const ALGORITHMS = [
@@ -9,27 +9,28 @@ export const ALGORITHMS = [
     name: 'lyre-1',
     label: 'Techno',
     genre: 'techno',
-    isHidden: true,
+    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
     name: 'lyre-2',
     label: 'Drum and bass',
     genre: 'drumAndBass',
-    isHidden: true,
+    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
     name: 'lyre-3',
     label: 'Liquid drum and bass',
     genre: 'liquidDrumAndBass',
+    isUnfinished: true,
     options: { seed: 545165, form: 'short' }
   },
   {
     name: 'lyre-4',
     label: 'Hardstyle',
     genre: 'hardstyle',
-    isHidden: true,
+    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {

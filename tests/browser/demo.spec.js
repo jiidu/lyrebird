@@ -297,11 +297,12 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('option:not([hidden])')).toHaveText([
+  await expect(genre.locator('> option')).toHaveText(['Trance', 'Rally house', 'Psychedelic trance']);
+  await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText([
+    'Techno',
+    'Drum and bass',
     'Liquid drum and bass',
-    'Trance',
-    'Rally house',
-    'Psychedelic trance'
+    'Hardstyle'
   ]);
   await expect(status).toContainText('Now playing');
 
@@ -320,6 +321,18 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect(genre).toHaveValue('lyre-1');
   await expect.poll(channels).toContain('acid');
   expect(errors).toEqual([]);
+});
+
+test('the page opens with a finished genre', async ({ page }) => {
+  // The largest value that Math.random gives picks the last genre on offer, and zero the first.
+  for (const [random, name] of [
+    [0, 'lyre-5'],
+    [0.999, 'lyre-7']
+  ]) {
+    await page.addInitScript(value => (Math.random = () => value), random);
+    await page.goto('/demo/index.html');
+    await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue(name);
+  }
 });
 
 test("the tempo slider changes the speed while the song plays, and its button brings back the song's own", async ({
@@ -413,7 +426,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();
-  await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
   await openList.click();
   await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await expect(dialog).toBeHidden();
@@ -431,7 +444,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[567]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }
@@ -444,7 +457,7 @@ test('the new song button plays another song from its first round, also when not
   const newSong = page.getByRole('button', { name: 'New song' });
   await expect(page.locator('#now-playing')).toContainText('round 3');
   await newSong.click();
-  await expect(field).toHaveValue(/^lyre-[3567]\.\d{1,6}\.1$/);
+  await expect(field).toHaveValue(/^lyre-1\.\d{1,6}\.1$/);
   await expect(field).not.toHaveValue('lyre-1.6.1');
   await expect(page.locator('#now-playing')).toContainText('round 1');
 
