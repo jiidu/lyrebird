@@ -121,8 +121,8 @@ const EFFECT_MOVES = {
 const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
 const ENVELOPE_MOVES = {
-  pianoStab: { release: [0.35, 1] },
-  keysStab: { release: [0.5, 1.2] },
+  pianoStab: { attack: [0.004, 0.04], release: [0.35, 0.7] },
+  keysStab: { attack: [0.002, 0.04], release: [0.5, 0.8] },
   synthStab: { attack: [0.003, 0.05], release: [0.25, 0.8] },
   organStab: { attack: [0.003, 0.05], release: [0.12, 0.6] }
 };
@@ -174,8 +174,9 @@ const CHANNELS = {
   houseBass: { instrument: 'houseBass', volume: -3.5, ...BASS_CHANNEL },
   organBass: { instrument: ORGAN_BASS, volume: -4.5, ...BASS_CHANNEL },
   rollingBass: { instrument: 'rollingBass', volume: -3.5, ...BASS_CHANNEL },
-  pianoStab: { instrument: 'piano', volume: -1, ...STAB_CHANNEL },
-  keysStab: { instrument: 'electricPiano', volume: -4, ...STAB_CHANNEL },
+  // The two pianos hit much harder than the synthesizers, so they are level with those only when turned down this far.
+  pianoStab: { instrument: 'piano', volume: -5.5, ...STAB_CHANNEL },
+  keysStab: { instrument: 'electricPiano', volume: -10, ...STAB_CHANNEL },
   synthStab: { instrument: 'stab', volume: -4, ...STAB_CHANNEL },
   organStab: { instrument: ORGAN_STAB, volume: -5, ...STAB_CHANNEL },
   pad: {
