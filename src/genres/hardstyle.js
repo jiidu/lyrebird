@@ -5,17 +5,17 @@
  * bassline as well, with hardly any other drums around it. The reverse bass part looks back to the early 2000s: a short
  * kick, answered by a bass that swells up between the beats. The breakdown leaves the melody alone with the chords, the
  * climax plays it with wide saws over the kick (the euphoric side of the genre), and the raw part lets screeches shout it.
- * Held chords run under all of it, so that the kicks and the parts belong together.
+ * Only the breakdown has chords: elsewhere the kick and the bass carry the harmony alone.
  */
 
-import { PROGRESSIONS, chordAt, voiceTimeline } from '../compose/harmony.js';
-import { addAnthem, addAnthemBreakdown, addMelody } from '../compose/anthem.js';
+import { PROGRESSIONS, chordAt } from '../compose/harmony.js';
+import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { formByTurns, chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
@@ -117,13 +117,11 @@ const ENVELOPE_MOVES = {
   reverseBass: { attack: [0.05, 0.1] },
   screech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
   vowelScreech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
-  chords: { attack: [0.005, 0.04], release: [0.12, 0.5] },
   sawLead: { release: [0.15, 0.5] },
   wideLead: { release: [0.15, 0.5] },
   keys: { release: [0.5, 1] },
   pluck: { release: [0.25, 0.8] }
 };
-const HELD_CHORD_VELOCITY = 0.8;
 
 const ROLL_BARS = 4;
 const LONGEST_RISER_BARS = 8;
@@ -166,20 +164,6 @@ const WIDE_LEAD = {
     { wave: 'square', octave: -1, unison: 2, spread: 12, gain: 0.35 }
   ],
   filter: { ...SAW_LEAD.filter, frequency: 3200 }
-};
-/** The chords under the melody: fewer and darker saws, since four notes sound at a time. */
-const CHORD_SAWS = {
-  ...INSTRUMENT_PRESETS.supersawPad,
-  oscillators: [{ wave: 'sawtooth', unison: 3, spread: 28, width: 1 }],
-  filter: { frequency: 1800, q: 0.6, envelope: 0.6, decay: 0.3, sustain: 0.6, keyTrack: 0.3 },
-  amp: { attack: 0.005, decay: 0.3, sustain: 0.8, release: 0.12 }
-};
-/** The harmony under every kick: dark saws without an attack of their own, which pump with the beat. */
-const HELD_SAWS = {
-  ...INSTRUMENT_PRESETS.supersawPad,
-  oscillators: [{ wave: 'sawtooth', unison: 4, spread: 26, width: 1 }],
-  filter: { frequency: 1100, q: 0.7, envelope: 0.3, attack: 0.3, decay: 1, sustain: 0.8, release: 0.4, keyTrack: 0.2 },
-  amp: { attack: 0.08, decay: 0.5, sustain: 0.9, release: 0.4 }
 };
 /** A resonant filter that whips open over an overdriven saw, while the pitch falls into place. */
 const SCREECH = {
@@ -251,15 +235,6 @@ const CHANNELS = {
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
   wideLead: { instrument: WIDE_LEAD, volume: -2, ...LEAD_CHANNEL },
-  chords: { instrument: CHORD_SAWS, volume: -5, reverb: 0.3, sidechain: 0.7, highpass: 200 },
-  heldChords: {
-    instrument: HELD_SAWS,
-    volume: 0,
-    reverb: 0.4,
-    sidechain: 0.6,
-    highpass: 130,
-    inserts: [{ type: 'chorus', mix: 0.4 }]
-  },
   screech: { instrument: SCREECH, volume: -7, ...SCREECH_CHANNEL },
   vowelScreech: { instrument: VOWEL_SCREECH, volume: -10, ...SCREECH_CHANNEL },
   pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
@@ -315,18 +290,13 @@ export function generateHardstyle(options = {}) {
   }
   for (const section of sectionsNamed(sections, 'climax')) {
     addHardKicks(builder, section, timeline, { channel: kicks.climax, random: kickRandom });
-    addAnthem(builder, section, timeline, { hook, leadChannel, chordChannel: 'chords', placement: LEAD_PLACEMENT });
+    addMelody(builder, section, timeline, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
     builder.pattern('ride', beatOf(section.startBar), 'x...x...x...x...', { bars: section.bars });
   }
   for (const section of sectionsNamed(sections, 'raw')) {
     addHardKicks(builder, section, timeline, { channel: kicks.raw, random: kickRandom });
     addScreeches(builder, section, timeline, { hook, channels: roundRandom('screeches').shuffle(SCREECH_CHANNELS) });
   }
-  addHeldChords(
-    builder,
-    sections.filter(({ name }) => name !== 'breakdown'),
-    timeline
-  );
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,
@@ -402,15 +372,6 @@ function addScreeches(builder, section, timeline, { hook, channels }) {
       channel: channels[((bar - section.startBar) / hook.bars) % channels.length],
       placement: LEAD_PLACEMENT
     });
-  }
-}
-
-function addHeldChords(builder, sections, timeline) {
-  const voiced = voiceTimeline(timeline, { low: 48, high: 66, voices: 4 });
-  for (const section of sections) {
-    for (const { beat, duration, notes } of chordsIn(voiced, section)) {
-      builder.chord('heldChords', beat, notes, duration, HELD_CHORD_VELOCITY);
-    }
   }
 }
 

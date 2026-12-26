@@ -1,13 +1,13 @@
 # Lyrebird: a procedural music generator and Web Audio engine for games
 
 **A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library by JP Hakoluoto that composes electronic
-music, trance, psytrance, rally house and liquid drum and bass with more genres to come, and plays it live in the browser: it picks the chords, writes the
+music, trance, psytrance and rally house with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
 recordings, no samples and no runtime dependencies. One file to include.
 
 **[Listen to it in your browser](https://jiidu.github.io/lyrebird/)**
 
-More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+Games by me: [Jiidu Games](https://jiidu.github.io/games/).
 
 ![The demo page: a live spectrum, the notes, every track with its effects, and a visualizer behind them](docs/demo-page.png)
 
@@ -67,8 +67,8 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
-`rallyHouse` and **lyre-7** for `psytrance`. The menu leaves out lyre-1, lyre-2 and lyre-4 until they sound
-better, but their codes still play.
+`rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The menu keeps lyre-1,
+lyre-2, lyre-3, lyre-4, lyre-8 and lyre-9 under "Work in progress" until they sound better.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -91,6 +91,10 @@ may play the same code a little differently, because the algorithms keep changin
   that drift against the beat, and zaps that dissolve in the echo.
 - **Rally house.** The house music of PlayStation-era rally games: a shuffled 909 beat, a bouncing bass, piano and synth
   stabs over deep minor chords, a chopped break, and the sound of the console itself.
+- **Hip hop.** Boom bap at 86–94 bpm: a heavy, swinging kick and snare under a two-bar loop of dusty minor chords, with a
+  held layer and a short hook in the chorus.
+- **Jazz.** A small combo at 122–138 bpm: a walking double bass, a swinging ride and brushes, short chords, and a soloist who
+  plays a theme and phrases that answer each other.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.
@@ -102,7 +106,7 @@ may play the same code a little differently, because the algorithms keep changin
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
 
-The project is at the stage of building the algorithm and listening to how it sounds. There are seven genres at the
+The project is at the stage of building the algorithm and listening to how it sounds. There are nine genres at the
 moment, and more will be added as their algorithms are ready. The engine also has sound effects and more instruments
 than they use, but nobody has tuned them by ear yet.
 
