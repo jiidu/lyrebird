@@ -10,6 +10,8 @@
 - Liquid drum and bass is no longer among the finished genres, because it does not sound good enough any more.
 - The genre menu has a new group, Work in progress, with the genres that wait for a better sound: Techno, Drum and bass,
   Liquid drum and bass and Hardstyle. They can be chosen again, but the page does not open with them by itself.
+- Two new genres in that group: Hip hop, with a swinging boom bap beat under a loop of dusty chords (its song codes begin
+  with lyre-8), and Jazz, a small combo with a walking bass, a swinging ride and a soloist (lyre-9).
 - Hardstyle has chords only in its breakdown: the held chords under the kicks and the saw chords of the climax are gone.
 - The basses of Drum and bass push less. The bouncing one is rounder, cleaner and falls less into its notes, and the
   growling one is quieter.

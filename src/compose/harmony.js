@@ -55,6 +55,22 @@ export const PROGRESSIONS = {
     ['i', 'i', 'VI', 'v'],
     ['iv', 'i', 'iv', 'v']
   ],
+  /** Two bars that go around and around, as a loop from an old record does. */
+  hipHop: [
+    ['i', 'iv'],
+    ['i', 'VI'],
+    ['i', 'VII', 'VI', 'v'],
+    ['i', 'v', 'iv', 'v'],
+    ['VI', 'v', 'i', 'i']
+  ],
+  /** Eight bars that lead back to the minor tonic by way of its dominant. */
+  jazz: [
+    ['iv7', 'VII7', 'IIImaj7', 'VImaj7', 'iio7', 'V7', 'i7', 'i7'],
+    ['i7', 'VImaj7', 'iio7', 'V7', 'i7', 'VImaj7', 'iio7', 'V7'],
+    ['i7', 'i7', 'iv7', 'iv7', 'iio7', 'V7', 'i7', 'V7'],
+    ['i7', 'iv7', 'i7', 'i7', 'VI7', 'V7', 'i7', 'V7'],
+    ['i7', 'VII7', 'VImaj7', 'V7', 'i7', 'VII7', 'VImaj7', 'V7']
+  ],
   techno: [
     ['i', 'i', 'VII', 'i'],
     ['i', 'VI', 'i', 'VII'],

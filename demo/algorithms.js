@@ -50,5 +50,19 @@ export const ALGORITHMS = [
     label: 'Psychedelic trance',
     genre: 'psytrance',
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-8',
+    label: 'Hip hop',
+    genre: 'hipHop',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-9',
+    label: 'Jazz',
+    genre: 'jazz',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
   }
 ];

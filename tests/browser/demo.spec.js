@@ -215,7 +215,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
   expect(names).toEqual([
     'function',
     'function',
-    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance'
+    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance,hipHop,jazz'
   ]);
 });
 
@@ -302,7 +302,9 @@ test('the genre menu switches the music that plays, and a song code switches the
     'Techno',
     'Drum and bass',
     'Liquid drum and bass',
-    'Hardstyle'
+    'Hardstyle',
+    'Hip hop',
+    'Jazz'
   ]);
   await expect(status).toContainText('Now playing');
 
