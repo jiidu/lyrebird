@@ -10,6 +10,9 @@
 - Liquid drum and bass is no longer among the finished genres, because it does not sound good enough any more.
 - The genre menu has a new group, Work in progress, with the genres that wait for a better sound: Techno, Drum and bass,
   Liquid drum and bass and Hardstyle. They can be chosen again, but the page does not open with them by itself.
+- Hardstyle has chords only in its breakdown: the held chords under the kicks and the saw chords of the climax are gone.
+- The basses of Drum and bass push less. The bouncing one is rounder, cleaner and falls less into its notes, and the
+  growling one is quieter.
 - The link to my other games is now called Games by me.
 
 ## 0.2.76

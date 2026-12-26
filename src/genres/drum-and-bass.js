@@ -226,7 +226,7 @@ const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
 const ENVELOPE_MOVES = {
   neuro: { attack: [0.004, 0.03] },
-  bounce: { attack: [0.003, 0.03] },
+  bounce: { attack: [0.008, 0.03] },
   reese: { attack: [0.01, 0.05] },
   tornReese: { attack: [0.01, 0.05] },
   warmBass: { attack: [0.008, 0.04] },
@@ -240,6 +240,8 @@ const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedb
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
 /** The basses of the plain drops are always dirty; their effect moves only make it worse. */
 const CONSTANT_DISTORTION = { type: 'distortion', mix: 0.7 };
+/** For the bounce, whose short notes push in front of the beat when they are torn as much as the long ones. */
+const LIGHT_DISTORTION = { type: 'distortion', mix: 0.35 };
 const CONSTANT_CRUSHER = { type: 'crusher', bits: 3, mix: 0.3 };
 const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
 /** Always on: its moving notches keep the neurofunk bass changing even on a held note. */
@@ -318,17 +320,17 @@ const NEURO_BASS = {
   body: { drive: 14 },
   gain: 0.3
 };
-/** The jump up bass: resonant and overdriven, each note falling into its pitch. */
+/** The jump up bass: each note falls a little into its pitch. Dirty, but round enough to stay behind the beat. */
 const BOUNCING_BASS = {
   engine: 'synth',
   oscillators: [
     { wave: 'square', unison: 2, spread: 30 },
     { wave: 'sawtooth', octave: 1, detune: 25, gain: 0.5 }
   ],
-  filter: { frequency: 700, q: 9, slope: 24, envelope: 2.4, decay: 0.14, sustain: 0.2, keyTrack: 0.3 },
-  amp: { attack: 0.003, decay: 0.18, sustain: 0.7, release: 0.04 },
-  pitch: { amount: 7, decay: 0.07 },
-  body: { drive: 13 },
+  filter: { frequency: 600, q: 4, slope: 24, envelope: 1.4, decay: 0.2, sustain: 0.35, keyTrack: 0.3 },
+  amp: { attack: 0.008, decay: 0.18, sustain: 0.7, release: 0.04 },
+  pitch: { amount: 3, decay: 0.05 },
+  body: { drive: 7 },
   gain: 0.3
 };
 /** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
@@ -382,7 +384,7 @@ const CHANNELS = {
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
   neuro: {
     instrument: NEURO_BASS,
-    volume: -10,
+    volume: -14,
     ...TORN_BASS,
     // Distorted again after the moving notches: what they leave is torn into new harmonics all the time.
     inserts: [NOTCHES, CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 900), FLANGER]
@@ -391,7 +393,7 @@ const CHANNELS = {
     instrument: BOUNCING_BASS,
     volume: -8,
     ...TORN_BASS,
-    inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
+    inserts: [LIGHT_DISTORTION, createWobble(0.5, 1000)]
   },
   // Short chords with room between them: the echo and the chorus tie them to the pads.
   keys: {
