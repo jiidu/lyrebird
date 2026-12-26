@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createKey } from '../../src/core/theory.js';
 import { generateSong } from '../../src/genres/index.js';
 
-const LEADS = ['squareLead', 'hooverLead', 'metalLead'];
+const LEADS = ['squareLead', 'hooverLead'];
 const PITCHED = [...LEADS, 'bass', 'arp', 'bellArp', 'drone', 'pad', 'pluck', 'zap', 'bubble'];
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2].map(round => generateSong('psytrance', { seed, round, form: 'short' })),

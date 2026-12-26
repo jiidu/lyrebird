@@ -164,6 +164,8 @@ export function createSession(context, firstSong, destination, { nextRound = nul
       velocity: event.velocity,
       glideFrom: event.glideFrom,
       glide: event.glide,
+      attack: event.attack,
+      release: event.release,
       cutoffScale: event.cutoffScale,
       decayScale: event.decayScale,
       wave: event.wave,
@@ -343,6 +345,10 @@ function validateTempo(bpm) {
   }
 }
 
+function isDuration(seconds) {
+  return Number.isFinite(seconds) && seconds >= 0;
+}
+
 /** Catches the mistakes that would otherwise fail silently in the middle of playback. */
 export function validateSong(song) {
   if (!song || !(song.bpm > 0) || !(song.lengthBeats > 0)) {
@@ -361,6 +367,12 @@ export function validateSong(song) {
   const badCutoff = song.events.find(event => event.cutoffScale !== undefined && !(event.cutoffScale > 0));
   if (badCutoff) {
     throw new Error(`cutoffScale must be a positive number (beat ${badCutoff.beat}, channel "${badCutoff.channel}")`);
+  }
+  for (const field of ['attack', 'release']) {
+    const badTime = song.events.find(event => event[field] !== undefined && !isDuration(event[field]));
+    if (badTime) {
+      throw new Error(`${field} must be a time in seconds (beat ${badTime.beat}, channel "${badTime.channel}")`);
+    }
   }
   const badPitch = song.events.find(event => event.pitch !== undefined && !Number.isFinite(event.pitch));
   if (badPitch) {

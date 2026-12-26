@@ -6,7 +6,7 @@
 
 import { midiToFrequency } from '../core/theory.js';
 import { clamp } from '../core/units.js';
-import { velocityToGain, TIME_CONSTANTS_TO_SILENCE } from '../dsp/envelope.js';
+import { scheduleAdsr, velocityToGain, TIME_CONSTANTS_TO_SILENCE } from '../dsp/envelope.js';
 import { renderPartials, renderPluck, normalizePeak } from '../dsp/render.js';
 import { createBody } from './body.js';
 
@@ -14,6 +14,7 @@ import { createBody } from './body.js';
 const LAYER_THRESHOLDS = [0.45, 0.75];
 const NORMALIZED_PEAK = 0.8;
 const STOP_MARGIN_SECONDS = 0.05;
+const DEFAULT_RELEASE_SECONDS = 0.25;
 const buffersByContext = new WeakMap();
 
 /** The lowest piano key (A0); register-dependent piano parameters are measured from it. */
@@ -159,14 +160,19 @@ export function createRendered(context, preset) {
     source.connect(gain).connect(panner).connect(body.input);
 
     const bufferEnd = time + buffer.duration / playbackRate;
-    let stopTime = bufferEnd;
-    if (preset.damped && note.duration !== undefined) {
-      const release = preset.release ?? 0.25;
-      const noteOff = Math.min(bufferEnd, time + note.duration);
+    // A string that rings freely is damped only when the note itself asks for a release.
+    const isDamped = (preset.damped || note.release !== undefined) && note.duration !== undefined;
+    const noteOff = isDamped ? Math.min(bufferEnd, time + note.duration) : bufferEnd;
+    const release = note.release ?? preset.release ?? DEFAULT_RELEASE_SECONDS;
+    if (note.attack !== undefined) {
+      const { attack } = note;
+      scheduleAdsr(gain.gain, { start: time, end: noteOff, attack, decay: 0, sustain: 1, release, peak: level });
+    } else if (isDamped) {
+      // The recording has its own attack, so only the end of the note is shaped.
       gain.gain.setValueAtTime(level, noteOff);
       gain.gain.setTargetAtTime(0, noteOff, release / TIME_CONSTANTS_TO_SILENCE);
-      stopTime = Math.min(bufferEnd, noteOff + release + STOP_MARGIN_SECONDS);
     }
+    const stopTime = isDamped ? Math.min(bufferEnd, noteOff + release + STOP_MARGIN_SECONDS) : bufferEnd;
     source.start(time);
     source.stop(stopTime);
     source.onended = () => {

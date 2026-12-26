@@ -14,6 +14,7 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { LEAD_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
@@ -22,6 +23,7 @@ import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import {
+  formByTurns,
   startGenreSong,
   sectionsNamed,
   addNotes,
@@ -160,6 +162,19 @@ const EFFECT_MOVES = {
   metalBass: { phaser: 0.7, delay: 0.5, longReverb: 0.4 },
   drivingBass: { phaser: 0.6, delay: 0.35 },
   keysStab: { delay: 0.8, longReverb: 0.6 }
+};
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  acid: { release: [0.012, 0.08] },
+  reese: { attack: [0.01, 0.05] },
+  rollingBass: { release: [0.05, 0.15] },
+  metalBass: { release: [0.06, 0.2] },
+  drivingBass: { release: [0.05, 0.15] },
+  stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
+  keysStab: { release: [0.5, 1] },
+  sawLead: { attack: [0.004, 0.04], release: [0.18, 0.6] },
+  squareLead: { attack: [0.01, 0.04], release: [0.2, 0.6] },
+  hooverLead: { attack: [0.008, 0.04], release: [0.12, 0.5] }
 };
 /**
  * Filter sweeps and LFO wobble: a second layer of moves that runs beside EFFECT_MOVES. cutoff
@@ -347,11 +362,6 @@ const SHORT_FORMS = [
     { name: 'acid', bars: 16 },
     { name: 'ambient', bars: 8 },
     { name: 'peak', bars: 8 }
-  ],
-  [
-    { name: 'ambient', bars: 8 },
-    { name: 'acid', bars: 8 },
-    { name: 'peak', bars: 16 }
   ]
 ];
 
@@ -482,7 +492,7 @@ export function generateTechno(options = {}) {
     keys: ['A', 'F', 'G', 'D', 'E', 'C'],
     mode: ['minor', 'phrygian', 'minor'],
     tempos: [128, 130, 132, 134],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.techno,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -581,6 +591,7 @@ export function generateTechno(options = {}) {
     random: roundRandom('dirt'),
     chance: DIRT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'groove');
 }

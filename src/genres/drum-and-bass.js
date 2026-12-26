@@ -12,12 +12,13 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addHook, addLead, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
-import { repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
@@ -50,9 +51,19 @@ const SHORT_FORMS = [
     { name: 'drop 2', bars: 16 }
   ],
   [
+    { name: 'drop', bars: 8 },
     { name: 'breakdown', bars: 8 },
+    { name: 'drop 2', bars: 32 }
+  ],
+  [
+    { name: 'drop', bars: 32 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'drop 2', bars: 8 }
+  ],
+  [
     { name: 'drop', bars: 16 },
-    { name: 'drop 2', bars: 24 }
+    { name: 'breakdown', bars: 16 },
+    { name: 'drop 2', bars: 16 }
   ]
 ];
 const DROPS = ['drop', 'drop 2'];
@@ -203,7 +214,7 @@ const EFFECT_MOVES = {
   tornReese: { phaser: 0.6 },
   darkPad: { phaser: 0.6 },
   darkStab: { longReverb: 0.6 },
-  keys: { delay: 0.7, longReverb: 0.5 },
+  keys: { delay: 0.95, longReverb: 0.6 },
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
   breakHat: { flanger: 0.6, crusher: 0.5 },
@@ -212,6 +223,18 @@ const EFFECT_MOVES = {
   warmBass: { phaser: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
+/** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
+const ENVELOPE_MOVES = {
+  neuro: { attack: [0.004, 0.03] },
+  bounce: { attack: [0.003, 0.03] },
+  reese: { attack: [0.01, 0.05] },
+  tornReese: { attack: [0.01, 0.05] },
+  warmBass: { attack: [0.008, 0.04] },
+  darkStab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
+  keys: { attack: [0.002, 0.03], release: [0.5, 1] },
+  keysLead: { release: [0.5, 1] },
+  sawLead: { attack: [0.004, 0.04], release: [0.2, 0.7] }
+};
 
 const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
@@ -370,7 +393,16 @@ const CHANNELS = {
     ...TORN_BASS,
     inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
   },
-  keys: { instrument: 'electricPiano', volume: -11, delay: 0.35, reverb: 0.3, sidechain: 0.5, highpass: 250 },
+  // Short chords with room between them: the echo and the chorus tie them to the pads.
+  keys: {
+    instrument: 'electricPiano',
+    volume: -11.5,
+    delay: 0.65,
+    reverb: 0.4,
+    sidechain: 0.5,
+    highpass: 250,
+    inserts: [{ type: 'chorus', mix: 0.35 }]
+  },
   pad: {
     instrument: 'warmPad',
     volume: -4,
@@ -464,7 +496,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
     keys: ['F', 'F#', 'G', 'E', 'A', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [172, 174, 174, 176],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.drumAndBass,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -523,6 +555,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'build');
 }

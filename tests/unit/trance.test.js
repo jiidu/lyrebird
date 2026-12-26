@@ -95,6 +95,24 @@ test('the saw lead opens its filter in the climax and hands the melody over to a
   }
 });
 
+test('the filter of the square and hoover leads keeps swelling through the climax', () => {
+  const withSwells = songs.filter(({ events }) =>
+    events.some(({ channel }) => ['squareLead', 'hooverLead'].includes(channel))
+  );
+  assert.ok(withSwells.length > 0);
+  for (const song of withSwells) {
+    const lead = song.events.find(({ channel }) => LEADS.includes(channel)).channel;
+    const index = song.markers.findIndex(({ name }) => name === 'climax');
+    const start = song.markers[index].beat;
+    const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
+    const sweeps = song.automation.filter(
+      ({ channel, param, beat, rampBeats }) =>
+        channel === lead && param === 'cutoff' && rampBeats > 0 && beat >= start && beat < end
+    );
+    assert.equal(sweeps.length, (end - start) / 8);
+  }
+});
+
 test('songs with another lead have no saw arpeggio', () => {
   for (const song of songs.filter(({ events }) => !events.some(({ channel }) => channel === 'sawLead'))) {
     assert.ok(!song.events.some(({ channel }) => channel === 'sawArp'));

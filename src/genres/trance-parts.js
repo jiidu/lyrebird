@@ -4,7 +4,7 @@
  */
 
 import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
-import { sectionsNamed, rootInRange } from '../compose/arrangement.js';
+import { formByTurns, sectionsNamed, rootInRange } from '../compose/arrangement.js';
 import { addBuildUp } from '../compose/build-ups.js';
 import { chordAt } from '../compose/harmony.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
@@ -23,7 +23,10 @@ const FORM = [
   { name: 'groove 2', bars: 16 },
   { name: 'outro', bars: 16 }
 ];
-/** About a minute, for the demo. The rounds of an endless song take these in turn. */
+/**
+ * About a minute, for the demo. They differ in where the breakdown comes, and are equally long because the rounds of an
+ * endless song take them in turn. A breakdown needs eight bars for its melody, and a climax a multiple of eight.
+ */
 const SHORT_FORMS = [
   [
     { name: 'groove', bars: 8 },
@@ -31,14 +34,21 @@ const SHORT_FORMS = [
     { name: 'climax', bars: 16 }
   ],
   [
-    { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 },
-    { name: 'groove', bars: 8 }
-  ],
-  [
     { name: 'groove', bars: 16 },
     { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 }
+    { name: 'climax', bars: 8 }
+  ],
+  [
+    { name: 'groove', bars: 4 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 },
+    { name: 'groove 2', bars: 4 }
+  ],
+  [
+    { name: 'groove', bars: 12 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 8 },
+    { name: 'groove 2', bars: 4 }
   ]
 ];
 export const GROOVES = ['groove', 'groove 2'];
@@ -69,17 +79,48 @@ const HOOK_ARP_SOFTER = 0.7;
 const HOOK_ARP_SWEEP_BEATS = 16;
 const HOOK_ARP_SWEEP_OCTAVES = 1.1;
 
+/** A lead's filter opens and closes once in this time, which is one round of the hook. */
+const LEAD_SWELL_BEATS = 16;
+
 const ROLL_BARS = 4;
 const LONGEST_RISER_BARS = 8;
 
 /** Long and firm, without the bright click of a 909. */
 export const CLUB_KICK = { ...INSTRUMENT_PRESETS.punchKick, endFrequency: 47, decay: 0.34, click: 0.35, drive: 3 };
 
+/**
+ * The sound that introduces the melody over the pads. A plain pluck dies away long before the next of these slow notes
+ * and leaves holes between them; this one keeps ringing under its soft pick and melts into the next note.
+ */
+const RINGING_PLUCK = {
+  ...INSTRUMENT_PRESETS.pluck,
+  oscillators: [
+    { wave: 'sawtooth', unison: 4, spread: 22, width: 0.9 },
+    { wave: 'triangle', octave: -1, gain: 0.5 }
+  ],
+  filter: { ...INSTRUMENT_PRESETS.pluck.filter, q: 1.2, envelope: 2.8, decay: 0.7, sustain: 0.25, release: 0.9 },
+  amp: { attack: 0.02, decay: 1.2, sustain: 0.4, release: 1 }
+};
+/** In the same room and under the same kind of chorus as the pads, so that the melody grows out of the chords. */
+export const PLUCK_CHANNEL = {
+  instrument: RINGING_PLUCK,
+  volume: -3,
+  delay: 0.55,
+  reverb: 0.75,
+  longReverb: 0.3,
+  highpass: 150,
+  inserts: [
+    { type: 'chorus', mix: 0.45 },
+    { type: 'phaser', rate: 0.1, stages: 4, frequency: 1200, depth: 900, mix: 0 }
+  ]
+};
+export const PLUCK_MOVES = { delay: 0.8, longReverb: 0.65, phaser: 0.5 };
+
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** The sections for the options of a song: the whole form, or the round's own short one. */
+/** The form for the options of a song: the whole one, or the short ones by turns. */
 export function tranceForm({ form, round = 0 }) {
-  return form === 'short' ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM;
+  return form === 'short' ? formByTurns(SHORT_FORMS, round) : FORM;
 }
 
 /**
@@ -126,8 +167,15 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
  * @param {string} options.leadChannel
  * @param {string|null} [options.arpChannel] If given, this sound takes over halfway through a climax and plays the hook
  *   broken into 16ths, after the lead's filter has opened over the first half.
+ * @param {[number, number]|null} [options.swellCutoffs] If given, the lead's low-pass swells between these in the
+ *   climaxes, in Hz: [closed, open].
  */
-export function addTranceMelody(builder, sections, timeline, { hook, leadChannel, arpChannel = null }) {
+export function addTranceMelody(
+  builder,
+  sections,
+  timeline,
+  { hook, leadChannel, arpChannel = null, swellCutoffs = null }
+) {
   for (const section of sectionsNamed(sections, 'breakdown')) {
     addAnthemBreakdown(builder, section, timeline, {
       hook,
@@ -143,6 +191,9 @@ export function addTranceMelody(builder, sections, timeline, { hook, leadChannel
     const heldUntil = arpChannel ? (startBar + endBar) / 2 : endBar;
     const melody = { hook, channel: leadChannel, placement: LEAD_PLACEMENT };
     addMelody(builder, { startBar, endBar: heldUntil }, timeline, melody);
+    if (swellCutoffs) {
+      addFilterSwells(builder, leadChannel, { start: beatOf(startBar), end: beatOf(heldUntil) }, swellCutoffs);
+    }
     if (arpChannel) {
       const [closed, open] = CLIMAX_LEAD_CUTOFFS;
       builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
@@ -152,6 +203,16 @@ export function addTranceMelody(builder, sections, timeline, { hook, leadChannel
       const arpeggiator = createHookArpeggiator(builder, timeline);
       addMelody(arpeggiator, { startBar: heldUntil, endBar }, timeline, { ...melody, channel: arpChannel });
     }
+  }
+}
+
+function addFilterSwells(builder, channel, { start, end }, [closed, open]) {
+  const rampBeats = LEAD_SWELL_BEATS / 2;
+  builder.automate(channel, start, 'cutoff', closed);
+  for (let beat = start; beat < end; beat += LEAD_SWELL_BEATS) {
+    // The jump to the first cutoff takes a moment, and the sweep starts after it.
+    builder.automate(channel, beat + STEP_BEATS, 'cutoff', open, rampBeats - STEP_BEATS);
+    builder.automate(channel, beat + rampBeats, 'cutoff', closed, rampBeats);
   }
 }
 

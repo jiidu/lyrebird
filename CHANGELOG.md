@@ -5,6 +5,53 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.75
+
+- No song or round begins with its quiet part any more.
+- The metal lead of Psychedelic trance is gone: it was harsh and did not belong to the rest of the music.
+
+## 0.2.74
+
+- New songs of every genre now differ in how they are built: the quiet part can come at four or five places, and in the
+  drum and bass genres it is sometimes twice as long. Before, it always came at the same point of a new song.
+- There are more melodies in every genre that has them, still simple and low. Older song codes play other music now.
+
+## 0.2.73
+
+- New songs of Trance and Psychedelic trance no longer all have the same build: the breakdown can come at the start or after
+  4, 8, 12 or 16 bars.
+- The pluck of their breakdowns is wider and softer, and shares the space of the pads.
+- The metal lead of Psychedelic trance bites: it stays bright through long notes, is overdriven and flanged, and its filter
+  opens and closes through the climax.
+- Their melodies vary much more, in rhythm as well as in notes, and are still only three notes at a time. Older song codes
+  of these two genres play other music now.
+- The endless song of these genres no longer stops at a round that was longer than the others.
+- The square lead of Trance has its edge back: a harder start, a brighter sound and some overdrive.
+
+## 0.2.72
+
+- The hoover lead of Trance is softer and no longer stays the same: it begins gently, falls back while a note is held, and
+  its filter swells through the climax.
+- The square lead of Trance is warmer and wider, rings from note to note and pumps with the kick, so that it belongs to the
+  rest of the music.
+- The pluck that plays the melody in the breakdowns of Trance and Psychedelic trance rings into its next note instead of
+  leaving holes.
+- The electric piano chords of Liquid drum and bass echo clearly between their hits and have a touch of chorus, so that they
+  no longer sound detached.
+
+## 0.2.71
+
+- Attack and release now move in every genre, not only in Trance, Psychedelic trance and Rally house.
+- The piano and electric piano stabs of Rally house no longer push in front of the rest of the music: they are quieter, and
+  their attack softens at times.
+
+## 0.2.70
+
+- Attack and release now move while the music plays: the sequences, stabs and chords of Trance, Psychedelic trance and
+  Rally house go from sharp and dry to soft and ringing and back. The notes themselves have not changed.
+- The track view shows both as effects of their own, in milliseconds.
+- In code, any note can have its own `attack` and `release`, in seconds. Drums and noise effects do not use them.
+
 ## 0.2.69
 
 - A new genre, Rally house: the house music of the rally games of the first two PlayStations, with a shuffled beat, a

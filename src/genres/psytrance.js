@@ -11,6 +11,7 @@ import { PROGRESSIONS, diatonicSevenths } from '../compose/harmony.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
@@ -20,6 +21,8 @@ import {
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
+  PLUCK_CHANNEL,
+  PLUCK_MOVES,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -32,7 +35,7 @@ const BARS_PER_CHORD = 4;
 
 /** The round draws one of each of these. */
 const ARP_CHANNELS = ['arp', 'bellArp'];
-const LEAD_CHANNELS = ['squareLead', 'hooverLead', 'metalLead'];
+const LEAD_CHANNELS = ['squareLead', 'hooverLead'];
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
 const ROLLING_BASS = {
@@ -84,9 +87,16 @@ const EFFECT_MOVES = {
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
   bubble: { longReverb: 0.8, delay: 0.9 },
-  pluck: { delay: 0.8, longReverb: 0.6 }
+  pluck: PLUCK_MOVES
 };
 const EFFECT_MOVE_CHANCE = 0.45;
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
+  bellArp: { attack: [0.005, 0.03], release: [0.15, 0.7] },
+  zap: { release: [0.06, 0.5] },
+  bubble: { release: [0.06, 0.5] }
+};
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.triplets, riser: 'pulseRiser' },
@@ -104,7 +114,7 @@ const PSY_BASS = {
   gain: 0.36
 };
 /** Between a voice and a machine: the modulator is out of tune with the carrier. */
-const METAL_LEAD = {
+const METAL_ARP = {
   ...INSTRUMENT_PRESETS.fmBass,
   modulatorRatio: 2.01,
   index: 4,
@@ -152,7 +162,7 @@ const CHANNELS = {
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.3 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   arp: { instrument: 'arpSynth', volume: -2.5, pan: -0.15, ...ARP_CHANNEL },
-  bellArp: { instrument: METAL_LEAD, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
+  bellArp: { instrument: METAL_ARP, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
   zap: { instrument: flyingSound({ semitones: 26, seconds: 0.16 }), volume: -4, ...FLYING_CHANNEL },
   bubble: { instrument: flyingSound({ semitones: -22, seconds: 0.12 }), volume: -4, ...FLYING_CHANNEL },
   drone: {
@@ -165,7 +175,6 @@ const CHANNELS = {
   },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
-  metalLead: { instrument: METAL_LEAD, volume: -4, ...LEAD_CHANNEL },
   pad: {
     instrument: 'warmPad',
     volume: -5,
@@ -173,7 +182,7 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'phaser', rate: 0.1, stages: 6, frequency: 1000, depth: 850, mix: 0.5 }]
   },
-  pluck: { instrument: 'pluck', volume: -3, delay: 0.55, reverb: 0.45, highpass: 150 },
+  pluck: PLUCK_CHANNEL,
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
@@ -225,7 +234,7 @@ export function generatePsytrance(options = {}) {
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
   addTranceMelody(builder, sections, chords, {
-    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     leadChannel: pickSound(LEAD_CHANNELS)
   });
   addEffectMoves(builder, {
@@ -234,6 +243,7 @@ export function generatePsytrance(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(options.form === 'short' ? undefined : 'groove');
 }

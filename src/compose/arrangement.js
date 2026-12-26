@@ -21,6 +21,15 @@ export function layoutSections(list) {
   return { sections, totalBars: bar };
 }
 
+/**
+ * One of the forms, for the form of startGenreSong: the seed draws the first one, so that new songs differ in how they
+ * are built, and the rounds of an endless song go on from it. The forms must be
+ * equally long, and none of them begins with the quiet part, since any of them can open a song.
+ */
+export function formByTurns(forms, round) {
+  return random => forms[(random.int(0, forms.length - 1) + round) % forms.length];
+}
+
 /** The sections whose name is in names. */
 export function sectionsNamed(sections, ...names) {
   return sections.filter(section => names.includes(section.name));
@@ -71,7 +80,8 @@ export function resolveGenreOptions(options, defaults) {
  * @param {string[]} spec.keys Tonics to choose from.
  * @param {string|string[]} spec.mode
  * @param {number[]} spec.tempos
- * @param {Array<{name:string, bars:number}>} spec.form
+ * @param {Array<{name:string, bars:number}>|((random:object) => Array<object>)} spec.form A function can let the seed
+ *   choose the form.
  * @param {string[][]|((key:object) => string[][])} spec.progressions
  * @param {number} spec.barsPerChord
  * @param {object|((random:object) => object)} spec.channels
@@ -84,7 +94,9 @@ export function resolveGenreOptions(options, defaults) {
 export function startGenreSong(options, spec) {
   const { seed, random, key, bpm } = resolveGenreOptions(options, spec);
   const beatsPerBar = 4;
-  const { sections, totalBars } = layoutSections(spec.form);
+  const { sections, totalBars } = layoutSections(
+    typeof spec.form === 'function' ? spec.form(random.fork('form')) : spec.form
+  );
   const progressions = typeof spec.progressions === 'function' ? spec.progressions(key) : spec.progressions;
   // Each round of an endless song moves on to the next progression, starting from the seed's own.
   const firstProgression = progressions.indexOf(random.pick(progressions));

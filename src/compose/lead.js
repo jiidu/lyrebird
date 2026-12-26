@@ -18,7 +18,10 @@ const SYNCOPATED_RHYTHMS = [
   'X... ..x. .... ....  X... .... .... ....',
   'X..x .... .... ....  X... .... .... ....',
   '..X. ..x. .... ....  X... .... .... ....',
-  'X... .... x... ....  X... .... .... ....'
+  'X... .... x... ....  X... .... .... ....',
+  '..X. .... x... ....  X... .... .... ....',
+  'X... .... .... ..x.  X... .... .... ....',
+  'X..x .... .... ....  ..X. .... .... ....'
 ];
 /** On the beat, for tied notes: calm enough to follow over a busy bassline. */
 const EVEN_RHYTHMS = [
@@ -26,15 +29,46 @@ const EVEN_RHYTHMS = [
   'X... .... .... x...  X... .... .... ....',
   'X... .... ..x. ....  X... .... .... ....'
 ];
+/** Three tied notes as well, but the line may also start late, hurry over its beginning or end off the beat. */
+const DRIFTING_RHYTHMS = [
+  ...EVEN_RHYTHMS,
+  'X... x... .... ....  X... .... .... ....',
+  'X... ..x. .... ....  X... .... .... ....',
+  'X..x .... .... ....  X... .... .... ....',
+  '..X. .... x... ....  X... .... .... ....',
+  '.... X... .... x...  X... .... .... ....',
+  'X... .... .... x...  ..X. .... .... ....'
+];
 /** Five notes in two bars: enough to carry a whole section, still few enough to sing. */
 const ANTHEM_RHYTHMS = [
   'X..x ..x. X... ....  X... .... .... ....',
   'X... x..x ..x. ....  X... .... .... ....',
   'X..x ..X. ..x. ....  X... .... .... ....',
-  'X... ..x. x... x...  X... .... .... ....'
+  'X... ..x. x... x...  X... .... .... ....',
+  'X... x... ..x. x...  X... .... .... ....',
+  '..X. x... X... ..x.  X... .... .... ....',
+  'X..x .... X... x...  X... .... .... ....'
 ];
 /** The places of a chord's notes among its intervals. */
 const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
+/** Leaves the root and comes home to it, dark and calm, with many ways to begin and to end. */
+const HYPNOTIC_MOOD = {
+  isAroundRoot: true,
+  rhythms: DRIFTING_RHYTHMS,
+  openings: [
+    [ROOT, THIRD],
+    [ROOT, SEVENTH],
+    [ROOT, FIFTH],
+    [ROOT, ROOT],
+    [THIRD, ROOT],
+    [THIRD, SEVENTH],
+    [FIFTH, THIRD],
+    [FIFTH, SEVENTH],
+    [SEVENTH, ROOT]
+  ],
+  openEndings: [FIFTH, SEVENTH],
+  restfulEndings: [ROOT, THIRD]
+};
 /** The characters a hook can have: its rhythms, and which notes of the chord it is made of. */
 export const HOOK_MOODS = {
   /** Around the third, the note that makes a chord sound happy or sad. */
@@ -44,24 +78,17 @@ export const HOOK_MOODS = {
       [FIFTH, THIRD],
       [THIRD, FIFTH],
       [ROOT, THIRD],
-      [THIRD, THIRD]
+      [THIRD, THIRD],
+      [FIFTH, SEVENTH],
+      [SEVENTH, FIFTH],
+      [ROOT, FIFTH]
     ],
     openEndings: [FIFTH, SEVENTH],
     restfulEndings: [ROOT, THIRD]
   },
-  /** Leaves the root and comes home to it: dark and steady. */
-  grounded: {
-    isAroundRoot: true,
-    rhythms: EVEN_RHYTHMS,
-    openings: [
-      [ROOT, THIRD],
-      [ROOT, SEVENTH],
-      [ROOT, FIFTH],
-      [FIFTH, THIRD]
-    ],
-    openEndings: [FIFTH],
-    restfulEndings: [ROOT]
-  },
+  hypnotic: HYPNOTIC_MOOD,
+  /** The same, but it always ends on the root, for tunes where each repeat carries on from the last note. */
+  grounded: { ...HYPNOTIC_MOOD, restfulEndings: [ROOT] },
   /** The tune of a whole section: a longer line that circles the third. */
   anthem: {
     rhythms: ANTHEM_RHYTHMS,
@@ -69,7 +96,10 @@ export const HOOK_MOODS = {
       [THIRD, THIRD, FIFTH, THIRD],
       [FIFTH, FIFTH, THIRD, FIFTH],
       [ROOT, THIRD, FIFTH, THIRD],
-      [FIFTH, THIRD, ROOT, THIRD]
+      [FIFTH, THIRD, ROOT, THIRD],
+      [THIRD, ROOT, THIRD, FIFTH],
+      [ROOT, ROOT, THIRD, FIFTH],
+      [THIRD, FIFTH, FIFTH, THIRD]
     ],
     openEndings: [FIFTH],
     restfulEndings: [ROOT, THIRD]

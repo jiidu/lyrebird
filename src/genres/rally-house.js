@@ -11,12 +11,13 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { mod } from '../core/units.js';
-import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { formByTurns, chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { BASS_LOW, SAW_LEAD, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 
 const BEATS_PER_BAR = 4;
@@ -49,6 +50,18 @@ const SHORT_FORMS = [
     { name: 'groove', bars: 12 },
     { name: 'breakdown', bars: 4 },
     { name: 'drive', bars: 16 }
+  ],
+  [
+    { name: 'groove', bars: 4 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'drive', bars: 16 },
+    { name: 'groove 2', bars: 8 }
+  ],
+  [
+    { name: 'groove', bars: 16 },
+    { name: 'breakdown', bars: 4 },
+    { name: 'drive', bars: 8 },
+    { name: 'groove 2', bars: 4 }
   ]
 ];
 const GROOVES = ['groove', 'groove 2'];
@@ -96,8 +109,8 @@ const NINTH = 14;
 const HIGHEST_STAB = 79;
 const PAD_VELOCITY = 0.75;
 
-/** One octave from G3 up, among the stabs rather than above them. */
-const LEAD_PLACEMENT = { range: { low: 55, high: 67 } };
+/** From D#3 up, among the stabs rather than above them, and wide enough that no step needs to be a leap. */
+const LEAD_PLACEMENT = { range: { low: 51, high: 67 } };
 const LEAD_CHANCE = 0.8;
 
 const RHYTHM_GAPS = {
@@ -118,6 +131,13 @@ const EFFECT_MOVES = {
   sawLead: { delay: 0.6, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  pianoStab: { attack: [0.004, 0.04], release: [0.35, 0.7] },
+  keysStab: { attack: [0.002, 0.04], release: [0.5, 0.8] },
+  synthStab: { attack: [0.003, 0.05], release: [0.25, 0.8] },
+  organStab: { attack: [0.003, 0.05], release: [0.12, 0.6] }
+};
 const LONGEST_RISER_BARS = 4;
 const LONGEST_ROLL_BARS = 2;
 /** House changes parts with a small gesture, so half of these have no roll. */
@@ -166,8 +186,9 @@ const CHANNELS = {
   houseBass: { instrument: 'houseBass', volume: -3.5, ...BASS_CHANNEL },
   organBass: { instrument: ORGAN_BASS, volume: -4.5, ...BASS_CHANNEL },
   rollingBass: { instrument: 'rollingBass', volume: -3.5, ...BASS_CHANNEL },
-  pianoStab: { instrument: 'piano', volume: -1, ...STAB_CHANNEL },
-  keysStab: { instrument: 'electricPiano', volume: -4, ...STAB_CHANNEL },
+  // The two pianos hit much harder than the synthesizers, so they are level with those only when turned down this far.
+  pianoStab: { instrument: 'piano', volume: -5.5, ...STAB_CHANNEL },
+  keysStab: { instrument: 'electricPiano', volume: -10, ...STAB_CHANNEL },
   synthStab: { instrument: 'stab', volume: -4, ...STAB_CHANNEL },
   organStab: { instrument: ORGAN_STAB, volume: -5, ...STAB_CHANNEL },
   pad: {
@@ -194,7 +215,7 @@ export function generateRallyHouse(options = {}) {
     keys: ['F', 'G', 'A', 'C', 'D', 'E'],
     mode: 'minor',
     tempos: [126, 128, 130, 132],
-    form: isShort ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.rallyHouse,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -234,7 +255,7 @@ export function generateRallyHouse(options = {}) {
     rhythm: roundRandom('stabs').pick(HOUSE_STABS)
   });
   addLead(builder, {
-    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     channels: [pickSound(LEAD_CHANNELS)],
     sections: sectionsNamed(sections, 'drive'),
     timeline: chords,
@@ -249,6 +270,7 @@ export function generateRallyHouse(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'groove');
 }
