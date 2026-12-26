@@ -5,6 +5,12 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.71
+
+- Attack and release now move in every genre, not only in Trance, Psychedelic trance and Rally house.
+- The piano and electric piano stabs of Rally house no longer push in front of the rest of the music: they are quieter, and
+  their attack softens at times.
+
 ## 0.2.70
 
 - Attack and release now move while the music plays: the sequences, stabs and chords of Trance, Psychedelic trance and

@@ -12,6 +12,7 @@ import { PROGRESSIONS, chordAt, voiceTimeline } from '../compose/harmony.js';
 import { addAnthem, addAnthemBreakdown, addMelody } from '../compose/anthem.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
@@ -99,6 +100,17 @@ const EFFECT_MOVES = {
   pluck: { delay: 0.7, longReverb: 0.4 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
+/** Attack and release in seconds. The reverse bass swells by nature, so its attack may be longer than the others'. */
+const ENVELOPE_MOVES = {
+  reverseBass: { attack: [0.05, 0.1] },
+  screech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
+  vowelScreech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
+  chords: { attack: [0.005, 0.04], release: [0.12, 0.5] },
+  sawLead: { release: [0.15, 0.5] },
+  wideLead: { release: [0.15, 0.5] },
+  keys: { release: [0.5, 1] },
+  pluck: { release: [0.25, 0.8] }
+};
 const HELD_CHORD_VELOCITY = 0.8;
 
 const ROLL_BARS = 4;
@@ -309,6 +321,7 @@ export function generateHardstyle(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'reverse bass');
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateSong } from '../../src/genres/index.js';
+import { GENRES, generateSong } from '../../src/genres/index.js';
 import { addEnvelopeMoves } from '../../src/compose/envelope-moves.js';
 import { createRandom } from '../../src/core/random.js';
 import { SongBuilder } from '../../src/music/song-builder.js';
@@ -40,12 +40,12 @@ test('envelope moves only touch the layers they are given', () => {
   assert.ok(bass.every(note => note.attack === undefined && note.release === undefined));
 });
 
-test('trance, psychedelic trance and rally house move their envelopes in every round', () => {
-  for (const genre of ['trance', 'psytrance', 'rallyHouse']) {
+test('every genre moves its envelopes in every round', () => {
+  for (const genre of Object.keys(GENRES)) {
     for (const round of [0, 1, 2]) {
       const { events } = generateSong(genre, { seed: 6, form: 'short', round });
       assert.ok(
-        events.some(({ release }) => release !== undefined),
+        events.some(({ attack, release }) => attack !== undefined || release !== undefined),
         `${genre} round ${round}`
       );
     }
@@ -66,8 +66,8 @@ test('an attack or release that is not a time is refused', () => {
 
 test('the demo page shows the times of the notes in milliseconds', () => {
   const builder = new SongBuilder({ bpm: 120 }).channel('arp', { instrument: 'arpSynth' });
-  builder.note('arp', 0, 60, 1, 0.8, { attack: 0.03, release: 0.5, glide: 0.06 });
+  builder.note('arp', 0, 60, 1, 0.8, { attack: 0.03, release: 1.2, glide: 0.06 });
   const moves = effectMoves(builder.build({ lengthBeats: 4 }), 'arp');
   const texts = moves.map(({ effect, level }) => `${effect} ${formatEffectValue(effect, level)}`);
-  assert.deepEqual(texts.sort(), ['attack 30 ms', 'glide 60 ms', 'release 500 ms']);
+  assert.deepEqual(texts.sort(), ['attack 30 ms', 'glide 60 ms', 'release 1200 ms']);
 });

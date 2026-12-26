@@ -12,6 +12,7 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addHook, addLead, createHook } from '../compose/lead.js';
@@ -212,6 +213,18 @@ const EFFECT_MOVES = {
   warmBass: { phaser: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
+/** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
+const ENVELOPE_MOVES = {
+  neuro: { attack: [0.004, 0.03] },
+  bounce: { attack: [0.003, 0.03] },
+  reese: { attack: [0.01, 0.05] },
+  tornReese: { attack: [0.01, 0.05] },
+  warmBass: { attack: [0.008, 0.04] },
+  darkStab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
+  keys: { attack: [0.002, 0.03], release: [0.5, 1] },
+  keysLead: { release: [0.5, 1] },
+  sawLead: { attack: [0.004, 0.04], release: [0.2, 0.7] }
+};
 
 const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
@@ -523,6 +536,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'build');
 }

@@ -28,7 +28,7 @@ export const GATE = { label: 'Gate', color: '#ffc93c' };
 const ARP_RATE_NAMES = { 2: '1/8', 3: '1/8T', 4: '1/16', 6: '1/16T', 8: '1/32' };
 const FASTEST_ARP_RATE = 8;
 /** Effects that are times of single notes, and how many milliseconds of each fill the height of a lane. */
-const LONG_TIMES_MS = { glide: 120, attack: 50, release: 1000 };
+const LONG_TIMES_MS = { glide: 120, attack: 100, release: 1000 };
 
 /**
  * The stretches of the song in which an effect is moved away from the channel's own setting while the
@@ -72,7 +72,7 @@ function arpMoves(notes) {
 function movesOfNoteTime(notes, effect) {
   const times = new Map(notes.filter(note => note[effect]).map(note => [Math.floor(note.beat), note[effect]]));
   return [...times].map(([beat, seconds]) => {
-    const level = Math.min(1, (seconds * 1000) / LONG_TIMES_MS[effect]);
+    const level = (seconds * 1000) / LONG_TIMES_MS[effect];
     return { effect, base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
   });
 }
@@ -86,7 +86,7 @@ export function moveValueAt({ effect, start, level, from, rampEnd }, beat) {
 /** How strong a value of the move's effect is, 0-1: a filter's by how far it has moved from its open position. */
 export function strengthOf({ effect, base }, value) {
   if (!EFFECTS[effect].isFrequency) {
-    return value;
+    return Math.min(1, value);
   }
   const octaves = Math.abs(Math.log2(Math.max(LOWEST_AUDIBLE_HZ, value) / Math.max(LOWEST_AUDIBLE_HZ, base)));
   return Math.min(1, octaves / FULL_SWEEP_OCTAVES);
