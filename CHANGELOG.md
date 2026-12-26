@@ -5,6 +5,18 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.73
+
+- New songs of Trance and Psychedelic trance no longer all have the same build: the breakdown can come at the start or after
+  4, 8, 12 or 16 bars.
+- The pluck of their breakdowns is wider and softer, and shares the space of the pads.
+- The metal lead of Psychedelic trance bites: it stays bright through long notes, is overdriven and flanged, and its filter
+  opens and closes through the climax.
+- Their melodies vary much more, in rhythm as well as in notes, and are still only three notes at a time. Older song codes
+  of these two genres play other music now.
+- The endless song of these genres no longer stops at a round that was longer than the others.
+- The square lead of Trance has its edge back: a harder start, a brighter sound and some overdrive.
+
 ## 0.2.72
 
 - The hoover lead of Trance is softer and no longer stays the same: it begins gently, falls back while a note is held, and

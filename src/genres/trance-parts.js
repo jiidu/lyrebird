@@ -97,11 +97,29 @@ export const CLUB_KICK = { ...INSTRUMENT_PRESETS.punchKick, endFrequency: 47, de
  * The sound that introduces the melody over the pads. A plain pluck dies away long before the next of these slow notes
  * and leaves holes between them; this one keeps ringing under its soft pick and melts into the next note.
  */
-export const RINGING_PLUCK = {
+const RINGING_PLUCK = {
   ...INSTRUMENT_PRESETS.pluck,
-  filter: { ...INSTRUMENT_PRESETS.pluck.filter, envelope: 3.4, decay: 0.7, sustain: 0.25, release: 0.9 },
-  amp: { attack: 0.008, decay: 1.2, sustain: 0.4, release: 1 }
+  oscillators: [
+    { wave: 'sawtooth', unison: 4, spread: 22, width: 0.9 },
+    { wave: 'triangle', octave: -1, gain: 0.5 }
+  ],
+  filter: { ...INSTRUMENT_PRESETS.pluck.filter, q: 1.2, envelope: 2.8, decay: 0.7, sustain: 0.25, release: 0.9 },
+  amp: { attack: 0.02, decay: 1.2, sustain: 0.4, release: 1 }
 };
+/** In the same room and under the same kind of chorus as the pads, so that the melody grows out of the chords. */
+export const PLUCK_CHANNEL = {
+  instrument: RINGING_PLUCK,
+  volume: -3,
+  delay: 0.55,
+  reverb: 0.75,
+  longReverb: 0.3,
+  highpass: 150,
+  inserts: [
+    { type: 'chorus', mix: 0.45 },
+    { type: 'phaser', rate: 0.1, stages: 4, frequency: 1200, depth: 900, mix: 0 }
+  ]
+};
+export const PLUCK_MOVES = { delay: 0.8, longReverb: 0.65, phaser: 0.5 };
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 

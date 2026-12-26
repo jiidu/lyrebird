@@ -21,7 +21,8 @@ import {
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
-  RINGING_PLUCK,
+  PLUCK_CHANNEL,
+  PLUCK_MOVES,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -86,7 +87,8 @@ const EFFECT_MOVES = {
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
   bubble: { longReverb: 0.8, delay: 0.9 },
-  pluck: { delay: 0.8, longReverb: 0.6 }
+  pluck: PLUCK_MOVES,
+  metalLead: { flanger: 0.7, delay: 0.75, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.45;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
@@ -94,7 +96,8 @@ const ENVELOPE_MOVES = {
   arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
   bellArp: { attack: [0.005, 0.03], release: [0.15, 0.7] },
   zap: { release: [0.06, 0.5] },
-  bubble: { release: [0.06, 0.5] }
+  bubble: { release: [0.06, 0.5] },
+  metalLead: { release: [0.15, 0.6] }
 };
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -113,7 +116,7 @@ const PSY_BASS = {
   gain: 0.36
 };
 /** Between a voice and a machine: the modulator is out of tune with the carrier. */
-const METAL_LEAD = {
+const METAL_ARP = {
   ...INSTRUMENT_PRESETS.fmBass,
   modulatorRatio: 2.01,
   index: 4,
@@ -123,6 +126,19 @@ const METAL_LEAD = {
   detune: 9,
   gain: 0.22
 };
+/** The same metal for long notes: it stays bright while a note is held, growls and has a second, higher clang on top. */
+const METAL_LEAD = {
+  ...METAL_ARP,
+  index: 6,
+  indexDecay: 0.8,
+  indexSustain: 0.55,
+  tine: { ratio: 5.03, index: 1.2, decay: 0.25 },
+  amp: { ...METAL_ARP.amp, sustain: 0.8, release: 0.2 },
+  detune: 16,
+  body: { drive: 3 }
+};
+/** The low-pass of the metal lead in the climax, in Hz: [closed, open]. */
+const METAL_SWELL = [1200, 11000];
 /** A short pulse that falls or rises over two octaves as it starts. */
 const flyingSound = ({ semitones, seconds }) => ({
   engine: 'synth',
@@ -161,7 +177,7 @@ const CHANNELS = {
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.3 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   arp: { instrument: 'arpSynth', volume: -2.5, pan: -0.15, ...ARP_CHANNEL },
-  bellArp: { instrument: METAL_LEAD, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
+  bellArp: { instrument: METAL_ARP, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
   zap: { instrument: flyingSound({ semitones: 26, seconds: 0.16 }), volume: -4, ...FLYING_CHANNEL },
   bubble: { instrument: flyingSound({ semitones: -22, seconds: 0.12 }), volume: -4, ...FLYING_CHANNEL },
   drone: {
@@ -174,7 +190,15 @@ const CHANNELS = {
   },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
-  metalLead: { instrument: METAL_LEAD, volume: -4, ...LEAD_CHANNEL },
+  metalLead: {
+    instrument: METAL_LEAD,
+    volume: -8,
+    ...LEAD_CHANNEL,
+    inserts: [
+      { type: 'distortion', drive: 12, lowCut: 250, tone: 8000, mix: 0.3 },
+      { type: 'flanger', rate: 0.13, feedback: 0.6, mix: 0 }
+    ]
+  },
   pad: {
     instrument: 'warmPad',
     volume: -5,
@@ -182,7 +206,7 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'phaser', rate: 0.1, stages: 6, frequency: 1000, depth: 850, mix: 0.5 }]
   },
-  pluck: { instrument: RINGING_PLUCK, volume: -7, delay: 0.55, reverb: 0.6, highpass: 150 },
+  pluck: PLUCK_CHANNEL,
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
@@ -233,9 +257,11 @@ export function generatePsytrance(options = {}) {
     random: roundRandom('arpeggio')
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
+  const leadChannel = pickSound(LEAD_CHANNELS);
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
-    leadChannel: pickSound(LEAD_CHANNELS)
+    leadChannel,
+    swellCutoffs: leadChannel === 'metalLead' ? METAL_SWELL : null
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
