@@ -76,13 +76,14 @@ test('all rounds of an endless song are equally long, as the player needs them t
   }
 });
 
-test('new songs of every genre differ in where the beat rests', () => {
+test('new songs of every genre differ in where the beat rests, and none begins there', () => {
   for (const genre of Object.keys(GENRES)) {
     const places = Array.from({ length: 60 }, (_, seed) => {
       const { markers } = generateSong(genre, { seed, form: 'short' });
       return markers.find(({ name }) => ['breakdown', 'ambient'].includes(name)).beat;
     });
-    assert.ok(new Set(places).size >= 4, `${genre}: ${[...new Set(places)]}`);
+    assert.ok(!places.includes(0), genre);
+    assert.ok(new Set(places).size >= 3, `${genre}: ${[...new Set(places)]}`);
   }
 });
 
@@ -286,9 +287,9 @@ test('every techno round has new chords and a new melody over the same drums, an
   const pitchesOf = song => song.events.filter(event => event.channel === 'acid').map(event => event.midi);
   assert.equal(new Set(rounds.map(song => pitchesOf(song).join())).size, rounds.length, 'no melody returns');
   assert.ok(rounds.every(song => song.lengthBeats === rounds[0].lengthBeats));
-  // The sixth round has its sections in the same places as the first.
+  // The fifth round has its sections in the same places as the first.
   for (const channel of ['openHat', 'breakSnare', 'clap']) {
-    assert.equal(notesOf(rounds[5], channel), notesOf(rounds[0], channel), `${channel} stays the same`);
+    assert.equal(notesOf(rounds[4], channel), notesOf(rounds[0], channel), `${channel} stays the same`);
   }
   for (let index = 1; index < rounds.length; index++) {
     for (const channels of [['pad'], TECHNO_STABS, ['rumble']]) {

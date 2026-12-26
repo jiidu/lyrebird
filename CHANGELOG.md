@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.75
+
+- No song or round begins with its quiet part any more.
+- The metal lead of Psychedelic trance is gone: it was harsh and did not belong to the rest of the music.
+
 ## 0.2.74
 
 - New songs of every genre now differ in how they are built: the quiet part can come at four or five places, and in the

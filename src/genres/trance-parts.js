@@ -34,11 +34,6 @@ const SHORT_FORMS = [
     { name: 'climax', bars: 16 }
   ],
   [
-    { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 },
-    { name: 'groove', bars: 8 }
-  ],
-  [
     { name: 'groove', bars: 16 },
     { name: 'breakdown', bars: 8 },
     { name: 'climax', bars: 8 }

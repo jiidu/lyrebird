@@ -362,11 +362,6 @@ const SHORT_FORMS = [
     { name: 'acid', bars: 16 },
     { name: 'ambient', bars: 8 },
     { name: 'peak', bars: 8 }
-  ],
-  [
-    { name: 'ambient', bars: 8 },
-    { name: 'acid', bars: 8 },
-    { name: 'peak', bars: 16 }
   ]
 ];
 

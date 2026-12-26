@@ -51,11 +51,6 @@ const SHORT_FORMS = [
     { name: 'drop 2', bars: 16 }
   ],
   [
-    { name: 'breakdown', bars: 8 },
-    { name: 'drop', bars: 16 },
-    { name: 'drop 2', bars: 24 }
-  ],
-  [
     { name: 'drop', bars: 8 },
     { name: 'breakdown', bars: 8 },
     { name: 'drop 2', bars: 32 }

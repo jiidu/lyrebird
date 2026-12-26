@@ -52,11 +52,6 @@ const SHORT_FORMS = [
     { name: 'drive', bars: 16 }
   ],
   [
-    { name: 'breakdown', bars: 8 },
-    { name: 'drive', bars: 16 },
-    { name: 'groove 2', bars: 8 }
-  ],
-  [
     { name: 'groove', bars: 4 },
     { name: 'breakdown', bars: 4 },
     { name: 'drive', bars: 16 },

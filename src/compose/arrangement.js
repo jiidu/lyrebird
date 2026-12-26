@@ -23,7 +23,8 @@ export function layoutSections(list) {
 
 /**
  * One of the forms, for the form of startGenreSong: the seed draws the first one, so that new songs differ in how they
- * are built, and the rounds of an endless song go on from it. The forms must be equally long.
+ * are built, and the rounds of an endless song go on from it. The forms must be
+ * equally long, and none of them begins with the quiet part, since any of them can open a song.
  */
 export function formByTurns(forms, round) {
   return random => forms[(random.int(0, forms.length - 1) + round) % forms.length];
