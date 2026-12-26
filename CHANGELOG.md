@@ -5,6 +5,17 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.72
+
+- The hoover lead of Trance is softer and no longer stays the same: it begins gently, falls back while a note is held, and
+  its filter swells through the climax.
+- The square lead of Trance is warmer and wider, rings from note to note and pumps with the kick, so that it belongs to the
+  rest of the music.
+- The pluck that plays the melody in the breakdowns of Trance and Psychedelic trance rings into its next note instead of
+  leaving holes.
+- The electric piano chords of Liquid drum and bass echo clearly between their hits and have a touch of chorus, so that they
+  no longer sound detached.
+
 ## 0.2.71
 
 - Attack and release now move in every genre, not only in Trance, Psychedelic trance and Rally house.

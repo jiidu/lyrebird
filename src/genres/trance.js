@@ -35,6 +35,7 @@ import {
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
+  RINGING_PLUCK,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -81,7 +82,9 @@ const EFFECT_MOVES = {
   stab: { delay: 0.85, longReverb: 0.7, phaser: 0.6 },
   keysStab: { delay: 0.8, longReverb: 0.6 },
   sawLead: { flanger: 0.6, delay: 0.7, longReverb: 0.5 },
-  sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 }
+  sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 },
+  squareLead: { phaser: 0.6, delay: 0.65, longReverb: 0.5 },
+  hooverLead: { phaser: 0.7, delay: 0.65, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
@@ -91,7 +94,9 @@ const ENVELOPE_MOVES = {
   gatedChords: { attack: [0.004, 0.05], release: [0.04, 0.3] },
   stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keysStab: { release: [0.5, 1.2] },
-  sawArp: { release: [0.08, 0.4] }
+  sawArp: { release: [0.08, 0.4] },
+  squareLead: { attack: [0.015, 0.05], release: [0.45, 0.9] },
+  hooverLead: { attack: [0.02, 0.06], release: [0.35, 0.8] }
 };
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -126,6 +131,29 @@ const PLUCKED_SAW = {
   amp: { attack: 0.003, decay: 0.16, sustain: 0.35, release: 0.08 }
 };
 
+/**
+ * The hoover and the square of the other genres, made to sit in the mix: they begin softly, fall back while a note is
+ * held and ring into the next one. The swoop and the overdrive of the hoover are milder than in techno.
+ */
+const SOFT_HOOVER = {
+  ...HOOVER_LEAD,
+  filter: { ...HOOVER_LEAD.filter, frequency: 1300, q: 1, envelope: 1.2, decay: 0.6, sustain: 0.25 },
+  amp: { attack: 0.02, decay: 0.7, sustain: 0.5, release: 0.35 },
+  pitch: { amount: -2, decay: 0.1 },
+  body: { drive: 1.4 }
+};
+const WARM_SQUARE = {
+  ...SQUARE_LEAD,
+  oscillators: [
+    { wave: 'square', unison: 3, spread: 16, width: 0.7 },
+    { wave: 'sawtooth', gain: 0.35 }
+  ],
+  filter: { ...SQUARE_LEAD.filter, frequency: 1500, decay: 0.5, sustain: 0.35 },
+  amp: { attack: 0.015, decay: 0.6, sustain: 0.65, release: 0.45 }
+};
+/** The low-pass of these leads in the climax, in Hz: [closed, open]. The saw lead has a sweep of its own. */
+const LEAD_SWELLS = { squareLead: [900, 5000], hooverLead: [600, 3500] };
+
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
@@ -133,6 +161,13 @@ const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
 const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300, inserts: [PHASER] };
 const LEAD_CHANNEL = { delay: 0.35, reverb: 0.4, sidechain: 0.45, highpass: 220 };
+/** More of the room and the pump of the kick than the saw has, so that the lead is not a layer apart. */
+const BLENDED_LEAD_CHANNEL = {
+  ...LEAD_CHANNEL,
+  reverb: 0.55,
+  sidechain: 0.6,
+  inserts: [{ type: 'chorus', mix: 0.35 }, PHASER]
+};
 const SAW_INSERTS = [
   { type: 'distortion', drive: 14, lowCut: 250, tone: 7000, mix: 0.3 },
   { type: 'flanger', rate: 0.15, feedback: 0.55, mix: 0 }
@@ -166,10 +201,10 @@ const CHANNELS = {
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
   sawLead: { instrument: BITING_SAW, volume: -4.5, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
   sawArp: { instrument: PLUCKED_SAW, volume: -2, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
-  squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
-  hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
+  squareLead: { instrument: WARM_SQUARE, volume: -5.5, ...BLENDED_LEAD_CHANNEL },
+  hooverLead: { instrument: SOFT_HOOVER, volume: -1, ...BLENDED_LEAD_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
-  pluck: { instrument: 'pluck', volume: -3, delay: 0.4, reverb: 0.45, highpass: 150 },
+  pluck: { instrument: RINGING_PLUCK, volume: -7, delay: 0.4, reverb: 0.6, highpass: 150 },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
@@ -234,7 +269,8 @@ export function generateTrance(options = {}) {
   addTranceMelody(builder, sections, seventhTimeline, {
     hook,
     leadChannel,
-    arpChannel: leadChannel === 'sawLead' ? 'sawArp' : null
+    arpChannel: leadChannel === 'sawLead' ? 'sawArp' : null,
+    swellCutoffs: LEAD_SWELLS[leadChannel]
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,

@@ -21,6 +21,7 @@ import {
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
+  RINGING_PLUCK,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -181,7 +182,7 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'phaser', rate: 0.1, stages: 6, frequency: 1000, depth: 850, mix: 0.5 }]
   },
-  pluck: { instrument: 'pluck', volume: -3, delay: 0.55, reverb: 0.45, highpass: 150 },
+  pluck: { instrument: RINGING_PLUCK, volume: -7, delay: 0.55, reverb: 0.6, highpass: 150 },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
