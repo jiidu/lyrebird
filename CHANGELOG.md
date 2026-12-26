@@ -5,6 +5,14 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.78
+
+- Changes after the latest song ratings, so older song codes of these genres play other music now:
+  - Jazz no longer has the muted horn as its soloist.
+  - Rally house has lost its rolling bass, and its stabs stay lower.
+  - Drum and bass has lost its two torn basses. The warm, rolling one of the songs that were liked takes their place.
+  - The melody of Liquid drum and bass stays lower.
+
 ## 0.2.77
 
 - Liquid drum and bass is no longer among the finished genres, because it does not sound good enough any more.

@@ -20,7 +20,7 @@ const PHRASE_BEATS = 16;
 const phraseOf = beat => Math.floor(beat / PHRASE_BEATS);
 const RANGES = {
   techno: [48, 66],
-  liquidDrumAndBass: [64, 77],
+  liquidDrumAndBass: [62, 74],
   hardstyle: [57, 71],
   trance: [46, 66],
   rallyHouse: [51, 67],
