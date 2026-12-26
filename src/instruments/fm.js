@@ -4,7 +4,7 @@
  */
 
 import { midiToFrequency } from '../core/theory.js';
-import { scheduleAdsr, velocityToGain, disconnectWhenEnded } from '../dsp/envelope.js';
+import { scheduleAdsr, velocityToGain, disconnectWhenEnded, withNoteTimes } from '../dsp/envelope.js';
 import { createBody } from './body.js';
 
 const DEFAULT_FM = {
@@ -57,7 +57,7 @@ function playVoice(context, destination, config, time, note) {
   const releaseEnd = scheduleAdsr(ampGain.gain, {
     start: time,
     end,
-    ...config.amp,
+    ...withNoteTimes(config.amp, note),
     peak: velocityToGain(velocity, config.velocity)
   });
   const stopTime = releaseEnd + STOP_MARGIN_SECONDS;

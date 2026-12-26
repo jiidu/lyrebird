@@ -11,6 +11,7 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addStabs } from '../compose/stabs.js';
@@ -118,6 +119,13 @@ const EFFECT_MOVES = {
   sawLead: { delay: 0.6, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  pianoStab: { release: [0.35, 1] },
+  keysStab: { release: [0.5, 1.2] },
+  synthStab: { attack: [0.003, 0.05], release: [0.25, 0.8] },
+  organStab: { attack: [0.003, 0.05], release: [0.12, 0.6] }
+};
 const LONGEST_RISER_BARS = 4;
 const LONGEST_ROLL_BARS = 2;
 /** House changes parts with a small gesture, so half of these have no roll. */
@@ -249,6 +257,7 @@ export function generateRallyHouse(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'groove');
 }

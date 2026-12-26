@@ -14,6 +14,7 @@ import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
@@ -83,6 +84,15 @@ const EFFECT_MOVES = {
   sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
+  pluckArp: { attack: [0.003, 0.03], release: [0.25, 0.8] },
+  gatedChords: { attack: [0.004, 0.05], release: [0.04, 0.3] },
+  stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
+  keysStab: { release: [0.5, 1.2] },
+  sawArp: { release: [0.08, 0.4] }
+};
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.halting, riser: 'reverseCymbal' },
@@ -232,6 +242,7 @@ export function generateTrance(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(isShort ? undefined : 'groove');
 }

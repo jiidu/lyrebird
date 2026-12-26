@@ -58,7 +58,7 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 3. **Parts.** Drums, bass lines, melodies, chords and pads, each from rules of its own: which steps may play, where a
    line may leap, when a break is chopped, when a fill is due.
 4. **Arrangement.** Sections that build up, drop and breathe, as in a real track.
-5. **Movement.** Filters, gate lengths, echoes and other effects change while the song plays, so a loop does not stay
+5. **Movement.** Filters, gate lengths, attacks and releases, echoes and other effects change while the song plays, so a loop does not stay
    the same for long.
 6. **Sound.** Synthesizers, drum voices and a mixer turn the notes into audio on the listener's own computer.
 
@@ -92,7 +92,7 @@ may play the same code a little differently, because the algorithms keep changin
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.
-- **Movement**: filter sweeps, changing gate lengths, an arpeggiator that changes speed, acid lines that glide between
+- **Movement**: filter sweeps, changing gate lengths, attacks and releases, an arpeggiator that changes speed, acid lines that glide between
   notes, and echoes and reverbs thrown on single hits.
 - **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation,
   distortion, bit crushing, tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and

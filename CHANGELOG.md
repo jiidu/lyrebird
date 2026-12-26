@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.70
+
+- Attack and release now move while the music plays: the sequences, stabs and chords of Trance, Psychedelic trance and
+  Rally house go from sharp and dry to soft and ringing and back. The notes themselves have not changed.
+- The track view shows both as effects of their own, in milliseconds.
+- In code, any note can have its own `attack` and `release`, in seconds. Drums and noise effects do not use them.
+
 ## 0.2.69
 
 - A new genre, Rally house: the house music of the rally games of the first two PlayStations, with a shuffled beat, a

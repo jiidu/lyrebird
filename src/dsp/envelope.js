@@ -35,6 +35,11 @@ export function scheduleAdsr(param, { start, end, attack, decay, sustain, releas
   return end + releaseTime;
 }
 
+/** The instrument's amplitude envelope with the attack and release that a note brings along, if any. */
+export function withNoteTimes(amp, { attack = amp.attack, release = amp.release }) {
+  return { ...amp, attack, release };
+}
+
 /** A percussive envelope: fast attack, then an exponential decay to silence. Returns the end time. */
 export function schedulePercussive(param, { start, attack = 0.002, hold = 0, decay, peak = 1 }) {
   const attackEnd = start + Math.max(MIN_STAGE_SECONDS, attack);

@@ -6,7 +6,7 @@
 
 import { midiToFrequency } from '../core/theory.js';
 import { clampFrequency } from '../core/units.js';
-import { scheduleAdsr, velocityToGain, disconnectWhenEnded } from '../dsp/envelope.js';
+import { scheduleAdsr, velocityToGain, disconnectWhenEnded, withNoteTimes } from '../dsp/envelope.js';
 import { applyWave } from '../dsp/waves.js';
 import { createNoiseSource, startNoise } from '../dsp/noise.js';
 import { createBody } from './body.js';
@@ -80,7 +80,7 @@ function playVoice(context, destination, { config, oscillators, filter, amp }, t
   const releaseEnd = scheduleAdsr(ampGain.gain, {
     start: time,
     end,
-    ...amp,
+    ...withNoteTimes(amp, note),
     peak: velocityToGain(velocity, config.velocity)
   });
   const stopTime = releaseEnd + STOP_MARGIN_SECONDS;

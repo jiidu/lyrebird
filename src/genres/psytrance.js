@@ -11,6 +11,7 @@ import { PROGRESSIONS, diatonicSevenths } from '../compose/harmony.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
+import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
@@ -87,6 +88,13 @@ const EFFECT_MOVES = {
   pluck: { delay: 0.8, longReverb: 0.6 }
 };
 const EFFECT_MOVE_CHANCE = 0.45;
+/** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
+const ENVELOPE_MOVES = {
+  arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
+  bellArp: { attack: [0.005, 0.03], release: [0.15, 0.7] },
+  zap: { release: [0.06, 0.5] },
+  bubble: { release: [0.06, 0.5] }
+};
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.triplets, riser: 'pulseRiser' },
@@ -234,6 +242,7 @@ export function generatePsytrance(options = {}) {
     random: roundRandom('effects'),
     chance: EFFECT_MOVE_CHANCE
   });
+  addEnvelopeMoves(builder, { moves: ENVELOPE_MOVES, totalBars, random: roundRandom('envelopes') });
   addTransitions(builder, sections, createBuildUps(roundRandom('build-ups'), BUILD_UPS));
   return finish(options.form === 'short' ? undefined : 'groove');
 }

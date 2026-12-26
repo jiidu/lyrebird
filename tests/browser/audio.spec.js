@@ -73,6 +73,36 @@ test('every instrument plays audibly and cleanly', async ({ page }) => {
   }
 });
 
+test('a note with its own attack begins more softly, and one with its own release rings longer', async ({ page }) => {
+  const results = await page.evaluate(async () => {
+    const { createInstrument } = await import('/src/instruments/index.js');
+    const SAMPLE_RATE = 44100;
+    const loudness = async (name, times, from, to) => {
+      const context = new OfflineAudioContext(1, 2 * SAMPLE_RATE, SAMPLE_RATE);
+      const instrument = createInstrument(context, name);
+      instrument.output.connect(context.destination);
+      instrument.play(0, { midi: 60, duration: 0.5, velocity: 0.8, ...times });
+      const data = (await context.startRendering()).getChannelData(0).slice(from * SAMPLE_RATE, to * SAMPLE_RATE);
+      return Math.sqrt(data.reduce((sum, sample) => sum + sample * sample, 0) / data.length);
+    };
+    const output = {};
+    // One of each engine that plays notes: subtractive, FM, a damped piano and a celesta that rings freely.
+    for (const name of ['arpSynth', 'electricPiano', 'piano', 'celesta']) {
+      output[name] = {
+        ownStart: await loudness(name, {}, 0, 0.05),
+        softStart: await loudness(name, { attack: 0.3 }, 0, 0.05),
+        shortTail: await loudness(name, { release: 0.05 }, 0.6, 1),
+        longTail: await loudness(name, { release: 1.5 }, 0.6, 1)
+      };
+    }
+    return output;
+  });
+  for (const [name, { ownStart, softStart, shortTail, longTail }] of Object.entries(results)) {
+    expect(softStart, `${name}: attack`).toBeLessThan(ownStart / 2);
+    expect(shortTail, `${name}: short release`).toBeLessThan(longTail / 10);
+  }
+});
+
 test('every sound effect plays audibly and cleanly', async ({ page }) => {
   const results = await page.evaluate(async () => {
     const { SFX_PRESETS, renderSfx } = await import('/src/index.js');

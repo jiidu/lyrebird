@@ -18,15 +18,17 @@ export const EFFECTS = {
   distortion: { label: 'Distortion', color: '#ff5d8f' },
   crusher: { label: 'Crusher', color: '#b9e04a' },
   arp: { label: 'Arp', color: '#ff9d3c' },
-  glide: { label: 'Glide', color: '#e6c79c' }
+  glide: { label: 'Glide', color: '#e6c79c' },
+  attack: { label: 'Attack', color: '#4fe0c0' },
+  release: { label: 'Release', color: '#a7b8d8' }
 };
 export const GATE = { label: 'Gate', color: '#ffc93c' };
 
 /** Musicians' names for an arpeggio's notes per beat; T stands for triplets. */
 const ARP_RATE_NAMES = { 2: '1/8', 3: '1/8T', 4: '1/16', 6: '1/16T', 8: '1/32' };
 const FASTEST_ARP_RATE = 8;
-/** A glide this long, in milliseconds, fills the height of a lane. */
-const LONG_GLIDE_MS = 120;
+/** Effects that are times of single notes, and how many milliseconds of each fill the height of a lane. */
+const LONG_TIMES_MS = { glide: 120, attack: 50, release: 1000 };
 
 /**
  * The stretches of the song in which an effect is moved away from the channel's own setting while the
@@ -52,7 +54,8 @@ export function effectMoves(song, channel) {
       }))
       .filter(move => move.level !== base && move.to > move.from);
   });
-  return [...automated, ...arpMoves(notes), ...glideMoves(notes)];
+  const noteTimeMoves = Object.keys(LONG_TIMES_MS).flatMap(effect => movesOfNoteTime(notes, effect));
+  return [...automated, ...arpMoves(notes), ...noteTimeMoves];
 }
 
 /** One stretch per beat that an arpeggiator plays, as high as it is fast. */
@@ -65,12 +68,12 @@ function arpMoves(notes) {
     });
 }
 
-/** One stretch per beat with a slide in it, as high as the slide is long. */
-function glideMoves(notes) {
-  const glides = new Map(notes.filter(note => note.glide).map(note => [Math.floor(note.beat), note.glide]));
-  return [...glides].map(([beat, glide]) => {
-    const level = (glide * 1000) / LONG_GLIDE_MS;
-    return { effect: 'glide', base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
+/** One stretch per beat in which a note has the time in question, such as a slide, as high as the time is long. */
+function movesOfNoteTime(notes, effect) {
+  const times = new Map(notes.filter(note => note[effect]).map(note => [Math.floor(note.beat), note[effect]]));
+  return [...times].map(([beat, seconds]) => {
+    const level = Math.min(1, (seconds * 1000) / LONG_TIMES_MS[effect]);
+    return { effect, base: 0, start: level, level, from: beat, rampEnd: beat, to: beat + 1 };
   });
 }
 
@@ -93,8 +96,8 @@ export function formatEffectValue(effect, value) {
   if (effect === 'arp') {
     return ARP_RATE_NAMES[Math.round(value * FASTEST_ARP_RATE)];
   }
-  if (effect === 'glide') {
-    return `${Math.round(value * LONG_GLIDE_MS)} ms`;
+  if (effect in LONG_TIMES_MS) {
+    return `${Math.round(value * LONG_TIMES_MS[effect])} ms`;
   }
   return EFFECTS[effect].isFrequency ? `${Math.round(value)} Hz` : toPercent(value);
 }
