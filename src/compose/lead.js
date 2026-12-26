@@ -26,6 +26,16 @@ const EVEN_RHYTHMS = [
   'X... .... .... x...  X... .... .... ....',
   'X... .... ..x. ....  X... .... .... ....'
 ];
+/** Three tied notes as well, but the line may also start late, hurry over its beginning or end off the beat. */
+const DRIFTING_RHYTHMS = [
+  ...EVEN_RHYTHMS,
+  'X... x... .... ....  X... .... .... ....',
+  'X... ..x. .... ....  X... .... .... ....',
+  'X..x .... .... ....  X... .... .... ....',
+  '..X. .... x... ....  X... .... .... ....',
+  '.... X... .... x...  X... .... .... ....',
+  'X... .... .... x...  ..X. .... .... ....'
+];
 /** Five notes in two bars: enough to carry a whole section, still few enough to sing. */
 const ANTHEM_RHYTHMS = [
   'X..x ..x. X... ....  X... .... .... ....',
@@ -61,6 +71,24 @@ export const HOOK_MOODS = {
     ],
     openEndings: [FIFTH],
     restfulEndings: [ROOT]
+  },
+  /** As dark and simple as the grounded one, with many more ways to begin and to end, for music that is all about one tune. */
+  hypnotic: {
+    isAroundRoot: true,
+    rhythms: DRIFTING_RHYTHMS,
+    openings: [
+      [ROOT, THIRD],
+      [ROOT, SEVENTH],
+      [ROOT, FIFTH],
+      [ROOT, ROOT],
+      [THIRD, ROOT],
+      [THIRD, SEVENTH],
+      [FIFTH, THIRD],
+      [FIFTH, SEVENTH],
+      [SEVENTH, ROOT]
+    ],
+    openEndings: [FIFTH, SEVENTH],
+    restfulEndings: [ROOT, THIRD]
   },
   /** The tune of a whole section: a longer line that circles the third. */
   anthem: {

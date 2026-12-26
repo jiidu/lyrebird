@@ -198,7 +198,7 @@ export function generatePsytrance(options = {}) {
     keys: ['F', 'F#', 'G', 'E', 'D', 'A'],
     mode: 'phrygian',
     tempos: [138, 140, 142, 144],
-    form: tranceForm(options),
+    form: songRandom => tranceForm(options, songRandom),
     progressions: PROGRESSIONS.psytrance,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -234,7 +234,7 @@ export function generatePsytrance(options = {}) {
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
   addTranceMelody(builder, sections, chords, {
-    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
+    hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     leadChannel: pickSound(LEAD_CHANNELS)
   });
   addEffectMoves(builder, {

@@ -23,7 +23,10 @@ const FORM = [
   { name: 'groove 2', bars: 16 },
   { name: 'outro', bars: 16 }
 ];
-/** About a minute, for the demo. The rounds of an endless song take these in turn. */
+/**
+ * About a minute, for the demo. They differ in where the breakdown comes, and are equally long because the rounds of an
+ * endless song take them in turn. A breakdown needs eight bars for its melody, and a climax a multiple of eight.
+ */
 const SHORT_FORMS = [
   [
     { name: 'groove', bars: 8 },
@@ -38,7 +41,19 @@ const SHORT_FORMS = [
   [
     { name: 'groove', bars: 16 },
     { name: 'breakdown', bars: 8 },
-    { name: 'climax', bars: 16 }
+    { name: 'climax', bars: 8 }
+  ],
+  [
+    { name: 'groove', bars: 4 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 16 },
+    { name: 'groove 2', bars: 4 }
+  ],
+  [
+    { name: 'groove', bars: 12 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 8 },
+    { name: 'groove 2', bars: 4 }
   ]
 ];
 export const GROOVES = ['groove', 'groove 2'];
@@ -90,9 +105,13 @@ export const RINGING_PLUCK = {
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** The sections for the options of a song: the whole form, or the round's own short one. */
-export function tranceForm({ form, round = 0 }) {
-  return form === 'short' ? SHORT_FORMS[round % SHORT_FORMS.length] : FORM;
+/** The sections of a song: the whole form, or a short one. The seed draws the first short one, and the rounds go on from it. */
+export function tranceForm({ form, round = 0 }, random) {
+  if (form !== 'short') {
+    return FORM;
+  }
+  const first = random.int(0, SHORT_FORMS.length - 1);
+  return SHORT_FORMS[(first + round) % SHORT_FORMS.length];
 }
 
 /**

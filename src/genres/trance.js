@@ -222,7 +222,7 @@ export function generateTrance(options = {}) {
     keys: ['F#', 'A', 'G', 'E', 'F', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [132, 134, 134, 136],
-    form: tranceForm(options),
+    form: songRandom => tranceForm(options, songRandom),
     progressions: PROGRESSIONS.trance,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -234,7 +234,7 @@ export function generateTrance(options = {}) {
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   const pickSound = channels => roundRandom(`sound of ${channels[0]}`).pick(channels);
   const seventhTimeline = diatonicSevenths(timeline, key);
-  const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true });
+  const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true });
   const leadChannel = pickSound(LEAD_CHANNELS);
 
   const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');

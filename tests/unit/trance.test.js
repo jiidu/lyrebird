@@ -95,6 +95,22 @@ test('the saw lead opens its filter in the climax and hands the melody over to a
   }
 });
 
+for (const genre of ['trance', 'psytrance']) {
+  test(`new songs of ${genre} differ in where the breakdown comes and in their melody`, () => {
+    const breakdowns = new Set();
+    const melodies = new Set();
+    for (let seed = 1; seed <= 100; seed++) {
+      const { events, markers } = generateSong(genre, { seed, form: 'short' });
+      const start = markers.find(({ name }) => name === 'breakdown').beat;
+      const tune = events.filter(({ channel }) => channel === 'pluck');
+      breakdowns.add(start);
+      melodies.add(tune.map(({ midi, beat }) => `${midi - tune[0].midi}@${beat - start}`).join());
+    }
+    assert.equal(breakdowns.size, 5);
+    assert.ok(melodies.size > 50, `${melodies.size} melodies`);
+  });
+}
+
 test('the filter of the square and hoover leads keeps swelling through the climax', () => {
   const withSwells = songs.filter(({ events }) =>
     events.some(({ channel }) => ['squareLead', 'hooverLead'].includes(channel))

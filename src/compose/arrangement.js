@@ -71,7 +71,8 @@ export function resolveGenreOptions(options, defaults) {
  * @param {string[]} spec.keys Tonics to choose from.
  * @param {string|string[]} spec.mode
  * @param {number[]} spec.tempos
- * @param {Array<{name:string, bars:number}>} spec.form
+ * @param {Array<{name:string, bars:number}>|((random:object) => Array<object>)} spec.form A function can let the seed
+ *   choose the form.
  * @param {string[][]|((key:object) => string[][])} spec.progressions
  * @param {number} spec.barsPerChord
  * @param {object|((random:object) => object)} spec.channels
@@ -84,7 +85,9 @@ export function resolveGenreOptions(options, defaults) {
 export function startGenreSong(options, spec) {
   const { seed, random, key, bpm } = resolveGenreOptions(options, spec);
   const beatsPerBar = 4;
-  const { sections, totalBars } = layoutSections(spec.form);
+  const { sections, totalBars } = layoutSections(
+    typeof spec.form === 'function' ? spec.form(random.fork('form')) : spec.form
+  );
   const progressions = typeof spec.progressions === 'function' ? spec.progressions(key) : spec.progressions;
   // Each round of an endless song moves on to the next progression, starting from the seed's own.
   const firstProgression = progressions.indexOf(random.pick(progressions));

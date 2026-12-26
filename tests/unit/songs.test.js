@@ -64,6 +64,16 @@ for (const genre of Object.keys(GENRES)) {
   });
 }
 
+test('all rounds of an endless song are equally long, as the player needs them to be', () => {
+  for (const genre of Object.keys(GENRES)) {
+    const lengths = Array.from(
+      { length: 6 },
+      (_, round) => generateSong(genre, { seed: 6, form: 'short', round }).lengthBeats
+    );
+    assert.equal(new Set(lengths).size, 1, `${genre}: ${lengths}`);
+  }
+});
+
 test('techno lasts several minutes and loops after the intro', () => {
   const song = generateSong('techno', { seed: 1 });
   const minutes = song.lengthBeats / song.bpm;
