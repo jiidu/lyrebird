@@ -204,7 +204,7 @@ const EFFECT_MOVES = {
   tornReese: { phaser: 0.6 },
   darkPad: { phaser: 0.6 },
   darkStab: { longReverb: 0.6 },
-  keys: { delay: 0.7, longReverb: 0.5 },
+  keys: { delay: 0.95, longReverb: 0.6 },
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
   breakHat: { flanger: 0.6, crusher: 0.5 },
@@ -383,7 +383,16 @@ const CHANNELS = {
     ...TORN_BASS,
     inserts: [CONSTANT_DISTORTION, CONSTANT_CRUSHER, createWobble(0.5, 1000)]
   },
-  keys: { instrument: 'electricPiano', volume: -11, delay: 0.35, reverb: 0.3, sidechain: 0.5, highpass: 250 },
+  // Short chords with room between them: the echo and the chorus tie them to the pads.
+  keys: {
+    instrument: 'electricPiano',
+    volume: -11.5,
+    delay: 0.65,
+    reverb: 0.4,
+    sidechain: 0.5,
+    highpass: 250,
+    inserts: [{ type: 'chorus', mix: 0.35 }]
+  },
   pad: {
     instrument: 'warmPad',
     volume: -4,
