@@ -259,6 +259,12 @@ test('the page links to its source code', async ({ page }) => {
   await expect(link).toHaveAttribute('href', 'https://github.com/jiidu/lyrebird');
 });
 
+test('the page links to the games of the same author', async ({ page }) => {
+  await page.goto('/demo/index.html');
+  const link = page.getByRole('link', { name: 'More games by me' });
+  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/games/');
+});
+
 test('a song code in the address or in the field plays its round, and a wrong one is refused', async ({ page }) => {
   const errors = collectErrors(page);
   const melody = () =>
