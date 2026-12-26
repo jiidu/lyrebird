@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
 
-const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', 'hornSolo'];
+const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo'];
 const COMPING = ['pianoComp', 'guitarComp', 'keysComp'];
 /** The looseness of the players moves a note by less than this many beats. */
 const LOOSENESS = 0.02;
