@@ -60,15 +60,27 @@ export function reportAddress(ratings) {
 }
 
 /**
- * @param {{buttons:{good:HTMLElement, bad:HTMLElement}, commentForm:HTMLFormElement, listButton:HTMLElement, reportLink:HTMLAnchorElement,
+ * @param {{buttons:{good:HTMLElement, bad:HTMLElement}, commentForm:HTMLFormElement, commentStatus:HTMLElement, listButton:HTMLElement, reportLink:HTMLAnchorElement,
  *   dialog:HTMLDialogElement, version:string, getSong:() => {code:string, name:string, traits:object},
  *   playCode:(code:string) => void}} options getSong describes the round that is showing; name is that of its algorithm.
  */
-export function setUpRatings({ buttons, commentForm, listButton, reportLink, dialog, version, getSong, playCode }) {
+export function setUpRatings({
+  buttons,
+  commentForm,
+  commentStatus,
+  listButton,
+  reportLink,
+  dialog,
+  version,
+  getSong,
+  playCode
+}) {
   let ratings = readRatings();
   const commentField = commentForm.querySelector('input');
   /** The code of the song that the comment field is about. */
   let commentedCode = null;
+  /** The song that was showing when a comment was confirmed: the confirmation goes away with it. */
+  let confirmedDuring = null;
 
   const isOf = (rating, code) => rating.code === code && rating.version === version;
   const unreported = () => ratings.filter(({ isReported }) => !isReported);
@@ -97,6 +109,9 @@ export function setUpRatings({ buttons, commentForm, listButton, reportLink, dia
 
   /** The music may go on to the next round while a comment is being written: the field stays with its song until then. */
   function showComment(rating) {
+    if (confirmedDuring !== getSong().code) {
+      commentStatus.textContent = '';
+    }
     if (document.activeElement === commentField) {
       return;
     }
@@ -108,8 +123,20 @@ export function setUpRatings({ buttons, commentForm, listButton, reportLink, dia
     }
   }
 
+  /** Tells that the comment is safe, and that it has not been sent to anyone yet. */
+  function confirmComment() {
+    const hasComment = commentField.value.trim() !== '';
+    const code = commentedCode;
+    commentField.blur();
+    confirmedDuring = getSong().code;
+    commentStatus.textContent = hasComment
+      ? `✓ Comment on ${code} saved. To send it to the developer, open Your ratings.`
+      : '';
+  }
+
   /** A changed comment makes the rating worth sending again. */
   function saveComment() {
+    commentStatus.textContent = '';
     const comment = commentField.value.trim();
     save(
       ratings.map(rating =>
@@ -120,6 +147,7 @@ export function setUpRatings({ buttons, commentForm, listButton, reportLink, dia
 
   /** Pressing the same button again takes the rating back. */
   function rate(verdict) {
+    commentStatus.textContent = '';
     const { code, name, traits } = getSong();
     const previous = ratings.find(rating => isOf(rating, code));
     const others = ratings.filter(rating => rating !== previous);
@@ -175,8 +203,10 @@ export function setUpRatings({ buttons, commentForm, listButton, reportLink, dia
   commentField.addEventListener('blur', update);
   commentForm.addEventListener('submit', event => {
     event.preventDefault();
-    commentField.blur();
+    confirmComment();
   });
+  // Pressing the button must not take the focus from the field: the form could move on to another song before the click.
+  commentForm.querySelector('button').addEventListener('mousedown', event => event.preventDefault());
   listButton.addEventListener('click', openList);
   reportLink.addEventListener('click', markReported);
 

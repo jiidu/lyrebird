@@ -411,6 +411,8 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await expect(good).toHaveAttribute('aria-pressed', 'true');
   await expect(bad).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('textbox', { name: 'What did you like in lyre-2.6.2?' }).fill('The bass & <b>drums</b>');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#rating-comment-status')).toContainText('Comment on lyre-2.6.2 saved');
 
   await page.goto('/demo/index.html?song=lyre-1.7.1');
   await expect(page.locator('#rating-comment-form')).toBeHidden();
@@ -445,6 +447,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await comment.press('End');
   await comment.pressSequentially(' line');
   await comment.press('Enter');
+  await expect(page.locator('#rating-comment-status')).toContainText('Comment on lyre-2.6.2 saved');
   await expect(page.locator('#rating-comment-form')).toBeHidden();
   await openList.click();
   await expect(dialog.getByText('The bass line')).toBeVisible();
