@@ -106,6 +106,15 @@
           <button id="new-song" type="button">New song</button>
         </div>
       </div>
+      <form id="rating-comment-form" class="setting rating-comment" hidden>
+        <label for="rating-comment">What did you like?</label>
+        <input
+          id="rating-comment"
+          maxlength="200"
+          autocomplete="off"
+          placeholder="For example the bass, the melody or the drums"
+        />
+      </form>
       <div class="settings">
         <label class="setting">
           <span>Genre</span>
@@ -223,7 +232,8 @@
         <section id="report-section">
           <h3>Help improve the music</h3>
           <p>
-            Your ratings show what to keep and what to fix. The button opens them on GitHub as a ready-made message.
+            Your ratings and comments show what to keep and what to fix. The button opens them on GitHub as a ready-made
+            message.
             <strong>They are sent only when you press Create there</strong>, which needs a GitHub account.
           </p>
           <a id="report-ratings" class="chip" target="_blank" rel="noopener">Send my ratings</a>

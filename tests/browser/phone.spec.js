@@ -23,7 +23,9 @@ test('the page fits a phone and its controls are big enough', async ({ page }) =
     }
   }
   for (const control of await page
-    .locator('.hero button, .hero a, .hero select, .launch button, .settings button, .settings select')
+    .locator(
+      '.hero button, .hero a, .hero select, .launch button, .settings button, .settings select, .rating-comment input'
+    )
     .all()) {
     const { height } = await control.boundingBox();
     expect(height, await control.textContent()).toBeGreaterThanOrEqual(MIN_TOUCH_HEIGHT);
