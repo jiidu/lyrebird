@@ -10,7 +10,7 @@ const LEADS = {
   techno: ['sawLead', 'squareLead', 'hooverLead'],
   liquidDrumAndBass: ['sawLead', 'keysLead'],
   hardstyle: ['sawLead', 'wideLead'],
-  trance: ['sawLead', 'squareLead', 'hooverLead'],
+  trance: ['squareLead'],
   rallyHouse: ['keysLead', 'sawLead'],
   psytrance: ['squareLead', 'hooverLead']
 };

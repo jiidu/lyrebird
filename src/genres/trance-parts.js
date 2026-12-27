@@ -70,12 +70,41 @@ const CLIMAX_ARP_LEVEL = 0.8;
 
 /** The low-pass of the lead over the first half of a climax, in Hz. */
 const CLIMAX_LEAD_CUTOFFS = [700, 9000];
-const HOOK_ARP_CYCLE = 3;
-/** Which notes of the chord come between those of the tune. */
-const HOOK_ARP_PLACES = [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.ROOT, ARP_PLACES.SEVENTH];
-/** They are taken from the octave that starts this many semitones below the tune. */
-const HOOK_ARP_REACH = 8;
-const HOOK_ARP_SOFTER = 0.7;
+/**
+ * A figure is a way to break the long notes of a melody into short ones: every so many steps comes the note itself, so
+ * that the tune is still heard, and the other steps go through places of the chord close around it. Only the first step of
+ * a note always has its full level: the tune comes back at tuneLevel, and the notes between at betweenLevel.
+ * Those between are taken from the octave that starts reach semitones below the tune.
+ */
+const ARPEGGIO_FIGURE = {
+  stepBeats: STEP_BEATS,
+  tuneEvery: 3,
+  places: [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.ROOT, ARP_PLACES.SEVENTH],
+  reach: 8,
+  share: ARP_SHARE,
+  tuneLevel: 1,
+  betweenLevel: 0.7,
+  extraAt: beat => ({ cutoffScale: hookArpOpenness(beat), arpRate: ARP_RATE })
+};
+/** What a pluck can make of the melody. It rings, so slow steps are enough and its notes are not cut short. */
+const RINGING_FIGURE = { reach: 5, share: 1, tuneLevel: 0.7, betweenLevel: 0.65 };
+export const PLUCK_FIGURES = {
+  /** The melody as it is. */
+  held: null,
+  /** The same note again in dotted eighths, across the beat. */
+  pulsing: { ...RINGING_FIGURE, stepBeats: 0.75, tuneEvery: 1, places: [ARP_PLACES.ROOT] },
+  /** Rocks between the tune and the root. */
+  rocking: { ...RINGING_FIGURE, stepBeats: 0.5, tuneEvery: 2, places: [ARP_PLACES.ROOT] },
+  /** A broken chord in eighths. */
+  broken: {
+    ...RINGING_FIGURE,
+    stepBeats: 0.5,
+    tuneEvery: 4,
+    places: [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.SEVENTH]
+  },
+  /** Each note is answered by others of the chord, a beat apart. */
+  answered: { ...RINGING_FIGURE, stepBeats: 1, tuneEvery: 3, places: [ARP_PLACES.SEVENTH, ARP_PLACES.FIFTH] }
+};
 const HOOK_ARP_SWEEP_BEATS = 16;
 const HOOK_ARP_SWEEP_OCTAVES = 1.1;
 
@@ -165,8 +194,9 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
  * @param {object} options
  * @param {object} options.hook
  * @param {string} options.leadChannel
- * @param {string|null} [options.arpChannel] If given, this sound takes over halfway through a climax and plays the hook
- *   broken into 16ths, after the lead's filter has opened over the first half.
+ * @param {boolean} [options.isArpeggiated] The lead plays the hook broken into 16ths, and its filter opens over the
+ *   first half of a climax.
+ * @param {object|null} [options.pluckFigure] One of PLUCK_FIGURES: how the pluck plays the hook.
  * @param {[number, number]|null} [options.swellCutoffs] If given, the lead's low-pass swells between these in the
  *   climaxes, in Hz: [closed, open].
  */
@@ -174,10 +204,12 @@ export function addTranceMelody(
   builder,
   sections,
   timeline,
-  { hook, leadChannel, arpChannel = null, swellCutoffs = null }
+  { hook, leadChannel, isArpeggiated = false, pluckFigure = null, swellCutoffs = null }
 ) {
+  const figures = { pluck: pluckFigure, [leadChannel]: isArpeggiated ? ARPEGGIO_FIGURE : null };
+  const player = createFigurePlayer(builder, timeline, figures);
   for (const section of sectionsNamed(sections, 'breakdown')) {
-    addAnthemBreakdown(builder, section, timeline, {
+    addAnthemBreakdown(player, section, timeline, {
       hook,
       padChannel: 'pad',
       softChannel: 'pluck',
@@ -188,20 +220,16 @@ export function addTranceMelody(
   }
   for (const section of sectionsNamed(sections, 'climax')) {
     const { startBar, endBar } = section;
-    const heldUntil = arpChannel ? (startBar + endBar) / 2 : endBar;
-    const melody = { hook, channel: leadChannel, placement: LEAD_PLACEMENT };
-    addMelody(builder, { startBar, endBar: heldUntil }, timeline, melody);
+    addMelody(player, section, timeline, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
     if (swellCutoffs) {
-      addFilterSwells(builder, leadChannel, { start: beatOf(startBar), end: beatOf(heldUntil) }, swellCutoffs);
+      addFilterSwells(builder, leadChannel, { start: beatOf(startBar), end: beatOf(endBar) }, swellCutoffs);
     }
-    if (arpChannel) {
+    if (isArpeggiated) {
       const [closed, open] = CLIMAX_LEAD_CUTOFFS;
       builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
       // The jump to the first cutoff takes a moment, and the sweep starts after it.
       const sweepStart = beatOf(startBar) + STEP_BEATS;
-      builder.automate(leadChannel, sweepStart, 'cutoff', open, beatOf(heldUntil) - sweepStart);
-      const arpeggiator = createHookArpeggiator(builder, timeline);
-      addMelody(arpeggiator, { startBar: heldUntil, endBar }, timeline, { ...melody, channel: arpChannel });
+      builder.automate(leadChannel, sweepStart, 'cutoff', open, beatOf((startBar + endBar) / 2) - sweepStart);
     }
   }
 }
@@ -217,30 +245,46 @@ function addFilterSwells(builder, channel, { start, end }, [closed, open]) {
 }
 
 /**
- * Takes the place of the builder for a melody, and writes each of its notes as 16ths: the note itself on every third
- * one, so that the tune is still heard, and the other notes of the chord close around it in between.
+ * Takes the place of the builder for a melody, and breaks the notes of the channels that have a figure. All else goes to
+ * the builder as it is.
+ * @param {object} builder
+ * @param {Array<object>} timeline Seventh chords.
+ * @param {Object<string, object|null>} figures By channel.
  */
-function createHookArpeggiator(builder, timeline) {
-  return {
-    note(channel, startBeat, midi, duration, velocity) {
-      const steps = Math.floor(duration / STEP_BEATS);
-      for (let step = 0; step < steps; step++) {
-        const beat = startBeat + step * STEP_BEATS;
-        const isTune = step % HOOK_ARP_CYCLE === 0;
-        const { rootPc, intervals } = chordAt(timeline, beat);
-        const place = HOOK_ARP_PLACES[step % HOOK_ARP_PLACES.length];
-        const between = rootInRange({ rootPc: rootPc + intervals[place] }, midi - HOOK_ARP_REACH);
-        builder.note(
-          channel,
-          beat,
-          isTune ? midi : between,
-          STEP_BEATS * ARP_SHARE,
-          velocity * (isTune ? 1 : HOOK_ARP_SOFTER),
-          { cutoffScale: hookArpOpenness(beat), arpRate: ARP_RATE }
-        );
-      }
+function createFigurePlayer(builder, timeline, figures) {
+  const player = Object.create(builder);
+  player.note = (channel, beat, midi, duration, velocity, extra) => {
+    const figure = figures[channel];
+    if (figure) {
+      addFigure(builder, timeline, figure, { channel, beat, midi, duration, velocity });
+    } else {
+      builder.note(channel, beat, midi, duration, velocity, extra);
     }
+    return player;
   };
+  return player;
+}
+
+function addFigure(builder, timeline, figure, { channel, beat: startBeat, midi, duration, velocity }) {
+  const { stepBeats, tuneEvery, places, reach, share, tuneLevel, betweenLevel, extraAt } = figure;
+  // A note shorter than a step is still played.
+  const steps = Math.max(1, Math.floor(duration / stepBeats));
+  for (let step = 0; step < steps; step++) {
+    const beat = startBeat + step * stepBeats;
+    const isTune = step % tuneEvery === 0;
+    const level = isTune ? tuneLevel : betweenLevel;
+    const { rootPc, intervals } = chordAt(timeline, beat);
+    const place = places[step % places.length];
+    const between = rootInRange({ rootPc: rootPc + intervals[place] }, midi - reach);
+    builder.note(
+      channel,
+      beat,
+      isTune ? midi : between,
+      Math.min(stepBeats, duration) * share,
+      velocity * (step === 0 ? 1 : level),
+      extraAt?.(beat)
+    );
+  }
 }
 
 /** The filter of the broken hook, opening and closing once in every phrase, as a multiple of the sound's own cutoff. */

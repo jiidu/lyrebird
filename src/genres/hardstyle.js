@@ -115,7 +115,7 @@ const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The reverse bass swells by nature, so its attack may be longer than the others'. */
 const ENVELOPE_MOVES = {
   reverseBass: { attack: [0.05, 0.1] },
-  screech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
+  screech: { attack: [0.012, 0.04], release: [0.05, 0.3] },
   vowelScreech: { attack: [0.004, 0.03], release: [0.05, 0.3] },
   sawLead: { release: [0.15, 0.5] },
   wideLead: { release: [0.15, 0.5] },
@@ -165,17 +165,20 @@ const WIDE_LEAD = {
   ],
   filter: { ...SAW_LEAD.filter, frequency: 3200 }
 };
-/** A resonant filter that whips open over an overdriven saw, while the pitch falls into place. */
+/**
+ * A resonant filter that opens over an overdriven saw, while the pitch falls into place. It growls in the middle rather
+ * than squeals: a high, narrow filter under a hard drive cuts through everything else.
+ */
 const SCREECH = {
   engine: 'synth',
   oscillators: [
     { wave: 'sawtooth', unison: 2, spread: 24, width: 0.4 },
     { wave: 'square', octave: -1, gain: 0.5 }
   ],
-  filter: { type: 'bandpass', frequency: 900, q: 3.5, envelope: 1.6, attack: 0.04, decay: 0.16, sustain: 0.4 },
-  amp: { attack: 0.004, decay: 0.2, sustain: 0.8, release: 0.05 },
-  pitch: { amount: 7, decay: 0.09 },
-  body: { drive: 22, filters: [{ type: 'lowpass', frequency: 6500, q: 0.7 }] },
+  filter: { type: 'bandpass', frequency: 650, q: 1.8, envelope: 1.2, attack: 0.05, decay: 0.2, sustain: 0.4 },
+  amp: { attack: 0.012, decay: 0.2, sustain: 0.8, release: 0.08 },
+  pitch: { amount: 3, decay: 0.09 },
+  body: { drive: 10, filters: [{ type: 'lowpass', frequency: 2800, q: 0.6 }] },
   gain: 0.16
 };
 /** The same through the formants of an open vowel: it shouts rather than whistles. */
@@ -235,7 +238,7 @@ const CHANNELS = {
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
   wideLead: { instrument: WIDE_LEAD, volume: -2, ...LEAD_CHANNEL },
-  screech: { instrument: SCREECH, volume: -7, ...SCREECH_CHANNEL },
+  screech: { instrument: SCREECH, volume: -10.5, ...SCREECH_CHANNEL },
   vowelScreech: { instrument: VOWEL_SCREECH, volume: -10, ...SCREECH_CHANNEL },
   pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
   keys: { instrument: 'electricPiano', volume: -6, ...BREAKDOWN_CHANNEL },

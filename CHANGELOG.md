@@ -5,6 +5,18 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.79
+
+- Changes after more listening and song ratings, so older song codes of these genres play other music now:
+  - Trance has lost its hoover lead and, for now, the long notes of its saw lead. The saw plays the melody as an arpeggio
+    through the whole climax instead.
+  - The pluck in the breakdowns of Trance has five ways to play the melody: held, pulsing, rocking, as a broken chord or
+    with answers. Before, it always played the same kind of long notes.
+  - Drum and bass has a warm, round bass in place of the bouncing one, which pushed too much.
+  - The screech of Hardstyle is darker, rounder and quieter.
+  - Jazz has a trumpet and a saxophone, with new sounds. Most songs have two soloists who take turns, and the vibraphone
+    is the most frequent partner of the horns.
+
 ## 0.2.78
 
 - Changes after the latest song ratings, so older song codes of these genres play other music now:

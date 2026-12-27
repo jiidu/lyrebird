@@ -151,9 +151,9 @@ const STYLES = {
     hasChords: true,
     padChannel: 'choir'
   },
-  /** Short, even notes that bounce off the beat. */
-  jumpUp: {
-    channels: ['bounce'],
+  /** The warm bass of the liquid style on even, rolling notes. */
+  warm: {
+    channels: ['warmBass'],
     rhythms: [
       'X..x..x...x.....  X..x..x...x.....',
       'X..x..x.........  X..x..x.........',
@@ -176,7 +176,7 @@ STYLES.rolling = {
   hasChords: false
 };
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
-const PLAIN_STYLES = [STYLES.rolling, STYLES.jumpUp];
+const PLAIN_STYLES = [STYLES.rolling, STYLES.warm];
 const FILTER_MOTION_BEATS = 2;
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -196,7 +196,6 @@ const RHYTHM_GAPS = {
 };
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
-  bounce: { wobble: 0.5 },
   reese: { phaser: 0.75, wobble: 0.5 },
   darkPad: { phaser: 0.6 },
   darkStab: { longReverb: 0.6 },
@@ -211,7 +210,6 @@ const EFFECT_MOVES = {
 const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
 const ENVELOPE_MOVES = {
-  bounce: { attack: [0.008, 0.03] },
   reese: { attack: [0.01, 0.05] },
   warmBass: { attack: [0.008, 0.04] },
   darkStab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
@@ -222,11 +220,9 @@ const ENVELOPE_MOVES = {
 
 const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
 const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
-/** Some dirt for the bounce. More of it, and its short notes push in front of the beat. */
-const LIGHT_DISTORTION = { type: 'distortion', mix: 0.35 };
 const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
-/** Wobbles at eighths, eighth triplets and quarters. */
-const createWobble = (beats, frequency) => ({ type: 'wobble', beats, frequency, depth: 1.6, mix: 0 });
+/** Wobbles at quarters. */
+const WOBBLE = { type: 'wobble', beats: 1, frequency: 700, depth: 1.6, mix: 0 };
 
 const PUNCHY_KICK = {
   ...INSTRUMENT_PRESETS.breakKick,
@@ -276,19 +272,6 @@ const WARM_BASS = {
   body: { drive: 1.6 },
   gain: 0.4
 };
-/** The jump up bass: each note falls a little into its pitch. Dirty, but round enough to stay behind the beat. */
-const BOUNCING_BASS = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'square', unison: 2, spread: 30 },
-    { wave: 'sawtooth', octave: 1, detune: 25, gain: 0.5 }
-  ],
-  filter: { frequency: 600, q: 4, slope: 24, envelope: 1.4, decay: 0.2, sustain: 0.35, keyTrack: 0.3 },
-  amp: { attack: 0.008, decay: 0.18, sustain: 0.7, release: 0.04 },
-  pitch: { amount: 3, decay: 0.05 },
-  body: { drive: 7 },
-  gain: 0.3
-};
 /** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
 const DARK_PAD = {
   ...INSTRUMENT_PRESETS.supersawPad,
@@ -328,16 +311,8 @@ const CHANNELS = {
   breakSnare: { instrument: 'breakSnare', volume: -13, highpass: 400, reverb: 0.08, inserts: [FLANGER] },
   breakHat: { instrument: TIGHT_RIDE, volume: -14, pan: -0.15, inserts: [CRUSHER, FLANGER] },
   sub: { instrument: 'subBass', volume: -11, sidechain: 0.8, lowpass: 160 },
-  reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, createWobble(1, 700)] },
+  reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, WOBBLE] },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
-  bounce: {
-    instrument: BOUNCING_BASS,
-    volume: -8,
-    ...MID_BASS,
-    // Dips less than the others, so that the line flows on under the beat.
-    sidechain: 0.45,
-    inserts: [LIGHT_DISTORTION, createWobble(0.5, 1000)]
-  },
   // Short chords with room between them: the echo and the chorus tie them to the pads.
   keys: {
     instrument: 'electricPiano',

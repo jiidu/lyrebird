@@ -2,7 +2,8 @@
  * Jazz for a small combo in a late bar, at about 130 bpm:
  *   head → solo → breakdown → solo → head
  * A double bass walks in quarter notes, a ride cymbal and brushes swing over it, and a piano or a guitar answers with
- * short chords. The head states a simple theme. The solo plays short phrases on the same chords, each of them said twice
+ * short chords. Two soloists, one of them usually on a trumpet or a saxophone, take turns from one part to the next. The
+ * head states a simple theme. The solo plays short phrases on the same chords, each of them said twice
  * with another ending, so that it has a thread to follow. In the breakdown the drums rest and the bass plays in two.
  */
 
@@ -76,7 +77,15 @@ const COMPING = [
 const COMP_BEATS = 0.55;
 const BREAKDOWN_CHORD_VELOCITY = 0.55;
 const COMP_CHANNELS = ['pianoComp', 'guitarComp', 'keysComp'];
-const SOLO_CHANNELS = ['vibesSolo', 'pianoSolo', 'guitarSolo'];
+/** The soloists of a song. Nearly every band has a horn, and the vibraphone is the horns' most frequent partner. */
+const FRONT_LINES = [
+  ['vibesSolo', 'trumpetSolo'],
+  ['vibesSolo', 'saxSolo'],
+  ['trumpetSolo', 'saxSolo'],
+  ['pianoSolo', 'trumpetSolo'],
+  ['guitarSolo', 'saxSolo'],
+  ['vibesSolo']
+];
 /** Which chords go with which soloist: nobody accompanies on the instrument that they solo on. */
 const SAME_PLAYER = { pianoSolo: 'pianoComp', guitarSolo: 'guitarComp' };
 
@@ -109,7 +118,9 @@ const HEAD_PLACEMENT = { range: { low: 55, high: 70 } };
 const EFFECT_MOVES = {
   vibesSolo: { longReverb: 0.4, delay: 0.3 },
   pianoSolo: { longReverb: 0.4 },
-  guitarSolo: { longReverb: 0.4, delay: 0.3 }
+  guitarSolo: { longReverb: 0.4, delay: 0.3 },
+  trumpetSolo: { longReverb: 0.4, delay: 0.3 },
+  saxSolo: { longReverb: 0.4 }
 };
 const EFFECT_MOVE_CHANCE = 0.25;
 /** Attack and release in seconds: the touch of the players, so the ranges are narrow. */
@@ -154,6 +165,66 @@ const JAZZ_GUITAR = {
     ]
   }
 };
+/**
+ * A trumpet played softly into a mellow bell. The harmonics open with the breath a moment after the note begins, the bell
+ * gives it the ring around 1.2 kHz, and the vibrato only comes on notes that are held.
+ */
+const TRUMPET = {
+  engine: 'synth',
+  oscillators: [{ wave: [0.7, 1, 0.9, 0.7, 0.5, 0.35, 0.24, 0.16, 0.1, 0.07, 0.04] }],
+  noise: { gain: 0.03, filterType: 'bandpass', frequency: 2200, q: 0.7, attack: 0.01, decay: 0.08, sustain: 0.25 },
+  filter: {
+    frequency: 700,
+    q: 0.5,
+    envelope: 1.7,
+    attack: 0.05,
+    decay: 0.35,
+    sustain: 0.65,
+    release: 0.12,
+    keyTrack: 0.6
+  },
+  amp: { attack: 0.022, decay: 0.2, sustain: 0.85, release: 0.09 },
+  pitch: { amount: -0.4, decay: 0.07 },
+  vibrato: { rate: 5.2, depth: 14, delay: 0.3, fadeIn: 0.25 },
+  body: {
+    filters: [
+      { type: 'peaking', frequency: 1200, q: 0.9, gain: 4 },
+      { type: 'lowpass', frequency: 4500, q: 0.6 }
+    ]
+  },
+  gain: 0.3
+};
+/**
+ * A tenor saxophone close to the microphone: a full low end, a reed that buzzes a little, much more breath than in a
+ * trumpet, and notes that are scooped up from below.
+ */
+const TENOR_SAX = {
+  engine: 'synth',
+  oscillators: [{ wave: [1, 0.85, 0.55, 0.6, 0.38, 0.22, 0.25, 0.14, 0.1, 0.08, 0.06, 0.04] }],
+  noise: { gain: 0.09, filterType: 'bandpass', frequency: 1600, q: 0.5, attack: 0.015, decay: 0.12, sustain: 0.4 },
+  filter: {
+    frequency: 800,
+    q: 0.7,
+    envelope: 1.2,
+    attack: 0.035,
+    decay: 0.3,
+    sustain: 0.6,
+    release: 0.15,
+    keyTrack: 0.4
+  },
+  amp: { attack: 0.028, decay: 0.25, sustain: 0.8, release: 0.12 },
+  pitch: { amount: -0.8, decay: 0.12 },
+  vibrato: { rate: 4.8, depth: 20, delay: 0.25, fadeIn: 0.3 },
+  body: {
+    drive: 1.5,
+    filters: [
+      { type: 'peaking', frequency: 550, q: 1, gain: 4 },
+      { type: 'peaking', frequency: 1300, q: 1.2, gain: 3 },
+      { type: 'lowpass', frequency: 3800, q: 0.6 }
+    ]
+  },
+  gain: 0.3
+};
 /** A sweep of wire over a drum skin instead of a hit. */
 const BRUSH = {
   engine: 'drum',
@@ -184,7 +255,9 @@ const CHANNELS = {
   keysComp: { instrument: 'electricPiano', volume: -7, ...COMP_CHANNEL },
   vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL },
   pianoSolo: { instrument: 'piano', volume: 4, ...SOLO_CHANNEL },
-  guitarSolo: { instrument: JAZZ_GUITAR, volume: 7, ...SOLO_CHANNEL }
+  guitarSolo: { instrument: JAZZ_GUITAR, volume: 7, ...SOLO_CHANNEL },
+  trumpetSolo: { instrument: TRUMPET, volume: 0, ...SOLO_CHANNEL },
+  saxSolo: { instrument: TENOR_SAX, volume: -4, ...SOLO_CHANNEL }
 };
 
 /** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
@@ -207,9 +280,11 @@ export function generateJazz(options = {}) {
     delay: { beats: 1, feedback: 0.2 }
   });
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
-  const soloist = roundRandom('soloist').pick(SOLO_CHANNELS);
+  const soloistRandom = roundRandom('soloists');
+  const soloists = soloistRandom.shuffle(soloistRandom.pick(FRONT_LINES));
+  const soloistOf = section => soloists[sections.indexOf(section) % soloists.length];
   const compChannel = roundRandom('comping sound').pick(
-    COMP_CHANNELS.filter(channel => channel !== SAME_PLAYER[soloist])
+    COMP_CHANNELS.filter(channel => !soloists.some(soloist => SAME_PLAYER[soloist] === channel))
   );
   const theme = swungHook(createHook(roundRandom('theme'), { mood: HOOK_MOODS.tender }));
   const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
@@ -219,10 +294,14 @@ export function generateJazz(options = {}) {
   addComping(builder, partsWithBeat, timeline, { channel: compChannel, random: roundRandom('comping') });
   addHeldChords(builder, sectionsNamed(sections, 'breakdown'), timeline, compChannel);
   for (const section of sectionsNamed(sections, 'head', 'breakdown')) {
-    addMelody(builder, section, timeline, { hook: theme, channel: soloist, placement: HEAD_PLACEMENT });
+    addMelody(builder, section, timeline, { hook: theme, channel: soloistOf(section), placement: HEAD_PLACEMENT });
   }
   for (const section of sectionsNamed(sections, 'solo')) {
-    addSolo(builder, section, timeline, { key, channel: soloist, random: roundRandom(`solo at ${section.startBar}`) });
+    addSolo(builder, section, timeline, {
+      key,
+      channel: soloistOf(section),
+      random: roundRandom(`solo at ${section.startBar}`)
+    });
   }
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
