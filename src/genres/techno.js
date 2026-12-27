@@ -38,7 +38,6 @@ import {
   DRIVING_BASS,
   HOOVER_LEAD,
   NOISE_HISS,
-  SAW_LEAD,
   SIZZLING_HAT,
   SQUARE_LEAD,
   bassOpenness
@@ -155,11 +154,9 @@ const EFFECT_MOVES = {
   rim: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7 },
   pad: { phaser: 0.7, delay: 0.5 },
-  sawLead: { delay: 0.7, longReverb: 0.5 },
   squareLead: { phaser: 0.7, delay: 0.75 },
   hooverLead: { flanger: 0.6, longReverb: 0.5 },
   rollingBass: { flanger: 0.6, delay: 0.35 },
-  metalBass: { phaser: 0.7, delay: 0.5, longReverb: 0.4 },
   drivingBass: { phaser: 0.6, delay: 0.35 },
   keysStab: { delay: 0.8, longReverb: 0.6 }
 };
@@ -168,11 +165,9 @@ const ENVELOPE_MOVES = {
   acid: { release: [0.012, 0.08] },
   reese: { attack: [0.01, 0.05] },
   rollingBass: { release: [0.05, 0.15] },
-  metalBass: { release: [0.06, 0.2] },
   drivingBass: { release: [0.05, 0.15] },
   stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keysStab: { release: [0.5, 1] },
-  sawLead: { attack: [0.004, 0.04], release: [0.18, 0.6] },
   squareLead: { attack: [0.01, 0.04], release: [0.2, 0.6] },
   hooverLead: { attack: [0.008, 0.04], release: [0.12, 0.5] }
 };
@@ -189,7 +184,6 @@ const FILTER_MOVES = {
   stab: { cutoff: 700, highpass: 1500, wobble: 0.8 },
   pad: { wobble: 0.75, highpass: 900 },
   rollingBass: { cutoff: 500, highpass: 500 },
-  metalBass: { cutoff: 700, highpass: 600 },
   drivingBass: { cutoff: 500, highpass: 500 }
 };
 const FILTER_MOVE_CHANCE = 0.45;
@@ -202,7 +196,6 @@ const DIRT_MOVES = {
   rim: { crusher: 0.8 },
   stab: { crusher: 0.6, distortion: 0.5 },
   rollingBass: { distortion: 0.6 },
-  metalBass: { distortion: 0.5 },
   drivingBass: { distortion: 0.6 }
 };
 const DIRT_MOVE_CHANCE = 0.4;
@@ -441,7 +434,6 @@ const CHANNELS = {
   },
   keysStab: { instrument: 'electricPiano', volume: -16, ...STAB_CHANNEL },
   rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
-  metalBass: { instrument: 'fmBass', volume: -6, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   pad: {
     instrument: 'warmPad',
@@ -450,7 +442,6 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
-  sawLead: { instrument: SAW_LEAD, volume: -5, ...LEAD_CHANNEL },
   squareLead: { instrument: SQUARE_LEAD, volume: -13, ...LEAD_CHANNEL, inserts: [PHASER] },
   hooverLead: { instrument: HOOVER_LEAD, volume: -10, ...LEAD_CHANNEL, inserts: [FLANGER] },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
@@ -462,14 +453,18 @@ const CHANNELS = {
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
 
-const LEAD_CHANNELS = ['sawLead', 'squareLead', 'hooverLead'];
+const LEAD_CHANNELS = ['squareLead', 'hooverLead'];
 /** C4, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
 const LEAD_CENTER = 60;
 const LEAD_HIGHEST = 66;
-const LEAD_CHANCE = 0.75;
+/** Most of the songs that listeners liked had no lead at all, so it is a rare visitor. */
+const LEAD_CHANCE = 0.4;
 /** The hook is heard twice in a row, over two chords, so that it settles in the ear. */
 const LEAD_REPEATS = 2;
 const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
+
+/** The metallic bass belongs to trance: under techno's harder drums it sounded dull. */
+const TECHNO_BASS_STYLES = BASS_STYLES.filter(({ channels }) => !channels.includes('metalBass'));
 
 const STAB_CHANNELS = ['stab', 'keysStab'];
 /** Stabs and their arpeggios take turns in phrases of this length. */
@@ -507,7 +502,7 @@ export function generateTechno(options = {}) {
 
   const bassRandom = roundRandom('bassline');
   const bassline = options.bassline ?? bassRandom.pick(BASSLINES);
-  const bassStyle = bassRandom.pick(BASS_STYLES);
+  const bassStyle = bassRandom.pick(TECHNO_BASS_STYLES);
   const stabChannel = roundRandom('stab sound').pick(STAB_CHANNELS);
 
   addDrums(builder, sections, random.fork('drums'), {

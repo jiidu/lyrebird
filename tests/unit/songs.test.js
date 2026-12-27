@@ -23,6 +23,7 @@ const AUTOMATABLE = [
   'delay',
   'flanger',
   'phaser',
+  'vibrato',
   'wobble',
   'crusher',
   'distortion'
@@ -207,8 +208,8 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
   }
 });
 
-const TECHNO_LEADS = ['sawLead', 'squareLead', 'hooverLead'];
-const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass', 'metalBass'];
+const TECHNO_LEADS = ['squareLead', 'hooverLead'];
+const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass'];
 const TECHNO_STABS = ['stab', 'keysStab'];
 const PITCHED = ['rumble', 'reese', 'pad', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
 /** A song whose bassline is the acid line from beginning to end. */

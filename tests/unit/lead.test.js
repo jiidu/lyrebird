@@ -7,7 +7,7 @@ import { generateSong } from '../../src/genres/index.js';
 /** A sixth: anything wider is hard to sing back. */
 const WIDEST_STEP = 9;
 const LEADS = {
-  techno: ['sawLead', 'squareLead', 'hooverLead'],
+  techno: ['squareLead', 'hooverLead'],
   liquidDrumAndBass: ['sawLead', 'keysLead'],
   hardstyle: ['sawLead', 'wideLead'],
   trance: ['squareLead'],
