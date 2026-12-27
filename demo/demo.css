@@ -309,6 +309,24 @@ h1 {
   list-style: none;
 }
 
+.rated-songs .comment {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The question goes above the field when they do not fit side by side. */
+.rating-comment {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.rating-comment input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
 .tempo input {
   width: 110px;
   accent-color: var(--accent);
@@ -321,6 +339,7 @@ h1 {
 }
 
 .song-code input,
+.rating-comment input,
 select {
   padding: 6px 10px;
   font: inherit;
@@ -619,6 +638,7 @@ h2 {
 
   /* iOS zooms the page into a field whose text is smaller than 16 px. */
   .song-code input,
+  .rating-comment input,
   select {
     min-height: 40px;
     font-size: 16px;

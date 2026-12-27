@@ -73,6 +73,7 @@ const tempo = createTempoControl({
 
 const ratings = setUpRatings({
   buttons: { good: document.getElementById('rate-good'), bad: document.getElementById('rate-bad') },
+  commentForm: document.getElementById('rating-comment-form'),
   listButton: document.getElementById('open-ratings'),
   reportLink: document.getElementById('report-ratings'),
   dialog: document.getElementById('ratings'),

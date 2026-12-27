@@ -410,17 +410,20 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await good.click();
   await expect(good).toHaveAttribute('aria-pressed', 'true');
   await expect(bad).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('textbox', { name: 'What did you like in lyre-2.6.2?' }).fill('The bass & <b>drums</b>');
 
   await page.goto('/demo/index.html?song=lyre-1.7.1');
+  await expect(page.locator('#rating-comment-form')).toBeHidden();
   await expect(good).toHaveAttribute('aria-pressed', 'false');
   await bad.click();
   await openList.click();
   await expect(send).toHaveText('Send my ratings (2)');
+  await expect(dialog.getByText('The bass & <b>drums</b>')).toBeVisible();
   const [issue] = await Promise.all([context.waitForEvent('page'), send.click()]);
   const report = new URL(issue.url());
   expect(report.origin + report.pathname).toBe('https://github.com/jiidu/lyrebird/issues/new');
   expect(report.searchParams.get('body')).toMatch(
-    /sound good:\s+- `lyre-2\.6\.2`.*do not sound good:\s+- `lyre-1\.7\.1`/s
+    /sound good:\s+- `lyre-2\.6\.2` \(version [\d.]+\): The bass & <b>drums<\/b>\s.*do not sound good:\s+- `lyre-1\.7\.1`/s
   );
   await issue.close();
   // The page cannot know whether the visitor really sent the issue, so the same ratings can be sent again.
@@ -433,6 +436,20 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await expect(dialog).toBeHidden();
   await expect(field).toHaveValue('lyre-2.6.2');
+  const comment = page.getByRole('textbox', { name: 'What did you like in lyre-2.6.2?' });
+  await expect(comment).toHaveValue('The bass & <b>drums</b>');
+  // A comment stays with its song even if another one begins while it is being written.
+  await comment.fill('The bass');
+  await page.evaluate(() => document.getElementById('new-song').click());
+  await expect(field).not.toHaveValue('lyre-2.6.2');
+  await comment.press('End');
+  await comment.pressSequentially(' line');
+  await comment.press('Enter');
+  await expect(page.locator('#rating-comment-form')).toBeHidden();
+  await openList.click();
+  await expect(dialog.getByText('The bass line')).toBeVisible();
+  await expect(send).toHaveText('Send my ratings (1)');
+  await dialog.getByRole('button', { name: 'lyre-2.6.2' }).click();
   await good.click();
   await expect(openList).toHaveText('Your ratings (1)');
   expect(errors).toEqual([]);
