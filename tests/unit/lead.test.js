@@ -12,7 +12,7 @@ const LEADS = {
   hardstyle: ['sawLead', 'wideLead'],
   trance: ['squareLead'],
   rallyHouse: ['keysLead', 'sawLead'],
-  psytrance: ['squareLead', 'hooverLead']
+  psytrance: ['squareLead']
 };
 /** These treat every phrase as a new start, which may begin at any height. */
 const REPEATING_GENRES = ['techno', 'hardstyle', 'trance', 'rallyHouse', 'psytrance'];

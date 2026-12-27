@@ -9,6 +9,7 @@ import { addBuildUp } from '../compose/build-ups.js';
 import { createFigurePlayer } from '../compose/figures.js';
 import { chordAt } from '../compose/harmony.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import { SAW_LEAD } from './club-sounds.js';
 import { parsePattern } from '../music/notation.js';
 
 const BEATS_PER_BAR = 4;
@@ -121,6 +122,32 @@ export const PLUCK_CHANNEL = {
   ]
 };
 export const PLUCK_MOVES = { delay: 0.8, longReverb: 0.65, phaser: 0.5 };
+
+/** A short saw with teeth: resonance that is heard when the filter moves, and an overdriven body. */
+const PLUCKED_SAW = {
+  ...SAW_LEAD,
+  oscillators: [{ wave: 'sawtooth', unison: 2, spread: 24, width: 0.8 }],
+  filter: { ...SAW_LEAD.filter, frequency: 1300, q: 3.5, slope: 24, envelope: 1.7, decay: 0.14, sustain: 0.15 },
+  amp: { attack: 0.003, decay: 0.16, sustain: 0.35, release: 0.08 },
+  body: { drive: 3 }
+};
+
+const SAW_INSERTS = [
+  { type: 'distortion', drive: 14, lowCut: 250, tone: 7000, mix: 0.3 },
+  { type: 'flanger', rate: 0.15, feedback: 0.55, mix: 0 }
+];
+
+/** The saw that plays the melody as an arpeggio. */
+export const SAW_ARP_CHANNEL = {
+  instrument: PLUCKED_SAW,
+  volume: -2,
+  delay: 0.35,
+  reverb: 0.4,
+  sidechain: 0.45,
+  highpass: 220,
+  inserts: SAW_INSERTS
+};
+export const SAW_ARP_MOVES = { flanger: 0.6, delay: 0.7, longReverb: 0.5 };
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 

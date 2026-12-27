@@ -26,7 +26,6 @@ import {
   BASS_STYLES,
   DRIVING_BASS,
   NOISE_HISS,
-  SAW_LEAD,
   SIZZLING_HAT,
   SQUARE_LEAD,
   bassOpenness
@@ -37,6 +36,8 @@ import {
   GROOVES,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
+  SAW_ARP_CHANNEL,
+  SAW_ARP_MOVES,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -84,7 +85,7 @@ const EFFECT_MOVES = {
   pluck: PLUCK_MOVES,
   stab: { delay: 0.85, longReverb: 0.7, phaser: 0.6 },
   keysStab: { delay: 0.8, longReverb: 0.6 },
-  sawArp: { flanger: 0.6, delay: 0.7, longReverb: 0.5 },
+  sawArp: SAW_ARP_MOVES,
   squareLead: { phaser: 0.6, delay: 0.65, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.35;
@@ -115,15 +116,6 @@ const GATED_SAWS = {
   oscillators: [{ wave: 'sawtooth', unison: 3, spread: 24, width: 1 }],
   filter: { frequency: 900, q: 0.6, envelope: 0.4, decay: 0.2, sustain: 0.7, keyTrack: 0.3 },
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
-};
-
-/** A short saw with teeth: resonance that is heard when the filter moves, and an overdriven body. */
-const PLUCKED_SAW = {
-  ...SAW_LEAD,
-  oscillators: [{ wave: 'sawtooth', unison: 2, spread: 24, width: 0.8 }],
-  filter: { ...SAW_LEAD.filter, frequency: 1300, q: 3.5, slope: 24, envelope: 1.7, decay: 0.14, sustain: 0.15 },
-  amp: { attack: 0.003, decay: 0.16, sustain: 0.35, release: 0.08 },
-  body: { drive: 3 }
 };
 
 /**
@@ -157,11 +149,6 @@ const BLENDED_LEAD_CHANNEL = {
   sidechain: 0.6,
   inserts: [{ type: 'chorus', mix: 0.35 }, PHASER]
 };
-const SAW_INSERTS = [
-  { type: 'distortion', drive: 14, lowCut: 250, tone: 7000, mix: 0.3 },
-  { type: 'flanger', rate: 0.15, feedback: 0.55, mix: 0 }
-];
-
 const CHANNELS = {
   kick: { instrument: CLUB_KICK, volume: -4, ...KICK_CHANNEL },
   softKick: { instrument: 'deepKick', volume: -6, ...KICK_CHANNEL },
@@ -188,7 +175,7 @@ const CHANNELS = {
   },
   stab: { instrument: 'stab', volume: -12, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
-  sawArp: { instrument: PLUCKED_SAW, volume: -2, ...LEAD_CHANNEL, inserts: SAW_INSERTS },
+  sawArp: SAW_ARP_CHANNEL,
   squareLead: { instrument: WIDE_SQUARE, volume: -5.5, ...BLENDED_LEAD_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
   pluck: PLUCK_CHANNEL,
