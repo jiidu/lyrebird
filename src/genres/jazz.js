@@ -115,6 +115,8 @@ const TURN_CHANCE = 0.3;
 const LONGEST_SOLO_BEATS = 1.5;
 /** C4 to A5 would be a bright solo; this one stays in the warm middle, G3 to D5. */
 const SOLO_RANGE = { low: 55, high: 74 };
+/** How high the thirds of a solo may climb: it begins low, tells its story and comes down again. */
+const SOLO_PEAKS = [67, SOLO_RANGE.high, 70];
 const HEAD_PLACEMENT = { range: { low: 55, high: 70 } };
 
 const EFFECT_MOVES = {
@@ -258,7 +260,7 @@ const SOLO_CHANNEL = {
 };
 
 const CHANNELS = {
-  bass: { instrument: DOUBLE_BASS, volume: 6, reverb: 0.08, highpass: 35, humanize: 0.008 },
+  bass: { instrument: DOUBLE_BASS, volume: 4, reverb: 0.18, highpass: 35, humanize: 0.008 },
   ride: { instrument: 'ride', volume: 10, pan: 0.25, reverb: 0.25, humanize: 0.008 },
   hatFoot: { instrument: 'closedHat', volume: 8, pan: -0.2, reverb: 0.1 },
   brushes: { instrument: BRUSH, volume: 3, pan: -0.05, reverb: 0.25 },
@@ -301,7 +303,7 @@ export function generateJazz(options = {}) {
   const compChannel = roundRandom('comping sound').pick(
     COMP_CHANNELS.filter(channel => !soloists.some(soloist => SAME_PLAYER[soloist] === channel))
   );
-  const theme = swungHook(createHook(roundRandom('theme'), { mood: HOOK_MOODS.tender }));
+  const theme = swungHook(createTheme(roundRandom('theme')));
   const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
 
   addDrums(builder, partsWithBeat, roundRandom('drums'));
@@ -332,6 +334,18 @@ const beatOf = bar => bar * BEATS_PER_BAR;
 
 /** The beat of a swung eighth, counted from the start of its pattern. */
 const swungBeat = eighth => Math.floor(eighth / 2) + (eighth % 2) * OFFBEAT;
+
+/** Two hooks in a row: the second begins like the first and goes on with a new idea, so that the theme develops. */
+function createTheme(random) {
+  const [first, other] = [0, 1].map(() => createHook(random, { mood: HOOK_MOODS.lyrical }));
+  const middle = beatOf(first.bars) / 2;
+  const second = [
+    ...first.notes.filter(({ offset }) => offset < middle),
+    ...other.notes.filter(({ offset }) => offset >= middle)
+  ];
+  const shifted = second.map(note => ({ ...note, offset: note.offset + beatOf(first.bars) }));
+  return { ...first, bars: 2 * first.bars, notes: [...first.notes, ...shifted] };
+}
 
 /** A hook is written in 16ths; every note off the beat moves to the swung eighth. */
 function swungHook(hook) {
@@ -447,18 +461,20 @@ function addHeldChords(builder, sections, timeline, channel) {
 
 /** Phrases of two bars, in pairs: the second has the rhythm of the first and goes on from where that ended. */
 function addSolo(builder, { startBar, endBar }, timeline, { key, channel, random }) {
-  let line = { midi: random.int(SOLO_RANGE.low + 5, SOLO_RANGE.high - 5), direction: 1 };
+  let line = { midi: random.int(SOLO_RANGE.low + 5, SOLO_PEAKS[0] - 2), direction: 1 };
   for (let bar = startBar; bar < endBar; bar += 2 * SOLO_RHYTHM_BARS) {
     const hits = parsePattern(random.pick(SOLO_RHYTHMS));
-    line = addSoloPhrase(builder, { bar, hits, line, key, channel, timeline, random });
+    const third = Math.floor((SOLO_PEAKS.length * (bar - startBar)) / (endBar - startBar));
+    const range = { ...SOLO_RANGE, high: SOLO_PEAKS[third] };
+    line = addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline, random });
     if (!random.chance(SOLO_REST_CHANCE)) {
-      line = addSoloPhrase(builder, { bar: bar + SOLO_RHYTHM_BARS, hits, line, key, channel, timeline, random });
+      line = addSoloPhrase(builder, { bar: bar + SOLO_RHYTHM_BARS, hits, line, range, key, channel, timeline, random });
     }
   }
 }
 
 /** @returns {{midi:number, direction:number}} Where the line ended and which way it was going. */
-function addSoloPhrase(builder, { bar, hits, line, key, channel, timeline, random }) {
+function addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline, random }) {
   let { midi, direction } = line;
   hits.forEach(({ step, velocity }, index) => {
     const offset = swungBeat(step);
@@ -471,7 +487,7 @@ function addSoloPhrase(builder, { bar, hits, line, key, channel, timeline, rando
     const isLast = index === hits.length - 1;
     // Notes on the beat and the one that is held belong to the chord; the others may pass between them.
     const pitchClasses = isOnBeat || isLast ? chord.pitchClasses : passingScale(chord, key);
-    ({ midi, direction } = moveAlong(notesOf(pitchClasses, SOLO_RANGE), midi, direction, random.pick(SOLO_STEPS)));
+    ({ midi, direction } = moveAlong(notesOf(pitchClasses, range), midi, direction, random.pick(SOLO_STEPS)));
     const untilNext = isLast ? LONGEST_SOLO_BEATS : swungBeat(hits[index + 1].step) - offset;
     builder.note(channel, beat, midi, Math.min(untilNext, LONGEST_SOLO_BEATS) * WALK_SHARE, velocity * 0.9);
   });
