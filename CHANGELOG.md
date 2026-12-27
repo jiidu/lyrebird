@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.81
+
+- The comment field has a Save button, and Enter does the same. The page then tells that the comment is saved and where to
+  send it.
+
 ## 0.2.80
 
 - After you rate a song you can write what you liked or did not like in it. The comments are shown among your ratings and

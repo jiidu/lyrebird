@@ -24,7 +24,7 @@ test('the page fits a phone and its controls are big enough', async ({ page }) =
   }
   for (const control of await page
     .locator(
-      '.hero button, .hero a, .hero select, .launch button, .settings button, .settings select, .rating-comment input'
+      '.hero button, .hero a, .hero select, .launch button, .settings button, .settings select, .rating-comment input, .rating-comment button'
     )
     .all()) {
     const { height } = await control.boundingBox();

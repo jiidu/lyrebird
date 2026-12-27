@@ -327,6 +327,10 @@ h1 {
   min-width: 0;
 }
 
+#rating-comment-status:not(:empty) {
+  margin-top: 6px;
+}
+
 .tempo input {
   width: 110px;
   accent-color: var(--accent);
