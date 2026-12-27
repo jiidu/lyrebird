@@ -47,7 +47,18 @@ const ANTHEM_RHYTHMS = [
   'X... ..x. x... x...  X... .... .... ....',
   'X... x... ..x. x...  X... .... .... ....',
   '..X. x... X... ..x.  X... .... .... ....',
-  'X..x .... X... x...  X... .... .... ....'
+  'X..x .... X... x...  X... .... .... ....',
+  'X... ..x. x... ....  X... ..x. .... ....',
+  'X..x ..x. .... ....  X... x... .... ....',
+  'X... .... x..x ....  X..x .... .... ....',
+  '..X. ..x. ..x. ....  X... ..x. .... ....',
+  'X... x... .... x...  ..X. x... .... ....'
+];
+/** On the beat, like the even ones, but the line may also hurry over its beginning or start late. */
+const STEADY_RHYTHMS = [
+  ...EVEN_RHYTHMS,
+  'X... x... .... ....  X... .... .... ....',
+  '.... X... .... x...  X... .... .... ....'
 ];
 /** The places of a chord's notes among its intervals. */
 const [ROOT, THIRD, FIFTH, SEVENTH] = [0, 1, 2, 3];
@@ -87,8 +98,8 @@ export const HOOK_MOODS = {
     restfulEndings: [ROOT, THIRD]
   },
   hypnotic: HYPNOTIC_MOOD,
-  /** The same, but it always ends on the root, for tunes where each repeat carries on from the last note. */
-  grounded: { ...HYPNOTIC_MOOD, restfulEndings: [ROOT] },
+  /** Steadier, and it always ends on the root, for tunes where each repeat carries on from the last note. */
+  grounded: { ...HYPNOTIC_MOOD, rhythms: STEADY_RHYTHMS, restfulEndings: [ROOT] },
   /** The tune of a whole section: a longer line that circles the third. */
   anthem: {
     rhythms: ANTHEM_RHYTHMS,
@@ -99,7 +110,13 @@ export const HOOK_MOODS = {
       [FIFTH, THIRD, ROOT, THIRD],
       [THIRD, ROOT, THIRD, FIFTH],
       [ROOT, ROOT, THIRD, FIFTH],
-      [THIRD, FIFTH, FIFTH, THIRD]
+      [THIRD, FIFTH, FIFTH, THIRD],
+      [ROOT, FIFTH, THIRD, ROOT],
+      [FIFTH, ROOT, THIRD, FIFTH],
+      [THIRD, FIFTH, ROOT, THIRD],
+      [FIFTH, FIFTH, FIFTH, THIRD],
+      [ROOT, ROOT, ROOT, FIFTH],
+      [FIFTH, THIRD, THIRD, ROOT]
     ],
     openEndings: [FIFTH],
     restfulEndings: [ROOT, THIRD]
@@ -141,7 +158,7 @@ export function createHook(
   const share = isLegato ? LEGATO_SHARE : NOTE_SHARE;
   const notes = halves.flatMap((tones, half) =>
     rhythm.map(({ step, velocity }, index) => {
-      const nextStep = rhythm[index + 1]?.step ?? step + lastNoteSteps;
+      const nextStep = rhythm[index + 1]?.step ?? 2 * STEPS_PER_BAR;
       return {
         offset: (half * 2 * STEPS_PER_BAR + step) * stepBeats,
         duration: Math.min(lastNoteSteps, nextStep - step) * stepBeats * share,

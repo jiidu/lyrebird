@@ -64,7 +64,11 @@ test('the breakdown introduces the melody of the climax, and the raw part shouts
     const [climax] = partsNamed(song, 'climax');
     const rhythmOf = (channels, part) =>
       new Set(eventsIn(song, channels, part).map(({ beat }) => (beat - part[0]) % 16));
-    assert.deepEqual(rhythmOf(['keys', 'pluck'], breakdown), rhythmOf(LEADS, climax));
+    // The breakdown breaks the notes of the melody into figures, which start with the notes themselves.
+    const introduced = rhythmOf(['keys', 'pluck'], breakdown);
+    const melody = rhythmOf(LEADS, climax);
+    assert.ok([...melody].every(beat => introduced.has(beat)));
+    assert.ok(introduced.size > melody.size);
     for (const raw of partsNamed(song, 'raw')) {
       assert.equal(eventsIn(song, LEADS, raw).length, 0);
       assert.deepEqual(rhythmOf(SCREECHES, raw), rhythmOf(LEADS, climax));
