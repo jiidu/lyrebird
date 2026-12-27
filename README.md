@@ -80,8 +80,8 @@ may play the same code a little differently, because the algorithms keep changin
 - **Techno.** Three kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
-- **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under one
-  bass that stays close to one note, and dark held chords, at 172–176 bpm.
+- **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under a rolling
+  or a warm bass that stays close to one note, and dark held chords, at 172–176 bpm.
 - **Liquid drum and bass.** The same beats with warm basses under electric piano, pads and choir, and a short hook.
 - **Hardstyle.** Long distorted kicks tuned to the chords, a reverse bass between short ones, screeches, and a melody that
   the breakdown introduces and the climax plays on wide saws.
@@ -93,8 +93,8 @@ may play the same code a little differently, because the algorithms keep changin
   stabs over deep minor chords, a chopped break, and the sound of the console itself.
 - **Hip hop.** Boom bap at 86–94 bpm: a heavy, swinging kick and snare under a two-bar loop of dusty minor chords, with a
   held layer and a short hook in the chorus.
-- **Jazz.** A small combo at 122–138 bpm: a walking double bass, a swinging ride and brushes, short chords, and a soloist who
-  plays a theme and phrases that answer each other.
+- **Jazz.** A small combo at 122–138 bpm: a walking double bass, a swinging ride and brushes, short chords, and soloists on
+  trumpet, saxophone, vibraphone, piano or guitar who take turns with a theme and phrases that answer each other.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.
