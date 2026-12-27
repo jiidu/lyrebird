@@ -39,6 +39,15 @@ const DRIFTING_RHYTHMS = [
   '.... X... .... x...  X... .... .... ....',
   'X... .... .... x...  ..X. .... .... ....'
 ];
+/** Four notes in two bars, only on eighths, so that they can swing. */
+const LYRICAL_RHYTHMS = [
+  'X... ..x. x... ....  X... .... .... ....',
+  'X.x. ..x. .... ....  X... .... .... ....',
+  '..X. x... ..x. ....  X... .... .... ....',
+  'X... x.x. .... ....  ..X. .... .... ....',
+  'X... .... x.x. ....  X... .... .... ....',
+  '.... X.x. x... ....  X... .... .... ....'
+];
 /** Five notes in two bars: enough to carry a whole section, still few enough to sing. */
 const ANTHEM_RHYTHMS = [
   'X..x ..x. X... ....  X... .... .... ....',
@@ -100,6 +109,21 @@ export const HOOK_MOODS = {
   hypnotic: HYPNOTIC_MOOD,
   /** Steadier, and it always ends on the root, for tunes where each repeat carries on from the last note. */
   grounded: { ...HYPNOTIC_MOOD, rhythms: STEADY_RHYTHMS, restfulEndings: [ROOT] },
+  /** The theme of a small band: a line that goes somewhere and may rest on the seventh on its way. */
+  lyrical: {
+    rhythms: LYRICAL_RHYTHMS,
+    openings: [
+      [FIFTH, THIRD, ROOT],
+      [THIRD, FIFTH, SEVENTH],
+      [ROOT, THIRD, FIFTH],
+      [SEVENTH, FIFTH, THIRD],
+      [THIRD, ROOT, THIRD],
+      [FIFTH, SEVENTH, FIFTH],
+      [FIFTH, FIFTH, THIRD]
+    ],
+    openEndings: [THIRD, FIFTH, SEVENTH],
+    restfulEndings: [ROOT, THIRD]
+  },
   /** The tune of a whole section: a longer line that circles the third. */
   anthem: {
     rhythms: ANTHEM_RHYTHMS,

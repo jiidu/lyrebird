@@ -23,6 +23,7 @@ import { formByTurns, repeatProgression, sectionsNamed, startGenreSong } from '.
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
 const BARS_PER_CHORD = 4;
+const CHORDS_IN_PROGRESSION = 4;
 /** Without drums the harmony moves twice as fast. */
 const BREAKDOWN_BARS_PER_CHORD = 2;
 /** F1, 44 Hz: the lowest root that club systems and good headphones still play with weight. */
@@ -151,9 +152,9 @@ const STYLES = {
     hasChords: true,
     padChannel: 'choir'
   },
-  /** The warm bass of the liquid style on even, rolling notes. */
-  warm: {
-    channels: ['warmBass'],
+  /** A dark bass on even, rolling notes. */
+  dark: {
+    channels: ['darkBass'],
     rhythms: [
       'X..x..x...x.....  X..x..x...x.....',
       'X..x..x.........  X..x..x.........',
@@ -176,7 +177,7 @@ STYLES.rolling = {
   hasChords: false
 };
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
-const PLAIN_STYLES = [STYLES.rolling, STYLES.warm];
+const PLAIN_STYLES = [STYLES.rolling, STYLES.dark];
 const FILTER_MOTION_BEATS = 2;
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -205,13 +206,15 @@ const EFFECT_MOVES = {
   breakHat: { flanger: 0.6, crusher: 0.5 },
   keysLead: { delay: 0.7, longReverb: 0.6 },
   sawLead: { delay: 0.65, phaser: 0.6 },
-  warmBass: { phaser: 0.5 }
+  warmBass: { phaser: 0.5 },
+  darkBass: { phaser: 0.6 }
 };
 const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
 const ENVELOPE_MOVES = {
   reese: { attack: [0.01, 0.05] },
   warmBass: { attack: [0.008, 0.04] },
+  darkBass: { attack: [0.012, 0.05] },
   darkStab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keys: { attack: [0.002, 0.03], release: [0.5, 1] },
   keysLead: { release: [0.5, 1] },
@@ -272,6 +275,18 @@ const WARM_BASS = {
   body: { drive: 1.6 },
   gain: 0.4
 };
+/** The night to the warm bass's day: a hollow, overdriven growl under a low filter, with a soft start so that it never pushes. */
+const DARK_BASS = {
+  engine: 'synth',
+  oscillators: [
+    { wave: 'square', unison: 2, spread: 16 },
+    { wave: 'sawtooth', detune: 12, gain: 0.6 }
+  ],
+  filter: { frequency: 380, q: 2.2, slope: 24, envelope: 0.9, attack: 0.03, decay: 0.4, sustain: 0.5, keyTrack: 0.3 },
+  amp: { attack: 0.012, decay: 0.25, sustain: 0.85, release: 0.07 },
+  body: { drive: 5 },
+  gain: 0.3
+};
 /** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
 const DARK_PAD = {
   ...INSTRUMENT_PRESETS.supersawPad,
@@ -313,6 +328,7 @@ const CHANNELS = {
   sub: { instrument: 'subBass', volume: -11, sidechain: 0.8, lowpass: 160 },
   reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, WOBBLE] },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
+  darkBass: { instrument: DARK_BASS, volume: -10, ...MID_BASS, inserts: [PHASER] },
   // Short chords with room between them: the echo and the chorus tie them to the pads.
   keys: {
     instrument: 'electricPiano',
@@ -365,6 +381,9 @@ const DARK_STAB_RHYTHMS = [
 ];
 const DARK_STAB_BEATS = 0.4;
 const DARK_PAD_VELOCITY = 0.8;
+const PAD_RANGE = { low: 50, high: 69 };
+/** Lower than the others: the higher the chords lay, the more plain drum and bass was mistaken for liquid. */
+const DARK_PAD_RANGE = { low: 47, high: 64 };
 const KEYS_BARS = 2;
 const KEYS_BEATS = 0.8;
 /** The pads' low-pass over a beatless section, in Hz: it opens until the drop. */
@@ -396,20 +415,26 @@ export function generateDrumAndBass(options = {}) {
   return compose(options, {
     title: 'Drum and bass',
     dropStyles: random => random.shuffle(PLAIN_STYLES),
+    progressions: PROGRESSIONS.drumAndBass,
     isMelodic: false
   });
 }
 
 /** The same beats with liquid drops, chords and a hook. */
 export function generateLiquidDrumAndBass(options = {}) {
-  return compose(options, { title: 'Liquid drum and bass', dropStyles: () => LIQUID_STYLES, isMelodic: true });
+  return compose(options, {
+    title: 'Liquid drum and bass',
+    dropStyles: () => LIQUID_STYLES,
+    progressions: PROGRESSIONS.liquidDrumAndBass,
+    isMelodic: true
+  });
 }
 
 /**
  * dropStyles gives the styles that the drops take in turns, from round to round too. isMelodic adds the hook, and the
  * gaps in the hats that go with it: a plain bassline needs an unbroken beat.
  */
-function compose(options, { title, dropStyles, isMelodic }) {
+function compose(options, { title, dropStyles, progressions, isMelodic }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, romans, builder, finish } = startGenreSong(options, {
@@ -419,7 +444,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
     mode: ['minor', 'minor', 'phrygian'],
     tempos: [172, 174, 174, 176],
     form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
-    progressions: PROGRESSIONS.drumAndBass,
+    progressions,
     round,
     barsPerChord: BARS_PER_CHORD,
     channels: CHANNELS,
@@ -485,7 +510,7 @@ function compose(options, { title, dropStyles, isMelodic }) {
 
 /** The progression over the whole song, starting again in every section and moving faster where there is no beat. */
 function sectionChords(key, sections, romans) {
-  const progression = romans.slice(0, PROGRESSIONS.drumAndBass[0].length);
+  const progression = romans.slice(0, CHORDS_IN_PROGRESSION);
   return sections.flatMap(section => {
     const barsPerChord = BEATLESS.includes(section.name) ? BREAKDOWN_BARS_PER_CHORD : BARS_PER_CHORD;
     return chordTimeline(key, repeatProgression(progression, section.bars, barsPerChord), {
@@ -577,8 +602,8 @@ function addDropChords(builder, section, timeline, random, padChannel) {
 
 /** The harmony of a plain drop: low held chords that tie the beat and the bass together, and a stab now and then. */
 function addDarkChords(builder, section, timeline, rhythm) {
-  addPads(builder, section, timeline, DARK_PAD_VELOCITY, 'darkPad');
-  const voiced = voiceTimeline(timeline, { low: 53, high: 70, voices: 4 });
+  addPads(builder, section, timeline, DARK_PAD_VELOCITY, 'darkPad', DARK_PAD_RANGE);
+  const voiced = voiceTimeline(timeline, { low: 50, high: 66, voices: 4 });
   const hits = parsePattern(rhythm);
   for (let bar = section.startBar; bar < section.endBar; bar += KEYS_BARS) {
     for (const { step, velocity } of hits) {
@@ -588,8 +613,8 @@ function addDarkChords(builder, section, timeline, rhythm) {
   }
 }
 
-function addPads(builder, section, timeline, velocity, channel = 'pad') {
-  const voiced = voiceTimeline(timeline, { low: 50, high: 69, voices: 4 });
+function addPads(builder, section, timeline, velocity, channel = 'pad', range = PAD_RANGE) {
+  const voiced = voiceTimeline(timeline, { ...range, voices: 4 });
   const start = beatOf(section.startBar);
   const end = beatOf(section.endBar);
   for (const { beat, duration, notes } of voiced.filter(entry => entry.beat >= start && entry.beat < end)) {

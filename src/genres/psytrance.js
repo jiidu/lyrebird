@@ -12,17 +12,20 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
+import { RINGING_FIGURES } from '../compose/figures.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { BASS_LOW, HOOVER_LEAD, SIZZLING_HAT, SQUARE_LEAD, bassOpenness } from './club-sounds.js';
+import { BASS_LOW, SIZZLING_HAT, SQUARE_LEAD, bassOpenness } from './club-sounds.js';
 import {
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
+  SAW_ARP_CHANNEL,
+  SAW_ARP_MOVES,
   addArpeggio,
   addTranceMelody,
   addTransitions,
@@ -35,7 +38,7 @@ const BARS_PER_CHORD = 4;
 
 /** The round draws one of each of these. */
 const ARP_CHANNELS = ['arp', 'bellArp'];
-const LEAD_CHANNELS = ['squareLead', 'hooverLead'];
+const LEAD_CHANNELS = ['sawArp', 'squareLead'];
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
 const ROLLING_BASS = {
@@ -63,6 +66,7 @@ const ARP_WALKS = [
 const ARP_CUTOFFS = {
   intro: [250, 700],
   groove: [500, 3200],
+  breakdown: [350, 2000],
   climax: [1500, 3500],
   'groove 2': [3500, 900],
   outro: [900, 300]
@@ -87,7 +91,8 @@ const EFFECT_MOVES = {
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
   bubble: { longReverb: 0.8, delay: 0.9 },
-  pluck: PLUCK_MOVES
+  pluck: PLUCK_MOVES,
+  sawArp: SAW_ARP_MOVES
 };
 const EFFECT_MOVE_CHANCE = 0.45;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
@@ -174,7 +179,7 @@ const CHANNELS = {
     inserts: [{ type: 'phaser', rate: 0.07, stages: 6, frequency: 900, depth: 780, mix: 0.5 }]
   },
   squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
-  hooverLead: { instrument: HOOVER_LEAD, volume: -5, ...LEAD_CHANNEL },
+  sawArp: { ...SAW_ARP_CHANNEL, volume: -6.5 },
   pad: {
     instrument: 'warmPad',
     volume: -5,
@@ -226,16 +231,19 @@ export function generatePsytrance(options = {}) {
     });
   }
   addDrone(builder, partsWithBeat, chords);
-  addArpeggio(builder, partsWithBeat, chords, {
+  addArpeggio(builder, sections, chords, {
     channel: pickSound(ARP_CHANNELS),
     walks: ARP_WALKS,
     cutoffs: ARP_CUTOFFS,
     random: roundRandom('arpeggio')
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
+  const leadChannel = pickSound(LEAD_CHANNELS);
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
-    leadChannel: pickSound(LEAD_CHANNELS)
+    leadChannel,
+    isArpeggiated: leadChannel === 'sawArp',
+    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
