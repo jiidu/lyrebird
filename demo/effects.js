@@ -14,6 +14,7 @@ export const EFFECTS = {
   delay: { label: 'Delay', color: '#62d2a2' },
   cutoff: { label: 'Low-pass', color: '#f59ac9', isFrequency: true },
   highpass: { label: 'High-pass', color: '#5fd6e8', isFrequency: true },
+  vibrato: { label: 'Vibrato', color: '#8ff0c0' },
   wobble: { label: 'LFO', color: '#f4f4f4' },
   distortion: { label: 'Distortion', color: '#ff5d8f' },
   crusher: { label: 'Crusher', color: '#b9e04a' },

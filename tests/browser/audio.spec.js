@@ -177,6 +177,37 @@ test('a change of tempo keeps the beat: no note is lost, and every one after it 
   expect(result.timeOfBeat7).toBeCloseTo(4);
 });
 
+test('the vibrato bends the pitch when it is turned up, and leaves the sound alone when it is not', async ({
+  page
+}) => {
+  const strayed = await page.evaluate(async () => {
+    const { createInsert } = await import('/src/effects/inserts.js');
+    const SAMPLE_RATE = 44100;
+    /** How far the shortest and the longest period of a sine are from each other, in samples. */
+    const periodSpread = async mix => {
+      const context = new OfflineAudioContext(1, SAMPLE_RATE, SAMPLE_RATE);
+      const oscillator = context.createOscillator();
+      const vibrato = createInsert(context, { type: 'vibrato', mix });
+      oscillator.connect(vibrato.input);
+      vibrato.output.connect(context.destination);
+      oscillator.start();
+      const data = (await context.startRendering()).getChannelData(0);
+      const crossings = [];
+      for (let index = SAMPLE_RATE / 10; index < data.length; index++) {
+        if (data[index - 1] < 0 && data[index] >= 0) {
+          crossings.push(index - data[index] / (data[index] - data[index - 1]));
+        }
+      }
+      const periods = crossings.slice(1).map((crossing, index) => crossing - crossings[index]);
+      return Math.max(...periods) - Math.min(...periods);
+    };
+    return { off: await periodSpread(0), on: await periodSpread(1) };
+  });
+  expect(strayed.off).toBeLessThan(0.1);
+  // About a quarter of a semitone each way, on periods of 100 samples.
+  expect(strayed.on).toBeGreaterThan(1.5);
+});
+
 test('WAV export produces a valid file header', async ({ page }) => {
   const header = await page.evaluate(async () => {
     const { renderSfx, encodeWav } = await import('/src/index.js');

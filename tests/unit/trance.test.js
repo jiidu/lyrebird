@@ -39,11 +39,11 @@ test('the kick is on every beat and nowhere else, and the bass only plays betwee
   }
 });
 
-test('the drums, the bass and the arpeggio rest in the breakdown, and the climax has them all with the lead', () => {
+test('the drums and the bass rest in the breakdown, the sequence goes on, and the climax has them all with the lead', () => {
   for (const song of songs) {
     for (const channels of [KICKS, BASSES, ARPS]) {
       const parts = eventsByPart(song, channels);
-      assert.equal(parts.breakdown, undefined);
+      assert.equal(parts.breakdown !== undefined, channels === ARPS);
       assert.ok(parts.climax.length > 0);
     }
     assert.deepEqual(Object.keys(eventsByPart(song, LEADS)).sort(), ['breakdown', 'climax']);

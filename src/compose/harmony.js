@@ -31,7 +31,9 @@ export const PROGRESSIONS = {
     ['i', 'VI', 'III', 'VII'],
     ['VI', 'III', 'VII', 'i'],
     ['i', 'VII', 'VI', 'VII'],
-    ['VI', 'iv', 'i', 'VII']
+    ['VI', 'iv', 'i', 'VII'],
+    ['i', 'i', 'VI', 'VII'],
+    ['i', 'iv', 'VI', 'VII']
   ],
   /** Dark and hypnotic: they stay on the minor tonic and never rest on the relative major. */
   trance: [

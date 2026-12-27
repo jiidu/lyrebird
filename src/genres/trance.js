@@ -3,7 +3,7 @@
  *   intro → groove → breakdown → climax → groove 2 → outro
  * A heavy kick, an open hat halfway to the next one and a driven bass that only plays between the kicks. Over them runs
  * a low sequence in 16ths that circles the root while its filter opens slowly, dub stabs that echo in the grooves, and
- * chords chopped by a gate in the climax. The basses, stabs and leads are those of the techno songs that sound the most
+ * chords chopped by a gate in the climax. The sequence goes on, quietly, when the beat rests. The basses, stabs and leads are those of the techno songs that sound the most
  * like trance. It is meant to be hypnotic rather than uplifting: the harmony hardly leaves the minor tonic, the sequence
  * has no thirds, and the melody is a few long, low notes that the breakdown introduces without drums and the climax
  * brings back.
@@ -12,6 +12,7 @@
 import { PROGRESSIONS, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
+import { RINGING_FIGURES } from '../compose/figures.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
@@ -35,7 +36,6 @@ import {
   CLUB_KICK,
   GROOVES,
   PLUCK_CHANNEL,
-  PLUCK_FIGURES,
   PLUCK_MOVES,
   addArpeggio,
   addTranceMelody,
@@ -68,6 +68,7 @@ const ARP_WALKS = [
 const ARP_CUTOFFS = {
   intro: [250, 500],
   groove: [400, 2800],
+  breakdown: [300, 1800],
   climax: [2800, 4500],
   'groove 2': [3500, 900],
   outro: [800, 300]
@@ -237,7 +238,7 @@ export function generateTrance(options = {}) {
       style: bassStyle
     });
   }
-  addArpeggio(builder, partsWithBeat, seventhTimeline, {
+  addArpeggio(builder, sections, seventhTimeline, {
     channel: pickSound(ARP_CHANNELS),
     walks: ARP_WALKS,
     cutoffs: ARP_CUTOFFS,
@@ -256,7 +257,7 @@ export function generateTrance(options = {}) {
     hook,
     leadChannel,
     isArpeggiated: leadChannel === 'sawArp',
-    pluckFigure: roundRandom('pluck figure').pick(Object.values(PLUCK_FIGURES)),
+    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES),
     swellCutoffs: LEAD_SWELLS[leadChannel]
   });
   addEffectMoves(builder, {

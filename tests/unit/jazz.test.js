@@ -7,6 +7,8 @@ const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', ...HORNS];
 const COMPING = ['pianoComp', 'guitarComp', 'keysComp'];
 /** The looseness of the players moves a note by less than this many beats. */
 const LOOSENESS = 0.02;
+/** The last string of a strummed guitar chord comes this much later. */
+const STRUM = 0.06;
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2, 3].map(round => generateSong('jazz', { seed, round, form: 'short' })),
   generateSong('jazz', { seed })
@@ -27,7 +29,7 @@ test('every note falls on a beat or on its swung second eighth', () => {
   for (const song of songs) {
     for (const { beat, channel } of song.events) {
       const nearest = Math.min(...[0, 2 / 3, 1].map(place => Math.abs((beat % 1) - place)));
-      assert.ok(nearest < LOOSENESS, `${channel} at ${beat}`);
+      assert.ok(nearest < LOOSENESS + (channel === 'guitarComp' ? STRUM : 0), `${channel} at ${beat}`);
     }
   }
 });

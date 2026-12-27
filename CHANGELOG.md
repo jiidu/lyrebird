@@ -5,6 +5,17 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.82
+
+- Changes after the latest song ratings and their first comments, so older song codes of these genres play other music now:
+  - Hardstyle has many more melodies, a stronger pluck and broken chords in its breakdown, and a reverse bass that moves and
+    opens. The screeches push less, ring into each other and share the space of the rest, and hats fill the raw part.
+  - Techno has lost its saw lead and its metallic bass. A lead visits fewer songs, with a steadier rhythm.
+  - The quiet part of Trance no longer begins empty: the sequence goes on quietly, and the pluck always moves.
+  - Jazz has more room around it. Its guitar has more wood and less string, the chords of the guitar are strummed, and the
+    trumpet is softer and more breathy.
+- A new effect, vibrato, which the soloists and the chords of Jazz use.
+
 ## 0.2.81
 
 - The comment field has a Save button, and Enter does the same. The page then tells that the comment is saved and where to
