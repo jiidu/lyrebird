@@ -5,7 +5,7 @@ import { generateSong } from '../../src/genres/index.js';
 const KICKS = ['kick', 'softKick'];
 const BASSES = ['rollingBass', 'drivingBass', 'metalBass'];
 const ARPS = ['arp', 'pluckArp'];
-const LEADS = ['sawLead', 'squareLead', 'hooverLead'];
+const LEADS = ['sawArp', 'squareLead'];
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2].map(round => generateSong('trance', { seed, round, form: 'short' })),
   generateSong('trance', { seed })
@@ -61,7 +61,7 @@ test('songs differ in their sounds', () => {
 test('the music stays low and dark: no lead above F#4, and most of the sequence on one note of the chord', () => {
   const chordBeats = 16;
   for (const song of songs) {
-    assert.ok(song.events.filter(({ channel }) => LEADS.includes(channel)).every(({ midi }) => midi <= 66));
+    assert.ok(song.events.filter(({ channel }) => channel === 'squareLead').every(({ midi }) => midi <= 66));
     const start = song.markers.find(({ name }) => name === 'climax').beat;
     const sequence = song.events.filter(
       ({ channel, beat }) => ARPS.includes(channel) && beat >= start && beat < start + chordBeats
@@ -75,46 +75,50 @@ test('the music stays low and dark: no lead above F#4, and most of the sequence 
   }
 });
 
-test('the saw lead opens its filter in the climax and hands the melody over to an arpeggio on the same tune', () => {
-  const withSaw = songs.filter(song => song.events.some(({ channel }) => channel === 'sawLead'));
+test('the saw plays the melody only as an arpeggio, whose filter opens in the climax', () => {
+  assert.ok(!songs.some(({ events }) => events.some(({ channel }) => ['sawLead', 'hooverLead'].includes(channel))));
+  const withSaw = songs.filter(({ events }) => events.some(({ channel }) => channel === 'sawArp'));
   assert.ok(withSaw.length > 0);
   for (const song of withSaw) {
     const climax = song.markers.find(({ name }) => name === 'climax').beat;
-    const lead = song.events.filter(({ channel, beat }) => channel === 'sawLead' && beat >= climax);
     const arpeggio = song.events.filter(({ channel }) => channel === 'sawArp');
-    const start = Math.min(...arpeggio.map(({ beat }) => beat));
-    assert.ok(lead.every(({ beat }) => beat < start));
-    assert.ok(arpeggio.length > 4 * lead.length);
-    const tune = new Set(lead.map(({ midi }) => midi));
-    assert.ok(arpeggio.some(({ midi }) => tune.has(midi)));
-    assert.ok(arpeggio.every(({ midi }) => midi <= 70));
-    const sweeps = song.automation.filter(
-      ({ channel, param, beat }) => channel === 'sawLead' && param === 'cutoff' && beat >= climax
+    assert.ok(arpeggio.every(({ midi, duration }) => midi <= 70 && duration < 0.25));
+    const sweep = song.automation.find(
+      ({ channel, param, beat, rampBeats }) =>
+        channel === 'sawArp' && param === 'cutoff' && beat >= climax && rampBeats > 1
     );
-    assert.ok(sweeps.length >= 2);
+    assert.ok(sweep);
   }
 });
 
-test('the filter of the square and hoover leads keeps swelling through the climax', () => {
-  const withSwells = songs.filter(({ events }) =>
-    events.some(({ channel }) => ['squareLead', 'hooverLead'].includes(channel))
-  );
+test('the filter of the square lead keeps swelling through the climax', () => {
+  const withSwells = songs.filter(({ events }) => events.some(({ channel }) => channel === 'squareLead'));
   assert.ok(withSwells.length > 0);
   for (const song of withSwells) {
-    const lead = song.events.find(({ channel }) => LEADS.includes(channel)).channel;
     const index = song.markers.findIndex(({ name }) => name === 'climax');
     const start = song.markers[index].beat;
     const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
     const sweeps = song.automation.filter(
       ({ channel, param, beat, rampBeats }) =>
-        channel === lead && param === 'cutoff' && rampBeats > 0 && beat >= start && beat < end
+        channel === 'squareLead' && param === 'cutoff' && rampBeats > 0 && beat >= start && beat < end
     );
     assert.equal(sweeps.length, (end - start) / 8);
   }
 });
 
-test('songs with another lead have no saw arpeggio', () => {
-  for (const song of songs.filter(({ events }) => !events.some(({ channel }) => channel === 'sawLead'))) {
-    assert.ok(!song.events.some(({ channel }) => channel === 'sawArp'));
+test('the pluck of the breakdown plays its melody in many rhythms, one note at a time and never high', () => {
+  /** As many as the hooks have themselves. */
+  const hookRhythms = 9;
+  const rhythms = new Set();
+  const seeds = Array.from({ length: 40 }, (_, seed) => seed);
+  for (const seed of seeds) {
+    const song = generateSong('trance', { seed, form: 'short' });
+    const { beat: start } = song.markers.find(({ name }) => name === 'breakdown');
+    const notes = song.events.filter(({ channel }) => channel === 'pluck').sort((one, other) => one.beat - other.beat);
+    assert.ok(notes.length >= 6);
+    assert.ok(notes.every(({ midi }) => midi >= 41 && midi <= 72));
+    notes.slice(1).forEach(({ beat }, index) => assert.ok(notes[index].beat + notes[index].duration <= beat));
+    rhythms.add(notes.map(({ beat }) => beat - start).join());
   }
+  assert.ok(rhythms.size > hookRhythms, `${rhythms.size} rhythms`);
 });
