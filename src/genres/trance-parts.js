@@ -6,6 +6,7 @@
 import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
 import { formByTurns, sectionsNamed, rootInRange } from '../compose/arrangement.js';
 import { addBuildUp } from '../compose/build-ups.js';
+import { createFigurePlayer } from '../compose/figures.js';
 import { chordAt } from '../compose/harmony.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -65,17 +66,12 @@ const ARP_LOW = 43;
 const ARP_RHYTHMS = ['XxxXxxXxxXxxXxXx', 'XxXxXxXxXxXxXxXx', 'XxxXxxXxXxxXxxXx'];
 const ARP_SHARE = 0.7;
 const ARP_RATE = 4;
-/** It stays behind the melody in the climax. */
-const CLIMAX_ARP_LEVEL = 0.8;
+/** It stays behind the melody, and in the breakdown behind the pads as well. */
+const ARP_LEVELS = { climax: 0.8, breakdown: 0.6 };
 
 /** The low-pass of the lead over the first half of a climax, in Hz. */
 const CLIMAX_LEAD_CUTOFFS = [700, 9000];
-/**
- * A figure is a way to break the long notes of a melody into short ones: every so many steps comes the note itself, so
- * that the tune is still heard, and the other steps go through places of the chord close around it. Only the first step of
- * a note always has its full level: the tune comes back at tuneLevel, and the notes between at betweenLevel.
- * Those between are taken from the octave that starts reach semitones below the tune.
- */
+/** The figure (see compose/figures.js) of a lead that plays the hook in 16ths. */
 const ARPEGGIO_FIGURE = {
   stepBeats: STEP_BEATS,
   tuneEvery: 3,
@@ -85,25 +81,6 @@ const ARPEGGIO_FIGURE = {
   tuneLevel: 1,
   betweenLevel: 0.7,
   extraAt: beat => ({ cutoffScale: hookArpOpenness(beat), arpRate: ARP_RATE })
-};
-/** What a pluck can make of the melody. It rings, so slow steps are enough and its notes are not cut short. */
-const RINGING_FIGURE = { reach: 5, share: 1, tuneLevel: 0.7, betweenLevel: 0.65 };
-export const PLUCK_FIGURES = {
-  /** The melody as it is. */
-  held: null,
-  /** The same note again in dotted eighths, across the beat. */
-  pulsing: { ...RINGING_FIGURE, stepBeats: 0.75, tuneEvery: 1, places: [ARP_PLACES.ROOT] },
-  /** Rocks between the tune and the root. */
-  rocking: { ...RINGING_FIGURE, stepBeats: 0.5, tuneEvery: 2, places: [ARP_PLACES.ROOT] },
-  /** A broken chord in eighths. */
-  broken: {
-    ...RINGING_FIGURE,
-    stepBeats: 0.5,
-    tuneEvery: 4,
-    places: [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.SEVENTH]
-  },
-  /** Each note is answered by others of the chord, a beat apart. */
-  answered: { ...RINGING_FIGURE, stepBeats: 1, tuneEvery: 3, places: [ARP_PLACES.SEVENTH, ARP_PLACES.FIFTH] }
 };
 const HOOK_ARP_SWEEP_BEATS = 16;
 const HOOK_ARP_SWEEP_OCTAVES = 1.1;
@@ -168,7 +145,7 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
   const accents = parsePattern(random.pick(ARP_RHYTHMS));
   for (const { name, startBar, endBar } of sections) {
     const start = beatOf(startBar);
-    const level = name === 'climax' ? CLIMAX_ARP_LEVEL : 1;
+    const level = ARP_LEVELS[name] ?? 1;
     for (let bar = startBar; bar < endBar; bar++) {
       for (const { step, velocity } of accents) {
         const beat = beatOf(bar) + step * STEP_BEATS;
@@ -196,7 +173,7 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
  * @param {string} options.leadChannel
  * @param {boolean} [options.isArpeggiated] The lead plays the hook broken into 16ths, and its filter opens over the
  *   first half of a climax.
- * @param {object|null} [options.pluckFigure] One of PLUCK_FIGURES: how the pluck plays the hook.
+ * @param {object|null} [options.pluckFigure] How the pluck plays the hook, see compose/figures.js.
  * @param {[number, number]|null} [options.swellCutoffs] If given, the lead's low-pass swells between these in the
  *   climaxes, in Hz: [closed, open].
  */
@@ -241,49 +218,6 @@ function addFilterSwells(builder, channel, { start, end }, [closed, open]) {
     // The jump to the first cutoff takes a moment, and the sweep starts after it.
     builder.automate(channel, beat + STEP_BEATS, 'cutoff', open, rampBeats - STEP_BEATS);
     builder.automate(channel, beat + rampBeats, 'cutoff', closed, rampBeats);
-  }
-}
-
-/**
- * Takes the place of the builder for a melody, and breaks the notes of the channels that have a figure. All else goes to
- * the builder as it is.
- * @param {object} builder
- * @param {Array<object>} timeline Seventh chords.
- * @param {Object<string, object|null>} figures By channel.
- */
-function createFigurePlayer(builder, timeline, figures) {
-  const player = Object.create(builder);
-  player.note = (channel, beat, midi, duration, velocity, extra) => {
-    const figure = figures[channel];
-    if (figure) {
-      addFigure(builder, timeline, figure, { channel, beat, midi, duration, velocity });
-    } else {
-      builder.note(channel, beat, midi, duration, velocity, extra);
-    }
-    return player;
-  };
-  return player;
-}
-
-function addFigure(builder, timeline, figure, { channel, beat: startBeat, midi, duration, velocity }) {
-  const { stepBeats, tuneEvery, places, reach, share, tuneLevel, betweenLevel, extraAt } = figure;
-  // A note shorter than a step is still played.
-  const steps = Math.max(1, Math.floor(duration / stepBeats));
-  for (let step = 0; step < steps; step++) {
-    const beat = startBeat + step * stepBeats;
-    const isTune = step % tuneEvery === 0;
-    const level = isTune ? tuneLevel : betweenLevel;
-    const { rootPc, intervals } = chordAt(timeline, beat);
-    const place = places[step % places.length];
-    const between = rootInRange({ rootPc: rootPc + intervals[place] }, midi - reach);
-    builder.note(
-      channel,
-      beat,
-      isTune ? midi : between,
-      Math.min(stepBeats, duration) * share,
-      velocity * (step === 0 ? 1 : level),
-      extraAt?.(beat)
-    );
   }
 }
 
