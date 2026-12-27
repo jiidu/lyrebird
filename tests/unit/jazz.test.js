@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
 
-const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo'];
+const HORNS = ['trumpetSolo', 'saxSolo'];
+const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', ...HORNS];
 const COMPING = ['pianoComp', 'guitarComp', 'keysComp'];
 /** The looseness of the players moves a note by less than this many beats. */
 const LOOSENESS = 0.02;
@@ -50,18 +51,18 @@ test('the bass stays on the strings of a double bass and never leaps more than a
   }
 });
 
-test('one soloist plays through the song, one note at a time, and somebody else plays the chords', () => {
+test('one or two soloists take turns, one note at a time, and somebody else plays the chords', () => {
   for (const song of songs) {
     const heard = channels => channels.filter(name => song.events.some(({ channel }) => channel === name));
     const [soloists, comping] = [heard(SOLOISTS), heard(COMPING)];
-    assert.equal(soloists.length, 1);
+    assert.ok(soloists.length === 1 || soloists.length === 2);
     assert.equal(comping.length, 1);
-    assert.notEqual(soloists[0].replace('Solo', ''), comping[0].replace('Comp', ''));
-    const line = song.events.filter(({ channel }) => channel === soloists[0]);
+    assert.ok(!soloists.includes(comping[0].replace('Comp', 'Solo')));
+    const line = song.events.filter(({ channel }) => soloists.includes(channel));
     assert.ok(line.every(({ midi }) => midi >= 55 && midi <= 74));
     for (const section of sectionsOf(song)) {
       const notes = eventsIn(song, soloists, section);
-      assert.ok(notes.length > 0, section.name);
+      assert.equal(new Set(notes.map(({ channel }) => channel)).size, 1, section.name);
       notes.slice(1).forEach(({ beat, midi }, index) => {
         assert.ok(notes[index].beat + notes[index].duration <= beat + 2 * LOOSENESS, `overlap at ${beat}`);
         // The theme may start again at another height, but a solo is one line.
@@ -69,4 +70,19 @@ test('one soloist plays through the song, one note at a time, and somebody else 
       });
     }
   }
+});
+
+test('most songs have a trumpet or a saxophone, and both are heard', () => {
+  const seeds = Array.from({ length: 40 }, (_, seed) => seed);
+  const heard = seeds.map(seed => {
+    const { events } = generateSong('jazz', { seed, form: 'short' });
+    return HORNS.filter(horn => events.some(({ channel }) => channel === horn));
+  });
+  assert.ok(heard.filter(horns => horns.length > 0).length > seeds.length / 2);
+  HORNS.forEach(horn =>
+    assert.ok(
+      heard.some(horns => horns.includes(horn)),
+      horn
+    )
+  );
 });
