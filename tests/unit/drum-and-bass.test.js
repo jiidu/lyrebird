@@ -6,7 +6,7 @@ import { generateSong } from '../../src/genres/index.js';
 const SEEDS = [1, 2, 3, 6, 17];
 const ROUNDS = [0, 1, 2, 3];
 const KICKS = ['kick', 'tightKick', 'heavyKick'];
-const MID_BASSES = ['warmBass', 'reese', 'bounce'];
+const MID_BASSES = ['warmBass', 'reese'];
 const PITCHED = ['sub', ...MID_BASSES, 'keys', 'pad', 'choir', 'keysLead', 'sawLead', 'darkPad', 'darkStab'];
 
 const ROLL_DRUMS = ['snare', 'tom'];
@@ -78,7 +78,7 @@ test('the drops of drum and bass change their bass every time and hold dark chor
     dropsOf(song).forEach(drop => assert.ok(eventsIn(song, 'darkPad', drop).length > 0));
   }
   const heard = new Set(plainSongs.flatMap(song => dropsOf(song).map(drop => midBassesIn(song, drop).join())));
-  assert.deepEqual([...heard].sort(), ['bounce', 'reese']);
+  assert.deepEqual([...heard].sort(), ['reese', 'warmBass']);
 });
 
 test('the bassline of drum and bass has at most three pitches over a chord', () => {
