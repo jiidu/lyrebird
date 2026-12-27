@@ -17,8 +17,15 @@ export const PROGRESSIONS = {
     ['i', 'VII', 'VI', 'iv'],
     ['i', 'III', 'iv', 'VI']
   ],
-  /** Moody and singable: they carry the pads of a liquid drop as well as a dark bassline. */
+  /** Slow to leave the tonic: listeners turned down every plain drum and bass song whose chords kept moving. */
   drumAndBass: [
+    ['i', 'i', 'VI', 'VII'],
+    ['i', 'iv', 'VI', 'VII'],
+    ['i', 'i', 'iv', 'i'],
+    ['i', 'i', 'VI', 'iv']
+  ],
+  /** Moody and singable, for the pads of a liquid drop. */
+  liquidDrumAndBass: [
     ['i', 'VI', 'III', 'VII'],
     ['i', 'i', 'VI', 'VII'],
     ['i', 'iv', 'VI', 'VII'],
@@ -73,11 +80,12 @@ export const PROGRESSIONS = {
     ['i7', 'iv7', 'i7', 'i7', 'VI7', 'V7', 'i7', 'V7'],
     ['i7', 'VII7', 'VImaj7', 'V7', 'i7', 'VII7', 'VImaj7', 'V7']
   ],
+  /** The minor fourth is the move that listeners liked best; to the seventh and back was mostly turned down. */
   techno: [
-    ['i', 'i', 'VII', 'i'],
-    ['i', 'VI', 'i', 'VII'],
     ['i', 'iv', 'i', 'i'],
-    ['i', 'i', 'VI', 'VII']
+    ['i', 'i', 'iv', 'i'],
+    ['i', 'i', 'VI', 'VII'],
+    ['i', 'iv', 'i', 'VI']
   ]
 };
 
