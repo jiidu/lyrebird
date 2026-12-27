@@ -77,7 +77,7 @@ may play the same code a little differently, because the algorithms keep changin
 
 ## What is in it
 
-- **Techno.** Three kicks that never skip a beat, rolling, driving and metallic basses that an acid line visits, chopped breakbeats, growling reese
+- **Techno.** Three kicks that never skip a beat, rolling and driving basses that an acid line visits, chopped breakbeats, growling reese
   bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under a rolling
@@ -100,7 +100,7 @@ may play the same code a little differently, because the algorithms keep changin
   every part in the same key and chord.
 - **Movement**: filter sweeps, changing gate lengths, attacks and releases, an arpeggiator that changes speed, acid lines that glide between
   notes, and echoes and reverbs thrown on single hits.
-- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, phaser, flanger, LFO filter, saturation,
+- **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, vibrato, phaser, flanger, LFO filter, saturation,
   distortion, bit crushing, tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and
   tempo-synced ping-pong delay, into a glue compressor and limiter.
 - **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
