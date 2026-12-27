@@ -5,6 +5,15 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.83
+
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Techno and Drum and bass keep to the chord progressions that listeners liked, which stay longer on the home chord.
+  - Drum and bass sounds less like its liquid sibling: it has a dark bass of its own, and its chords lie lower.
+  - Psychedelic trance has lost its hoover lead. The saw arpeggio of Trance takes its place, the sequence goes on through
+    the quiet part, and the pluck always moves.
+  - The themes of Jazz are longer and develop, its solos rise and come down again, and the bass sits further back.
+
 ## 0.2.82
 
 - Changes after the latest song ratings and their first comments, so older song codes of these genres play other music now:
