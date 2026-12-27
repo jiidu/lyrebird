@@ -75,6 +75,8 @@ const COMPING = [
   'X..x.... .x....x.'
 ];
 const COMP_BEATS = 0.55;
+/** The thumb of a guitarist goes over the strings one by one. */
+const STRUM_BEATS = 0.03;
 const BREAKDOWN_CHORD_VELOCITY = 0.55;
 const COMP_CHANNELS = ['pianoComp', 'guitarComp', 'keysComp'];
 /** The soloists of a song. Nearly every band has a horn, and the vibraphone is the horns' most frequent partner. */
@@ -116,13 +118,15 @@ const SOLO_RANGE = { low: 55, high: 74 };
 const HEAD_PLACEMENT = { range: { low: 55, high: 70 } };
 
 const EFFECT_MOVES = {
-  vibesSolo: { longReverb: 0.4, delay: 0.3 },
+  vibesSolo: { vibrato: 1, longReverb: 0.4, delay: 0.3 },
   pianoSolo: { longReverb: 0.4 },
-  guitarSolo: { longReverb: 0.4, delay: 0.3 },
-  trumpetSolo: { longReverb: 0.4, delay: 0.3 },
-  saxSolo: { longReverb: 0.4 }
+  guitarSolo: { vibrato: 0.8, longReverb: 0.4, delay: 0.3 },
+  trumpetSolo: { vibrato: 0.8, longReverb: 0.4, delay: 0.3 },
+  saxSolo: { vibrato: 0.8, longReverb: 0.4 },
+  guitarComp: { vibrato: 0.7 },
+  keysComp: { vibrato: 0.8 }
 };
-const EFFECT_MOVE_CHANCE = 0.25;
+const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds: the touch of the players, so the ranges are narrow. */
 const ENVELOPE_MOVES = {
   pianoComp: { release: [0.2, 0.7] },
@@ -150,18 +154,19 @@ const DOUBLE_BASS = {
   },
   gain: 0.7
 };
-/** A hollow-body guitar with its tone knob turned down. */
+/** A hollow-body guitar with its tone knob turned down, played with the thumb: the wood is heard more than the string. */
 const JAZZ_GUITAR = {
   ...INSTRUMENT_PRESETS.funkGuitar,
-  brightness: 0.4,
+  brightness: 0.2,
   decay: 1.8,
-  pickPosition: 0.28,
+  pickPosition: 0.36,
   maxSeconds: 3,
-  release: 0.15,
+  release: 0.25,
   body: {
     filters: [
-      { type: 'peaking', frequency: 400, q: 0.8, gain: 3 },
-      { type: 'lowpass', frequency: 3200, q: 0.6 }
+      { type: 'peaking', frequency: 210, q: 1.2, gain: 4 },
+      { type: 'peaking', frequency: 480, q: 1, gain: 3 },
+      { type: 'lowpass', frequency: 2200, q: 0.5 }
     ]
   }
 };
@@ -172,24 +177,25 @@ const JAZZ_GUITAR = {
 const TRUMPET = {
   engine: 'synth',
   oscillators: [{ wave: [0.7, 1, 0.9, 0.7, 0.5, 0.35, 0.24, 0.16, 0.1, 0.07, 0.04] }],
-  noise: { gain: 0.03, filterType: 'bandpass', frequency: 2200, q: 0.7, attack: 0.01, decay: 0.08, sustain: 0.25 },
+  noise: { gain: 0.07, filterType: 'bandpass', frequency: 1800, q: 0.5, attack: 0.008, decay: 0.07, sustain: 0.3 },
   filter: {
-    frequency: 700,
+    frequency: 600,
     q: 0.5,
-    envelope: 1.7,
-    attack: 0.05,
+    envelope: 1.5,
+    velocity: 0.7,
+    attack: 0.07,
     decay: 0.35,
     sustain: 0.65,
     release: 0.12,
     keyTrack: 0.6
   },
-  amp: { attack: 0.022, decay: 0.2, sustain: 0.85, release: 0.09 },
-  pitch: { amount: -0.4, decay: 0.07 },
-  vibrato: { rate: 5.2, depth: 14, delay: 0.3, fadeIn: 0.25 },
+  amp: { attack: 0.03, decay: 0.3, sustain: 0.75, release: 0.14 },
+  pitch: { amount: -0.6, decay: 0.09 },
+  vibrato: { rate: 5.2, depth: 18, delay: 0.2, fadeIn: 0.3 },
   body: {
     filters: [
-      { type: 'peaking', frequency: 1200, q: 0.9, gain: 4 },
-      { type: 'lowpass', frequency: 4500, q: 0.6 }
+      { type: 'peaking', frequency: 1200, q: 0.9, gain: 3 },
+      { type: 'lowpass', frequency: 3200, q: 0.6 }
     ]
   },
   gain: 0.3
@@ -239,23 +245,32 @@ const BRUSH = {
 
 /** The looseness of players who listen to each other, in beats. */
 const LOOSE = 0.015;
-const COMP_CHANNEL = { reverb: 0.3, highpass: 160, pan: -0.25, humanize: LOOSE };
-const SOLO_CHANNEL = { reverb: 0.35, delay: 0.08, highpass: 140, pan: 0.15, humanize: LOOSE };
+/** Off until a move turns it up (see EFFECT_MOVES), except on the vibraphone, whose motor always runs a little. */
+const VIBRATO = { type: 'vibrato', mix: 0 };
+const COMP_CHANNEL = { reverb: 0.5, highpass: 160, pan: -0.25, humanize: LOOSE, inserts: [VIBRATO] };
+const SOLO_CHANNEL = {
+  reverb: 0.55,
+  delay: 0.1,
+  highpass: 140,
+  pan: 0.15,
+  humanize: LOOSE,
+  inserts: [VIBRATO]
+};
 
 const CHANNELS = {
   bass: { instrument: DOUBLE_BASS, volume: 6, reverb: 0.08, highpass: 35, humanize: 0.008 },
-  ride: { instrument: 'ride', volume: 10, pan: 0.25, reverb: 0.15, humanize: 0.008 },
+  ride: { instrument: 'ride', volume: 10, pan: 0.25, reverb: 0.25, humanize: 0.008 },
   hatFoot: { instrument: 'closedHat', volume: 8, pan: -0.2, reverb: 0.1 },
-  brushes: { instrument: BRUSH, volume: 3, pan: -0.05, reverb: 0.15 },
-  snare: { instrument: 'snare', volume: -3, reverb: 0.2, humanize: LOOSE },
+  brushes: { instrument: BRUSH, volume: 3, pan: -0.05, reverb: 0.25 },
+  snare: { instrument: 'snare', volume: -3, reverb: 0.3, humanize: LOOSE },
   kick: { instrument: 'softKick', volume: -5 },
   crash: { instrument: 'crash', volume: -2, reverb: 0.3 },
   pianoComp: { instrument: 'piano', volume: -3, ...COMP_CHANNEL },
   guitarComp: { instrument: JAZZ_GUITAR, volume: -1, ...COMP_CHANNEL },
   keysComp: { instrument: 'electricPiano', volume: -7, ...COMP_CHANNEL },
-  vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL },
+  vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL, inserts: [{ ...VIBRATO, mix: 0.35 }] },
   pianoSolo: { instrument: 'piano', volume: 4, ...SOLO_CHANNEL },
-  guitarSolo: { instrument: JAZZ_GUITAR, volume: 7, ...SOLO_CHANNEL },
+  guitarSolo: { instrument: JAZZ_GUITAR, volume: 5, ...SOLO_CHANNEL },
   trumpetSolo: { instrument: TRUMPET, volume: 0, ...SOLO_CHANNEL },
   saxSolo: { instrument: TENOR_SAX, volume: -4, ...SOLO_CHANNEL }
 };
@@ -275,7 +290,7 @@ export function generateJazz(options = {}) {
     round,
     barsPerChord: BARS_PER_CHORD,
     channels: CHANNELS,
-    reverb: 'room',
+    reverb: 'chamber',
     longReverb: 'hall',
     delay: { beats: 1, feedback: 0.2 }
   });
@@ -410,11 +425,12 @@ const voicedForComping = timeline => voiceTimeline(withoutRoot(timeline), { low:
 
 function addComping(builder, sections, timeline, { channel, random }) {
   const voiced = voicedForComping(timeline);
+  const strum = channel === 'guitarComp' ? STRUM_BEATS : 0;
   for (const { startBar, endBar } of sections) {
     for (let bar = startBar; bar < endBar; bar += 2) {
       for (const { step, velocity } of parsePattern(random.pick(COMPING))) {
         const beat = beatOf(bar) + swungBeat(step);
-        builder.chord(channel, beat, notesAt(voiced, beat), COMP_BEATS, velocity * 0.8);
+        builder.chord(channel, beat, notesAt(voiced, beat), COMP_BEATS, velocity * 0.8, { strum });
       }
     }
   }

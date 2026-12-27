@@ -187,6 +187,24 @@ function createCrusher(context, { bits = 6, mix = 1 } = {}) {
   return finish(parts, [shaper]);
 }
 
+/**
+ * Pitch vibrato: a short delay whose length an LFO moves. Its mix is how deep the vibrato is, because a vibrato mixed
+ * with the dry sound would be a chorus: instead of a wet level it moves the depth, and nothing listens to the dry one.
+ */
+function createVibrato(context, { rate = 5.4, depth = 0.0004, delay = 0.002, mix = 0.5 } = {}) {
+  const input = context.createGain();
+  const line = context.createDelay(0.05);
+  line.delayTime.value = delay;
+  const lfo = createLfo(context, rate, depth);
+  const amount = context.createGain();
+  amount.gain.value = mix;
+  const unusedDry = context.createGain();
+  lfo.depthGain.connect(amount).connect(line.delayTime);
+  input.connect(line);
+  const parts = { input, output: line, mix: { wet: amount.gain, dry: unusedDry.gain }, nodes: [input, line] };
+  return finish(parts, [amount, unusedDry, lfo.depthGain, lfo.oscillator], [lfo.oscillator]);
+}
+
 /** Volume wobble, as on a vibraphone with its motor running. */
 function createTremolo(context, { rate = 5, depth = 0.35 } = {}) {
   const input = context.createGain();
@@ -216,6 +234,7 @@ const INSERT_FACTORIES = {
   saturation: createSaturation,
   distortion: createDistortion,
   crusher: createCrusher,
+  vibrato: createVibrato,
   tremolo: createTremolo,
   autopan: createAutoPan
 };
