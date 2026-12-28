@@ -1,6 +1,14 @@
 # Contributing to Lyrebird
 
-Thank you for wanting to help. Bug reports, ideas, new sounds and code are all welcome. Be kind and stay on the subject.
+Thanks for your interest! I make my projects in the hope that others will enjoy them and find them useful too, so contributions of all kinds are welcome and encouraged:
+
+- **Ideas and feedback:** open an issue to suggest a feature, report a bug or tell me how you use the project.
+- **Development:** fixes, new features, tests and documentation. For larger changes, open an issue first so we can agree on the direction.
+- **Media:** graphics, screenshots, videos and songs made with Lyrebird. The engine itself synthesizes everything, so new sounds are written as code, not samples. Only share work you made yourself or have the right to share, and mention its source and license.
+
+Small contributions matter too, and you don't need to be an expert. If you're unsure about something, just ask.
+
+Be kind and stay on the subject.
 
 ## Reporting a bug or suggesting something
 
