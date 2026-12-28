@@ -205,9 +205,8 @@ npm run format         # Prettier
 npm run bump           # raises the last number of the version
 ```
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change raises the version: run `npm run bump` and
-describe the change in `CHANGELOG.md` under the new number. The demo page shows that file as its patch notes; what is
-planned goes under "Coming next" at its top.
+Every change raises the version: run `npm run bump` and describe the change in `CHANGELOG.md` under the new number. The
+demo page shows that file as its patch notes; what is planned goes under "Coming next" at its top.
 
 `dist/lyrebird-demo.html` is the demo page as one file, with the engine, styles and script inlined: open it from disk,
 host it anywhere or send it as an attachment.
@@ -225,6 +224,10 @@ The source is plain JavaScript (ES modules, JSDoc types):
 | `src/compose`     | Harmony, arrangement, basslines, breaks, leads, arpeggios and effect moves      |
 | `src/genres`      | One generator per genre                                                         |
 | `src/sfx`         | Sound effect presets                                                            |
+
+## Contributing
+
+Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## License
 
