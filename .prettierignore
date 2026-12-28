@@ -3,3 +3,6 @@ node_modules
 test-results
 playwright-report
 package-lock.json
+
+# Written for people, so the layout is kept by hand
+README.md
