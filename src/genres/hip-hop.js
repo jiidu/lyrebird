@@ -70,7 +70,7 @@ const KICKS = [
 ];
 const SNARE = '....X.......X...';
 const GHOST_SNARES = ['.......g.g......', '.........g.....g', '.......g.......g'];
-const HATS = ['x.x.x.x.x.x.x.x.', 'x.x.x.xox.x.x.x.', 'x.xox.x.x.x.xox.'];
+const HATS = ['x.x.x.x.x.x.x.xo', 'x.x.x.xox.x.x.x.', 'x.xox.x.x.x.xox.', 'x.x.xox.x.xox.x.'];
 const FILL = { kick: 'X......x..X.....', snare: '....X..o..o.X.xx' };
 const FILL_BARS = 4;
 
@@ -87,7 +87,7 @@ const STRUM_BEATS = 0.015;
 const LOOP_CHANNELS = ['keysLoop', 'pianoLoop', 'vibesLoop', 'guitarLoop'];
 const LAYER_CHANNELS = ['strings', 'choir', 'pad'];
 const LEAD_CHANNELS = ['keysLead', 'vibesLead', 'pluckLead'];
-const BASS_CHANNELS = ['roundBass', 'pluckedBass'];
+const BASS_CHANNELS = ['roundBass', 'deepBass'];
 /** The loop's low-pass in Hz where it is muffled and where it is open. */
 const MUFFLED_CUTOFF = 700;
 const OPEN_CUTOFF = 4500;
@@ -150,23 +150,24 @@ const ROUND_BASS = {
   body: { drive: 2 },
   gain: 0.45
 };
-/** A double bass sampled from the same old record. */
-const PLUCKED_BASS = {
-  ...INSTRUMENT_PRESETS.nylonGuitar,
-  brightness: 0.12,
-  decay: 1.2,
-  pickPosition: 0.3,
-  maxSeconds: 2.5,
-  release: 0.12,
-  stereoSpread: 0,
-  body: {
-    drive: 1.6,
-    filters: [
-      { type: 'lowshelf', frequency: 120, gain: 8 },
-      { type: 'lowpass', frequency: 400, q: 0.6 }
-    ]
-  },
-  gain: 0.7
+/** Felt more than heard: a long sine with just enough overtones to be followed on small speakers. */
+const DEEP_BASS = {
+  engine: 'synth',
+  oscillators: [{ wave: 'sine' }, { wave: 'triangle', gain: 0.3 }],
+  filter: { frequency: 320, q: 0.6, envelope: 0.5, decay: 0.25, sustain: 0.5, keyTrack: 0.3 },
+  amp: { attack: 0.008, decay: 0.4, sustain: 0.85, release: 0.1 },
+  body: { drive: 2.2 },
+  gain: 0.5
+};
+/** A vibraphone with soft mallets behind a curtain: its bright upper modes made the loop too cheerful. */
+const DUSKY_VIBES = {
+  ...INSTRUMENT_PRESETS.vibraphone,
+  modes: [
+    { ratio: 1, amplitude: 1, decay: 4 },
+    { ratio: 3.98, amplitude: 0.08, decay: 0.7 }
+  ],
+  strike: { amplitude: 0.03, decay: 0.01, cutoffRatio: 2 },
+  body: { filters: [{ type: 'lowpass', frequency: 1400, q: 0.5 }] }
 };
 
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 900, depth: 600, mix: 0 };
@@ -202,10 +203,10 @@ const CHANNELS = {
   openHat: { instrument: 'openHat', volume: 0, pan: 0.12 },
   crash: { instrument: 'crash', volume: -6, reverb: 0.3 },
   roundBass: { instrument: ROUND_BASS, volume: -11, ...BASS_CHANNEL },
-  pluckedBass: { instrument: PLUCKED_BASS, volume: 0, ...BASS_CHANNEL },
+  deepBass: { instrument: DEEP_BASS, volume: -11, ...BASS_CHANNEL },
   keysLoop: { instrument: 'electricPiano', volume: -7, ...LOOP_CHANNEL },
   pianoLoop: { instrument: 'piano', volume: -6, ...LOOP_CHANNEL },
-  vibesLoop: { instrument: 'vibraphone', volume: -7, ...LOOP_CHANNEL },
+  vibesLoop: { instrument: DUSKY_VIBES, volume: -8, ...LOOP_CHANNEL },
   guitarLoop: { instrument: 'nylonGuitar', volume: 4, ...LOOP_CHANNEL },
   strings: { instrument: 'strings', volume: -5, ...LAYER_CHANNEL },
   choir: { instrument: 'choir', volume: -10, ...LAYER_CHANNEL },
@@ -274,22 +275,22 @@ export function generateHipHop(options = {}) {
 
 const beatOf = bar => bar * BEATS_PER_BAR;
 
-/** The same two bars over and over, with a fill at the end of every fourth. */
+/** The same two bars of the kick over and over, with a fill at the end of every fourth, and hats that take turns over it. */
 function addDrums(builder, sections, { kicks, random }) {
   const kickBars = kicks.split('  ');
-  const hats = random.pick(HATS);
-  const ghosts = random.pick(GHOST_SNARES);
+  const hats = random.shuffle(HATS).slice(0, 2);
+  const ghosts = random.shuffle(GHOST_SNARES).slice(0, 2);
   for (const { startBar, bars } of sections) {
     for (let bar = 0; bar < bars; bar++) {
       const beat = beatOf(startBar + bar);
       const isFill = (bar + 1) % FILL_BARS === 0;
       builder.pattern('kick', beat, isFill ? FILL.kick : kickBars[bar % kickBars.length]);
       builder.pattern('snare', beat, isFill ? FILL.snare : SNARE);
-      builder.pattern('closedHat', beat, hats);
+      builder.pattern('closedHat', beat, hats[bar % hats.length]);
       if (isFill) {
         builder.note('openHat', beat + 3.5, 60, 0.5, 0.7);
       } else {
-        builder.pattern('ghostSnare', beat, ghosts);
+        builder.pattern('ghostSnare', beat, ghosts[bar % ghosts.length]);
       }
     }
   }

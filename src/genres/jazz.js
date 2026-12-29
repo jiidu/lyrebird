@@ -88,6 +88,9 @@ const FRONT_LINES = [
   ['guitarSolo', 'saxSolo'],
   ['vibesSolo']
 ];
+/** They tie their notes together on one breath; gaps made them sound detached from the band. */
+const HORNS = ['trumpetSolo', 'saxSolo'];
+const LONGEST_TIED_BEATS = 3;
 /** Which chords go with which soloist: nobody accompanies on the instrument that they solo on. */
 const SAME_PLAYER = { pianoSolo: 'pianoComp', guitarSolo: 'guitarComp' };
 
@@ -179,25 +182,25 @@ const JAZZ_GUITAR = {
 const TRUMPET = {
   engine: 'synth',
   oscillators: [{ wave: [0.7, 1, 0.9, 0.7, 0.5, 0.35, 0.24, 0.16, 0.1, 0.07, 0.04] }],
-  noise: { gain: 0.07, filterType: 'bandpass', frequency: 1800, q: 0.5, attack: 0.008, decay: 0.07, sustain: 0.3 },
+  noise: { gain: 0.08, filterType: 'bandpass', frequency: 1800, q: 0.5, attack: 0.008, decay: 0.07, sustain: 0.3 },
   filter: {
-    frequency: 600,
+    frequency: 480,
     q: 0.5,
-    envelope: 1.5,
+    envelope: 1.1,
     velocity: 0.7,
     attack: 0.07,
     decay: 0.35,
     sustain: 0.65,
-    release: 0.12,
+    release: 0.3,
     keyTrack: 0.6
   },
-  amp: { attack: 0.03, decay: 0.3, sustain: 0.75, release: 0.14 },
-  pitch: { amount: -0.6, decay: 0.09 },
+  amp: { attack: 0.045, decay: 0.35, sustain: 0.75, release: 0.3 },
+  pitch: { amount: -0.3, decay: 0.08 },
   vibrato: { rate: 5.2, depth: 18, delay: 0.2, fadeIn: 0.3 },
   body: {
     filters: [
-      { type: 'peaking', frequency: 1200, q: 0.9, gain: 3 },
-      { type: 'lowpass', frequency: 3200, q: 0.6 }
+      { type: 'peaking', frequency: 900, q: 0.8, gain: 3 },
+      { type: 'lowpass', frequency: 1700, q: 0.5 }
     ]
   },
   gain: 0.3
@@ -209,26 +212,26 @@ const TRUMPET = {
 const TENOR_SAX = {
   engine: 'synth',
   oscillators: [{ wave: [1, 0.85, 0.55, 0.6, 0.38, 0.22, 0.25, 0.14, 0.1, 0.08, 0.06, 0.04] }],
-  noise: { gain: 0.09, filterType: 'bandpass', frequency: 1600, q: 0.5, attack: 0.015, decay: 0.12, sustain: 0.4 },
+  noise: { gain: 0.1, filterType: 'bandpass', frequency: 1600, q: 0.5, attack: 0.015, decay: 0.12, sustain: 0.4 },
   filter: {
-    frequency: 800,
+    frequency: 560,
     q: 0.7,
-    envelope: 1.2,
+    envelope: 0.9,
     attack: 0.035,
     decay: 0.3,
     sustain: 0.6,
-    release: 0.15,
+    release: 0.28,
     keyTrack: 0.4
   },
-  amp: { attack: 0.028, decay: 0.25, sustain: 0.8, release: 0.12 },
-  pitch: { amount: -0.8, decay: 0.12 },
+  amp: { attack: 0.045, decay: 0.3, sustain: 0.8, release: 0.28 },
+  pitch: { amount: -0.4, decay: 0.1 },
   vibrato: { rate: 4.8, depth: 20, delay: 0.25, fadeIn: 0.3 },
   body: {
-    drive: 1.5,
+    drive: 1.2,
     filters: [
       { type: 'peaking', frequency: 550, q: 1, gain: 4 },
       { type: 'peaking', frequency: 1300, q: 1.2, gain: 3 },
-      { type: 'lowpass', frequency: 3800, q: 0.6 }
+      { type: 'lowpass', frequency: 1800, q: 0.5 }
     ]
   },
   gain: 0.3
@@ -259,6 +262,9 @@ const SOLO_CHANNEL = {
   inserts: [VIBRATO]
 };
 
+/** Horns stand further back in the room, so that their notes melt into it. */
+const HORN_CHANNEL = { ...SOLO_CHANNEL, reverb: 0.75, delay: 0.16 };
+
 const CHANNELS = {
   bass: { instrument: DOUBLE_BASS, volume: 4, reverb: 0.18, highpass: 35, humanize: 0.008 },
   ride: { instrument: 'ride', volume: 10, pan: 0.25, reverb: 0.25, humanize: 0.008 },
@@ -273,8 +279,8 @@ const CHANNELS = {
   vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL, inserts: [{ ...VIBRATO, mix: 0.35 }] },
   pianoSolo: { instrument: 'piano', volume: 4, ...SOLO_CHANNEL },
   guitarSolo: { instrument: JAZZ_GUITAR, volume: 5, ...SOLO_CHANNEL },
-  trumpetSolo: { instrument: TRUMPET, volume: 0, ...SOLO_CHANNEL },
-  saxSolo: { instrument: TENOR_SAX, volume: -4, ...SOLO_CHANNEL }
+  trumpetSolo: { instrument: TRUMPET, volume: 0, ...HORN_CHANNEL },
+  saxSolo: { instrument: TENOR_SAX, volume: -4.5, ...HORN_CHANNEL }
 };
 
 /** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
@@ -304,6 +310,7 @@ export function generateJazz(options = {}) {
     COMP_CHANNELS.filter(channel => !soloists.some(soloist => SAME_PLAYER[soloist] === channel))
   );
   const theme = swungHook(createTheme(roundRandom('theme')));
+  const themeFor = soloist => (HORNS.includes(soloist) ? tiedHook(theme) : theme);
   const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
 
   addDrums(builder, partsWithBeat, roundRandom('drums'));
@@ -311,7 +318,11 @@ export function generateJazz(options = {}) {
   addComping(builder, partsWithBeat, timeline, { channel: compChannel, random: roundRandom('comping') });
   addHeldChords(builder, sectionsNamed(sections, 'breakdown'), timeline, compChannel);
   for (const section of sectionsNamed(sections, 'head', 'breakdown')) {
-    addMelody(builder, section, timeline, { hook: theme, channel: soloistOf(section), placement: HEAD_PLACEMENT });
+    addMelody(builder, section, timeline, {
+      hook: themeFor(soloistOf(section)),
+      channel: soloistOf(section),
+      placement: HEAD_PLACEMENT
+    });
   }
   for (const section of sectionsNamed(sections, 'solo')) {
     addSolo(builder, section, timeline, {
@@ -353,6 +364,15 @@ function swungHook(hook) {
   const notes = hook.notes.map((note, index) => {
     const untilNext = (swung[index + 1] ?? beatOf(hook.bars)) - swung[index];
     return { ...note, offset: swung[index], duration: Math.min(note.duration, untilNext) };
+  });
+  return { ...hook, notes };
+}
+
+/** Every note lasts until the next one, as long as the breath does. */
+function tiedHook(hook) {
+  const notes = hook.notes.map((note, index) => {
+    const next = hook.notes[index + 1]?.offset ?? beatOf(hook.bars);
+    return { ...note, duration: Math.min(next - note.offset, LONGEST_TIED_BEATS) };
   });
   return { ...hook, notes };
 }
@@ -476,6 +496,7 @@ function addSolo(builder, { startBar, endBar }, timeline, { key, channel, random
 /** @returns {{midi:number, direction:number}} Where the line ended and which way it was going. */
 function addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline, random }) {
   let { midi, direction } = line;
+  const share = HORNS.includes(channel) ? 1 : WALK_SHARE;
   hits.forEach(({ step, velocity }, index) => {
     const offset = swungBeat(step);
     const beat = beatOf(bar) + offset;
@@ -489,7 +510,7 @@ function addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline
     const pitchClasses = isOnBeat || isLast ? chord.pitchClasses : passingScale(chord, key);
     ({ midi, direction } = moveAlong(notesOf(pitchClasses, range), midi, direction, random.pick(SOLO_STEPS)));
     const untilNext = isLast ? LONGEST_SOLO_BEATS : swungBeat(hits[index + 1].step) - offset;
-    builder.note(channel, beat, midi, Math.min(untilNext, LONGEST_SOLO_BEATS) * WALK_SHARE, velocity * 0.9);
+    builder.note(channel, beat, midi, Math.min(untilNext, LONGEST_SOLO_BEATS) * share, velocity * 0.9);
   });
   return { midi, direction };
 }

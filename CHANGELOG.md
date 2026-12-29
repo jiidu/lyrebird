@@ -5,6 +5,14 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.87
+
+- Drum and bass has left "Work in progress", since its latest rated songs were liked. The page may now open with it.
+- Changes after more song ratings and comments, so older song codes of Hip hop and Jazz sound a little different now:
+  - Hip hop has a deep sub bass in place of the plucked one, its hats and ghost notes vary from bar to bar, and the
+    vibraphone of its loop is darker.
+  - The trumpet and the saxophone of Jazz are softer, tie their notes together and stand further back in the room.
+
 ## 0.2.86
 
 - The explosion sound effect no longer carries an inaudible drift that could push the sound off its centre.

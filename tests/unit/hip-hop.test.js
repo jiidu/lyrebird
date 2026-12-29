@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createKey } from '../../src/core/theory.js';
 import { generateSong } from '../../src/genres/index.js';
 
-const BASSES = ['roundBass', 'pluckedBass'];
+const BASSES = ['roundBass', 'deepBass'];
 const LOOPS = ['keysLoop', 'pianoLoop', 'vibesLoop', 'guitarLoop'];
 const LAYERS = ['strings', 'choir', 'pad'];
 const LEADS = ['keysLead', 'vibesLead', 'pluckLead'];

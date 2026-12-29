@@ -16,7 +16,6 @@ export const ALGORITHMS = [
     name: 'lyre-2',
     label: 'Drum and bass',
     genre: 'drumAndBass',
-    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
