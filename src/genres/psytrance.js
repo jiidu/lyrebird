@@ -17,8 +17,9 @@ import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { BASS_LOW, SIZZLING_HAT, SQUARE_LEAD, bassOpenness } from './club-sounds.js';
+import { BASS_LOW, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 import {
+  ARPEGGIO_FIGURES,
   ARP_PLACES,
   CLUB_KICK,
   GROOVES,
@@ -36,9 +37,10 @@ const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
 const BARS_PER_CHORD = 4;
 
-/** The round draws one of each of these. */
+/** The round draws one of these. */
 const ARP_CHANNELS = ['arp', 'bellArp'];
-const LEAD_CHANNELS = ['sawArp', 'squareLead'];
+/** The only lead: the long notes of a square, a hoover and a metallic sound were all heard as detached. */
+const LEAD_CHANNEL = 'sawArp';
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
 const ROLLING_BASS = {
@@ -147,7 +149,6 @@ const ARP_CHANNEL = {
   highpass: 160,
   inserts: [{ type: 'phaser', rate: 0.13, stages: 6, frequency: 1300, depth: 1100, mix: 0.45 }]
 };
-const LEAD_CHANNEL = { delay: 0.45, reverb: 0.4, sidechain: 0.45, highpass: 220 };
 const FLYING_CHANNEL = {
   delay: 0.65,
   longReverb: 0.35,
@@ -178,7 +179,6 @@ const CHANNELS = {
     highpass: 130,
     inserts: [{ type: 'phaser', rate: 0.07, stages: 6, frequency: 900, depth: 780, mix: 0.5 }]
   },
-  squareLead: { instrument: SQUARE_LEAD, volume: -8, ...LEAD_CHANNEL },
   sawArp: { ...SAW_ARP_CHANNEL, volume: -6.5 },
   pad: {
     instrument: 'warmPad',
@@ -238,11 +238,10 @@ export function generatePsytrance(options = {}) {
     random: roundRandom('arpeggio')
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
-  const leadChannel = pickSound(LEAD_CHANNELS);
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
-    leadChannel,
-    isArpeggiated: leadChannel === 'sawArp',
+    leadChannel: LEAD_CHANNEL,
+    leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
     pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
   });
   addEffectMoves(builder, {

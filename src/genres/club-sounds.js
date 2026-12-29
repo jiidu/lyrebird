@@ -16,28 +16,13 @@ export const SIZZLING_HAT = {
   gain: 0.5
 };
 
-/** The leads, all kept dark: a short supersaw, a gliding square and a hoover, the detuned rave sound whose pitch swoops up. */
+/** A short supersaw, kept dark. */
 export const SAW_LEAD = {
   ...INSTRUMENT_PRESETS.supersawLead,
   oscillators: [{ wave: 'sawtooth', unison: 5, spread: 34, width: 0.8 }],
   filter: { ...INSTRUMENT_PRESETS.supersawLead.filter, frequency: 1500 },
   amp: { attack: 0.004, decay: 0.25, sustain: 0.6, release: 0.18 },
   vibrato: null
-};
-
-export const SQUARE_LEAD = { ...INSTRUMENT_PRESETS.squareLead, body: { drive: 2 } };
-
-export const HOOVER_LEAD = {
-  engine: 'synth',
-  oscillators: [
-    { wave: 'sawtooth', unison: 4, spread: 60, width: 0.6 },
-    { wave: 'square', octave: -1, gain: 0.35 }
-  ],
-  filter: { frequency: 2200, q: 1.2, envelope: 0.8, decay: 0.3, sustain: 0.5, keyTrack: 0.3 },
-  amp: { attack: 0.008, decay: 0.3, sustain: 0.75, release: 0.12 },
-  pitch: { amount: -5, decay: 0.12 },
-  body: { drive: 2.5 },
-  gain: 0.18
 };
 
 /** A burst of white noise that opens an ambient moment and is left to echo away. */
