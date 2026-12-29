@@ -5,7 +5,7 @@ import { generateSong } from '../../src/genres/index.js';
 const KICKS = ['kick', 'softKick'];
 const BASSES = ['rollingBass', 'drivingBass', 'metalBass'];
 const ARPS = ['arp', 'pluckArp'];
-const LEADS = ['sawArp', 'squareLead'];
+const LEADS = ['sawArp'];
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2].map(round => generateSong('trance', { seed, round, form: 'short' })),
   generateSong('trance', { seed })
@@ -58,10 +58,9 @@ test('songs differ in their sounds', () => {
   assert.ok(new Set(sounds).size > 4);
 });
 
-test('the music stays low and dark: no lead above F#4, and most of the sequence on one note of the chord', () => {
+test('the music stays low and dark: most of the sequence on one note of the chord', () => {
   const chordBeats = 16;
   for (const song of songs) {
-    assert.ok(song.events.filter(({ channel }) => channel === 'squareLead').every(({ midi }) => midi <= 66));
     const start = song.markers.find(({ name }) => name === 'climax').beat;
     const sequence = song.events.filter(
       ({ channel, beat }) => ARPS.includes(channel) && beat >= start && beat < start + chordBeats
@@ -76,33 +75,16 @@ test('the music stays low and dark: no lead above F#4, and most of the sequence 
 });
 
 test('the saw plays the melody only as an arpeggio, whose filter opens in the climax', () => {
-  assert.ok(!songs.some(({ events }) => events.some(({ channel }) => ['sawLead', 'hooverLead'].includes(channel))));
-  const withSaw = songs.filter(({ events }) => events.some(({ channel }) => channel === 'sawArp'));
-  assert.ok(withSaw.length > 0);
-  for (const song of withSaw) {
+  for (const song of songs) {
     const climax = song.markers.find(({ name }) => name === 'climax').beat;
     const arpeggio = song.events.filter(({ channel }) => channel === 'sawArp');
+    assert.ok(arpeggio.length > 0);
     assert.ok(arpeggio.every(({ midi, duration }) => midi <= 70 && duration < 0.25));
     const sweep = song.automation.find(
       ({ channel, param, beat, rampBeats }) =>
         channel === 'sawArp' && param === 'cutoff' && beat >= climax && rampBeats > 1
     );
     assert.ok(sweep);
-  }
-});
-
-test('the filter of the square lead keeps swelling through the climax', () => {
-  const withSwells = songs.filter(({ events }) => events.some(({ channel }) => channel === 'squareLead'));
-  assert.ok(withSwells.length > 0);
-  for (const song of withSwells) {
-    const index = song.markers.findIndex(({ name }) => name === 'climax');
-    const start = song.markers[index].beat;
-    const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
-    const sweeps = song.automation.filter(
-      ({ channel, param, beat, rampBeats }) =>
-        channel === 'squareLead' && param === 'cutoff' && rampBeats > 0 && beat >= start && beat < end
-    );
-    assert.equal(sweeps.length, (end - start) / 8);
   }
 });
 

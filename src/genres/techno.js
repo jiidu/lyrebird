@@ -16,6 +16,7 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
+import { createFigurePlayer } from '../compose/figures.js';
 import { LEAD_GATE_MOTIONS, createKnobMotion } from '../compose/gate.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
@@ -32,16 +33,8 @@ import {
   repeatProgression,
   rootInRange
 } from '../compose/arrangement.js';
-import {
-  BASS_LOW,
-  BASS_STYLES,
-  DRIVING_BASS,
-  HOOVER_LEAD,
-  NOISE_HISS,
-  SIZZLING_HAT,
-  SQUARE_LEAD,
-  bassOpenness
-} from './club-sounds.js';
+import { BASS_LOW, BASS_STYLES, DRIVING_BASS, NOISE_HISS, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
+import { ARPEGGIO_FIGURES, HYPNOTIC_WALKS, SAW_ARP_CHANNEL, SAW_ARP_MOVES, addArpeggio } from './trance-parts.js';
 
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
@@ -154,8 +147,7 @@ const EFFECT_MOVES = {
   rim: { delay: 0.7, longReverb: 0.5 },
   stab: { delay: 0.85, longReverb: 0.7 },
   pad: { phaser: 0.7, delay: 0.5 },
-  squareLead: { phaser: 0.7, delay: 0.75 },
-  hooverLead: { flanger: 0.6, longReverb: 0.5 },
+  sawArp: SAW_ARP_MOVES,
   rollingBass: { flanger: 0.6, delay: 0.35 },
   drivingBass: { phaser: 0.6, delay: 0.35 },
   keysStab: { delay: 0.8, longReverb: 0.6 }
@@ -168,8 +160,7 @@ const ENVELOPE_MOVES = {
   drivingBass: { release: [0.05, 0.15] },
   stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keysStab: { release: [0.5, 1] },
-  squareLead: { attack: [0.01, 0.04], release: [0.2, 0.6] },
-  hooverLead: { attack: [0.008, 0.04], release: [0.12, 0.5] }
+  sawArp: { release: [0.08, 0.4] }
 };
 /**
  * Filter sweeps and LFO wobble: a second layer of moves that runs beside EFFECT_MOVES. cutoff
@@ -210,16 +201,15 @@ const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
 const ACID_CRUSHER = { type: 'crusher', bits: 2, mix: 0 };
 const FLANGER = { type: 'flanger', rate: 0.23, delay: 0.004, depth: 0.0035, feedback: 0.7, mix: 0 };
 const PHASER = { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 };
-/**
- * The ambient moments of successive rounds: the pads' low-pass at the start and the end, in Hz, and what the
- * arpeggiator adds over them: nothing, slow drops into the echo or a quiet run. rates are notes per beat.
- */
-const AMBIENT_MOODS = [
-  { cutoffs: [700, 6000], arp: null },
-  { cutoffs: [900, 4500], arp: { rates: [2, 3, 4, 6], level: 0.5 } },
-  { cutoffs: [5000, 900], arp: null },
-  { cutoffs: [600, 3500], arp: { rates: [1, 2], level: 0.65 } }
+/** The ambient moments of successive rounds: the pads' low-pass at the start and the end, in Hz. */
+const AMBIENT_PAD_CUTOFFS = [
+  [700, 6000],
+  [900, 4500],
+  [5000, 900],
+  [600, 3500]
 ];
+/** Pads alone were dull: the low sequence of trance runs over them, and its filter opens towards the drums, in Hz. */
+const AMBIENT_ARP_CUTOFFS = { ambient: [350, 2600] };
 /** The sections that end in a build-up, and how many bars its roll and its riser take. */
 const BUILD_UP_BARS = {
   acid: { roll: 1, riser: 2 },
@@ -372,9 +362,6 @@ const SHARP_SNARE = {
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
 
-/** What the leads share: out of the bass's way, ducked by the kick and answered by their own echo. */
-const LEAD_CHANNEL = { delay: 0.4, reverb: 0.25, sidechain: 0.6, highpass: 200, minIntensity: 0.6 };
-
 /** Every kick ducks the rest of the mix. */
 const KICK_CHANNEL = { sidechainSource: true, highpass: 28 };
 /** What the basses that take turns with the acid line share: the rumble below them keeps the low end. */
@@ -433,6 +420,7 @@ const CHANNELS = {
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
   keysStab: { instrument: 'electricPiano', volume: -16, ...STAB_CHANNEL },
+  arp: { instrument: 'arpSynth', volume: -9, pan: -0.1, delay: 0.4, reverb: 0.35, highpass: 120 },
   rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
   drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   pad: {
@@ -442,8 +430,7 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
-  squareLead: { instrument: SQUARE_LEAD, volume: -13, ...LEAD_CHANNEL, inserts: [PHASER] },
-  hooverLead: { instrument: HOOVER_LEAD, volume: -10, ...LEAD_CHANNEL, inserts: [FLANGER] },
+  sawArp: { ...SAW_ARP_CHANNEL, volume: -8, sidechain: 0.6, minIntensity: 0.6 },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
@@ -453,7 +440,8 @@ const CHANNELS = {
   impact: { instrument: 'impact', volume: -7, reverb: 0.4 }
 };
 
-const LEAD_CHANNELS = ['squareLead', 'hooverLead'];
+/** Plays the hook as an arpeggio, as in trance: held notes on a square or a hoover stood apart from the rest. */
+const LEAD_CHANNEL = 'sawArp';
 /** C4, in the middle of the mix: higher up, a lead would sound sweet and wear out soon. */
 const LEAD_CENTER = 60;
 const LEAD_HIGHEST = 66;
@@ -547,14 +535,15 @@ export function generateTechno(options = {}) {
   for (const section of sectionsNamed(sections, ...BREAK_SECTIONS)) {
     addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, section.startBar, section.bars, BREAK_OPTIONS);
   }
-  const leadPlaysAt = addLead(builder, {
+  const leadFigure = roundRandom('lead figure').pick(ARPEGGIO_FIGURES);
+  const leadPlayer = createFigurePlayer(builder, seventhTimeline, { [LEAD_CHANNEL]: leadFigure });
+  const leadPlaysAt = addLead(leadPlayer, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.grounded, isLegato: true }),
     repeats: LEAD_REPEATS,
     center: LEAD_CENTER,
     highest: LEAD_HIGHEST,
     chance: LEAD_CHANCE,
-    // One sound for the whole round: the same tune in another voice would sound like another tune.
-    channels: [roundRandom('lead sound').pick(LEAD_CHANNELS)],
+    channels: [LEAD_CHANNEL],
     sections: sectionsNamed(sections, ...LEAD_SECTIONS),
     timeline: seventhTimeline,
     random: roundRandom('lead')
@@ -568,7 +557,6 @@ export function generateTechno(options = {}) {
   addAmbientPads(builder, sectionsNamed(sections, 'ambient'), {
     key,
     round,
-    arpChannel: stabChannel,
     chordRandom: random.fork('ambient chords'),
     arpRandom: roundRandom('ambient arp')
   });
@@ -779,11 +767,11 @@ function addCrashes(builder, section) {
 }
 
 /**
- * A moment of pads without drums or bass: a hiss of noise echoing into the space, a low chord, a higher voicing joining halfway, and a filter that
- * slowly opens until the drums return.
+ * A moment without drums or bass: a hiss of noise echoing into the space, a low chord, a higher voicing joining halfway,
+ * and a low sequence whose filter opens until the drums return.
  */
-function addAmbientPads(builder, sections, { key, round, arpChannel, chordRandom, arpRandom }) {
-  const mood = AMBIENT_MOODS[round % AMBIENT_MOODS.length];
+function addAmbientPads(builder, sections, { key, round, chordRandom, arpRandom }) {
+  const [firstCutoff, lastCutoff] = AMBIENT_PAD_CUTOFFS[round % AMBIENT_PAD_CUTOFFS.length];
   const progressions = PROGRESSIONS.technoAmbient;
   const progression = progressions[(chordRandom.int(0, progressions.length - 1) + round) % progressions.length];
   for (const section of sections) {
@@ -792,9 +780,8 @@ function addAmbientPads(builder, sections, { key, round, arpChannel, chordRandom
     const chords = chordTimeline(key, romans, { startBeat: beatOf(section.startBar), beatsPerChord });
     const timeline = diatonicSevenths(chords, key);
     const lowVoicings = voiceTimeline(timeline, { low: 45, high: 64, voices: 4 });
-    const highVoicings = voiceTimeline(timeline, { low: 62, high: 81, voices: 3 });
+    const highVoicings = voiceTimeline(timeline, { low: 57, high: 74, voices: 3 });
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
-    const [firstCutoff, lastCutoff] = mood.cutoffs;
     const sectionBeats = beatOf(section.bars);
     builder.automate('pad', beatOf(section.startBar), 'cutoff', firstCutoff);
     builder.automate('pad', beatOf(section.startBar) + 1, 'cutoff', lastCutoff, sectionBeats - 1);
@@ -805,18 +792,12 @@ function addAmbientPads(builder, sections, { key, round, arpChannel, chordRandom
       const half = entry.duration / 2;
       builder.chord('pad', entry.beat + half, entry.notes, half, 0.6);
     }
-    if (mood.arp) {
-      const arpVoicings = voiceTimeline(timeline, { low: 60, high: 77, voices: 4 });
-      addRateArp(builder, {
-        channel: arpChannel,
-        // The pads and the hiss have the first chord to themselves.
-        startBeat: beatOf(section.startBar + AMBIENT_BARS_PER_CHORD),
-        beats: sectionBeats - beatsPerChord,
-        chordNotesAt: beat => notesAt(arpVoicings, beat),
-        random: arpRandom,
-        ...mood.arp
-      });
-    }
+    addArpeggio(builder, [section], timeline, {
+      channel: 'arp',
+      walks: HYPNOTIC_WALKS,
+      cutoffs: AMBIENT_ARP_CUTOFFS,
+      random: arpRandom
+    });
   }
 }
 

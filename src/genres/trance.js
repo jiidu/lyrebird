@@ -21,19 +21,12 @@ import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
 import { sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { BASS_LOW, BASS_STYLES, DRIVING_BASS, NOISE_HISS, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 import {
-  BASS_LOW,
-  BASS_STYLES,
-  DRIVING_BASS,
-  NOISE_HISS,
-  SIZZLING_HAT,
-  SQUARE_LEAD,
-  bassOpenness
-} from './club-sounds.js';
-import {
-  ARP_PLACES,
+  ARPEGGIO_FIGURES,
   CLUB_KICK,
   GROOVES,
+  HYPNOTIC_WALKS,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
   SAW_ARP_CHANNEL,
@@ -52,19 +45,11 @@ const BARS_PER_CHORD = 4;
 /** The round draws one of each of these. */
 const KICK_CHANNELS = ['kick', 'softKick'];
 const ARP_CHANNELS = ['arp', 'pluckArp'];
-/** The saw plays the melody only as an arpeggio: its long notes were dull. */
-const LEAD_CHANNELS = ['sawArp', 'squareLead'];
+/** Plays the melody as an arpeggio: the long notes of the saw and the square were dull. */
+const LEAD_CHANNEL = 'sawArp';
 const STAB_CHANNELS = ['stab', 'keysStab'];
 /** The basses of techno without the notes that land on the beat, which belongs to the kick in trance. */
 const TRANCE_BASS_STYLES = BASS_STYLES.map(style => ({ ...style, rhythms: style.rhythms.map(clearTheBeats) }));
-const { ROOT, FIFTH, SEVENTH, OCTAVE } = ARP_PLACES;
-/** Sequences that keep returning to the root. Those that do not fill a bar shift against the beat. */
-const ARP_WALKS = [
-  [ROOT, ROOT, OCTAVE, ROOT, FIFTH, ROOT, SEVENTH, ROOT],
-  [ROOT, OCTAVE, ROOT, ROOT, SEVENTH, ROOT],
-  [ROOT, ROOT, FIFTH, ROOT, ROOT, OCTAVE, ROOT, FIFTH],
-  [ROOT, FIFTH, ROOT, SEVENTH, ROOT, OCTAVE]
-];
 /** The low-pass of the arpeggio over a section, in Hz: [start, end]. */
 const ARP_CUTOFFS = {
   intro: [250, 500],
@@ -85,8 +70,7 @@ const EFFECT_MOVES = {
   pluck: PLUCK_MOVES,
   stab: { delay: 0.85, longReverb: 0.7, phaser: 0.6 },
   keysStab: { delay: 0.8, longReverb: 0.6 },
-  sawArp: SAW_ARP_MOVES,
-  squareLead: { phaser: 0.6, delay: 0.65, longReverb: 0.5 }
+  sawArp: SAW_ARP_MOVES
 };
 const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
@@ -96,8 +80,7 @@ const ENVELOPE_MOVES = {
   gatedChords: { attack: [0.004, 0.05], release: [0.04, 0.3] },
   stab: { attack: [0.003, 0.05], release: [0.25, 0.9] },
   keysStab: { release: [0.5, 1.2] },
-  sawArp: { release: [0.08, 0.4] },
-  squareLead: { release: [0.35, 0.8] }
+  sawArp: { release: [0.08, 0.4] }
 };
 const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
@@ -118,37 +101,12 @@ const GATED_SAWS = {
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
 };
 
-/**
- * The square of the other genres, made to sit in the mix: it falls back while a note is held and rings into the next
- * one. It keeps its hard edge, since without it the melody would drown.
- */
-const WIDE_SQUARE = {
-  ...SQUARE_LEAD,
-  oscillators: [
-    { wave: 'square', unison: 3, spread: 16, width: 0.7 },
-    { wave: 'sawtooth', gain: 0.35 }
-  ],
-  filter: { ...SQUARE_LEAD.filter, frequency: 2600, q: 2, envelope: 1.3, decay: 0.4, sustain: 0.45 },
-  amp: { attack: 0.005, decay: 0.4, sustain: 0.8, release: 0.35 },
-  body: { drive: 3 }
-};
-/** The low-pass of the square in the climax, in Hz: [closed, open]. The saw arpeggio has a sweep of its own. */
-const LEAD_SWELLS = { squareLead: [1800, 10000] };
-
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
 /** Everything above the bass pumps with the kick. */
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
 const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300, inserts: [PHASER] };
-const LEAD_CHANNEL = { delay: 0.35, reverb: 0.4, sidechain: 0.45, highpass: 220 };
-/** More of the room and the pump of the kick than the saw has, so that the lead is not a layer apart. */
-const BLENDED_LEAD_CHANNEL = {
-  ...LEAD_CHANNEL,
-  reverb: 0.55,
-  sidechain: 0.6,
-  inserts: [{ type: 'chorus', mix: 0.35 }, PHASER]
-};
 const CHANNELS = {
   kick: { instrument: CLUB_KICK, volume: -4, ...KICK_CHANNEL },
   softKick: { instrument: 'deepKick', volume: -6, ...KICK_CHANNEL },
@@ -176,7 +134,6 @@ const CHANNELS = {
   stab: { instrument: 'stab', volume: -12, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
   sawArp: SAW_ARP_CHANNEL,
-  squareLead: { instrument: WIDE_SQUARE, volume: -5.5, ...BLENDED_LEAD_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
   pluck: PLUCK_CHANNEL,
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
@@ -209,7 +166,6 @@ export function generateTrance(options = {}) {
   const pickSound = channels => roundRandom(`sound of ${channels[0]}`).pick(channels);
   const seventhTimeline = diatonicSevenths(timeline, key);
   const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true });
-  const leadChannel = pickSound(LEAD_CHANNELS);
 
   const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
   addDrums(builder, partsWithBeat, pickSound(KICK_CHANNELS));
@@ -227,7 +183,7 @@ export function generateTrance(options = {}) {
   }
   addArpeggio(builder, sections, seventhTimeline, {
     channel: pickSound(ARP_CHANNELS),
-    walks: ARP_WALKS,
+    walks: HYPNOTIC_WALKS,
     cutoffs: ARP_CUTOFFS,
     random: roundRandom('arpeggio')
   });
@@ -242,10 +198,9 @@ export function generateTrance(options = {}) {
   }
   addTranceMelody(builder, sections, seventhTimeline, {
     hook,
-    leadChannel,
-    isArpeggiated: leadChannel === 'sawArp',
-    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES),
-    swellCutoffs: LEAD_SWELLS[leadChannel]
+    leadChannel: LEAD_CHANNEL,
+    leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
+    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,

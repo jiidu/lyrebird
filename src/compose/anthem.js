@@ -27,14 +27,14 @@ export function addMelody(builder, { startBar, endBar }, timeline, { hook, chann
 }
 
 /**
- * @param {{hook:object, padChannel:string, softChannel:string, leadChannel:string, approachCutoffs?:number[],
- *   placement?:object}} parts placement: see addMelody.
+ * @param {{hook:object, leadHook?:object, padChannel:string, softChannel:string, leadChannel:string, approachCutoffs?:number[],
+ *   placement?:object}} parts leadHook: the hook as the lead plays it, if that differs. placement: see addMelody.
  */
 export function addAnthemBreakdown(
   builder,
   section,
   timeline,
-  { hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, placement }
+  { hook, leadHook = hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, placement }
 ) {
   const voiced = voiceTimeline(timeline, { low: 50, high: 69, voices: 4 });
   for (const { beat, duration, notes } of chordsIn(voiced, section)) {
@@ -49,7 +49,7 @@ export function addAnthemBreakdown(
     placement
   });
   addMelody(builder, { startBar: middleBar, endBar }, timeline, {
-    hook,
+    hook: leadHook,
     channel: leadChannel,
     level: APPROACH_LEVEL,
     placement

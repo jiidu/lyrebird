@@ -268,7 +268,7 @@ const CHANNELS = {
   kick: { instrument: 'softKick', volume: -5 },
   crash: { instrument: 'crash', volume: -2, reverb: 0.3 },
   pianoComp: { instrument: 'piano', volume: -3, ...COMP_CHANNEL },
-  guitarComp: { instrument: JAZZ_GUITAR, volume: -1, ...COMP_CHANNEL },
+  guitarComp: { instrument: 'nylonGuitar', volume: -1, ...COMP_CHANNEL },
   keysComp: { instrument: 'electricPiano', volume: -7, ...COMP_CHANNEL },
   vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL, inserts: [{ ...VIBRATO, mix: 0.35 }] },
   pianoSolo: { instrument: 'piano', volume: 4, ...SOLO_CHANNEL },

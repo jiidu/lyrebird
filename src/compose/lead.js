@@ -48,20 +48,16 @@ const LYRICAL_RHYTHMS = [
   'X... .... x.x. ....  X... .... .... ....',
   '.... X.x. x... ....  X... .... .... ....'
 ];
-/** Five notes in two bars: enough to carry a whole section, still few enough to sing. */
+/** Three or four notes in two bars: enough to carry a whole section, still few enough to follow at once. */
 const ANTHEM_RHYTHMS = [
-  'X..x ..x. X... ....  X... .... .... ....',
-  'X... x..x ..x. ....  X... .... .... ....',
-  'X..x ..X. ..x. ....  X... .... .... ....',
-  'X... ..x. x... x...  X... .... .... ....',
-  'X... x... ..x. x...  X... .... .... ....',
-  '..X. x... X... ..x.  X... .... .... ....',
-  'X..x .... X... x...  X... .... .... ....',
-  'X... ..x. x... ....  X... ..x. .... ....',
-  'X..x ..x. .... ....  X... x... .... ....',
-  'X... .... x..x ....  X..x .... .... ....',
-  '..X. ..x. ..x. ....  X... ..x. .... ....',
-  'X... x... .... x...  ..X. x... .... ....'
+  'X... x... x... ....  X... .... .... ....',
+  'X..x ..x. .... ....  X... .... .... ....',
+  'X... ..x. x... ....  X... .... .... ....',
+  'X... .... x..x ....  X... .... .... ....',
+  '..X. x... x... ....  X... .... .... ....',
+  'X... x... .... x...  X... .... .... ....',
+  'X... .... x... ....  X... .... .... ....',
+  'X..x .... .... ....  X... .... .... ....'
 ];
 /** On the beat, like the even ones, but the line may also hurry over its beginning or start late. */
 const STEADY_RHYTHMS = [
@@ -91,16 +87,16 @@ const HYPNOTIC_MOOD = {
 };
 /** The characters a hook can have: its rhythms, and which notes of the chord it is made of. */
 export const HOOK_MOODS = {
-  /** Around the third, the note that makes a chord sound happy or sad. */
-  tender: {
+  /** Off the beat and around the seventh, which gives an edge that a tune on the third would not have. */
+  restless: {
     rhythms: SYNCOPATED_RHYTHMS,
     openings: [
-      [FIFTH, THIRD],
-      [THIRD, FIFTH],
-      [ROOT, THIRD],
-      [THIRD, THIRD],
       [FIFTH, SEVENTH],
       [SEVENTH, FIFTH],
+      [ROOT, SEVENTH],
+      [SEVENTH, ROOT],
+      [FIFTH, ROOT],
+      [THIRD, SEVENTH],
       [ROOT, FIFTH]
     ],
     openEndings: [FIFTH, SEVENTH],
@@ -124,26 +120,21 @@ export const HOOK_MOODS = {
     openEndings: [THIRD, FIFTH, SEVENTH],
     restfulEndings: [ROOT, THIRD]
   },
-  /** The tune of a whole section: a longer line that circles the third. */
+  /** The tune of a whole section: it keeps to the root and the seventh, as broken triads sound naive. */
   anthem: {
     rhythms: ANTHEM_RHYTHMS,
     openings: [
-      [THIRD, THIRD, FIFTH, THIRD],
-      [FIFTH, FIFTH, THIRD, FIFTH],
-      [ROOT, THIRD, FIFTH, THIRD],
-      [FIFTH, THIRD, ROOT, THIRD],
-      [THIRD, ROOT, THIRD, FIFTH],
-      [ROOT, ROOT, THIRD, FIFTH],
-      [THIRD, FIFTH, FIFTH, THIRD],
-      [ROOT, FIFTH, THIRD, ROOT],
-      [FIFTH, ROOT, THIRD, FIFTH],
-      [THIRD, FIFTH, ROOT, THIRD],
-      [FIFTH, FIFTH, FIFTH, THIRD],
-      [ROOT, ROOT, ROOT, FIFTH],
-      [FIFTH, THIRD, THIRD, ROOT]
+      [ROOT, SEVENTH, ROOT],
+      [ROOT, ROOT, SEVENTH],
+      [ROOT, THIRD, ROOT],
+      [ROOT, ROOT, THIRD],
+      [FIFTH, SEVENTH, ROOT],
+      [FIFTH, FIFTH, SEVENTH],
+      [SEVENTH, ROOT, SEVENTH],
+      [THIRD, ROOT, SEVENTH]
     ],
-    openEndings: [FIFTH],
-    restfulEndings: [ROOT, THIRD]
+    openEndings: [FIFTH, SEVENTH],
+    restfulEndings: [ROOT]
   }
 };
 /** D4. */
@@ -156,6 +147,8 @@ const LAST_NOTE_STEPS = 8;
 /** Tied notes reach the next one, and the last one of a half rings almost until the other half. */
 const LEGATO_SHARE = 1;
 const LEGATO_LAST_NOTE_STEPS = 14;
+/** How many notes of the statement a developed answer begins with. */
+const KNOWN_NOTES = 2;
 const DEFAULT_CHANCE = 0.5;
 const VELOCITY = 0.9;
 /** A 16th note at techno's tempo. */
@@ -169,20 +162,27 @@ const HOOK_PATTERN_BARS = 4;
  * @param {number} [options.stepBeats] How long a step of the rhythm is: longer at fast tempos, so that the tune stays calm.
  * @param {object} [options.mood] One of HOOK_MOODS.
  * @param {boolean} [options.isLegato] Ties every note to the next one; otherwise long notes leave a silence behind.
+ * @param {boolean} [options.develops] The answer goes on with a new idea after its first notes, instead of repeating the
+ *   rhythm of the statement.
  * @returns {{bars:number, notes:Array<object>}} The melody as notes of whatever chord sounds when it is played.
  */
 export function createHook(
   random,
-  { stepBeats = DEFAULT_STEP_BEATS, mood = HOOK_MOODS.tender, isLegato = false } = {}
+  { stepBeats = DEFAULT_STEP_BEATS, mood = HOOK_MOODS.restless, isLegato = false, develops = false } = {}
 ) {
   const rhythm = parsePattern(random.pick(mood.rhythms));
   const opening = random.pick(mood.openings);
-  const halves = [random.pick(mood.openEndings), random.pick(mood.restfulEndings)].map(ending => [...opening, ending]);
+  const [openEnding, restfulEnding] = [random.pick(mood.openEndings), random.pick(mood.restfulEndings)];
+  const line = opening.slice(0, rhythm.length - 1);
+  const statement = { rhythm, tones: [...line, openEnding] };
+  const answer = develops
+    ? developedAnswer(random, mood, { rhythm, opening: line, ending: restfulEnding })
+    : { rhythm, tones: [...line, restfulEnding] };
   const lastNoteSteps = isLegato ? LEGATO_LAST_NOTE_STEPS : LAST_NOTE_STEPS;
   const share = isLegato ? LEGATO_SHARE : NOTE_SHARE;
-  const notes = halves.flatMap((tones, half) =>
-    rhythm.map(({ step, velocity }, index) => {
-      const nextStep = rhythm[index + 1]?.step ?? 2 * STEPS_PER_BAR;
+  const notes = [statement, answer].flatMap(({ rhythm: hits, tones }, half) =>
+    hits.map(({ step, velocity }, index) => {
+      const nextStep = hits[index + 1]?.step ?? 2 * STEPS_PER_BAR;
       return {
         offset: (half * 2 * STEPS_PER_BAR + step) * stepBeats,
         duration: Math.min(lastNoteSteps, nextStep - step) * stepBeats * share,
@@ -195,6 +195,18 @@ export function createHook(
     bars: (HOOK_PATTERN_BARS * STEPS_PER_BAR * stepBeats) / BEATS_PER_BAR,
     notes,
     isAroundRoot: mood.isAroundRoot ?? false
+  };
+}
+
+/** Begins with the first notes of the statement, so that it is known again, and goes on with another rhythm and line. */
+function developedAnswer(random, mood, { rhythm, opening, ending }) {
+  const known = rhythm.slice(0, KNOWN_NOTES);
+  const newHits = parsePattern(random.pick(mood.rhythms)).filter(({ step }) => step > known.at(-1).step);
+  const newOpening = random.pick(mood.openings);
+  const newTones = newHits.map((_, index) => newOpening[index % newOpening.length]);
+  return {
+    rhythm: [...known, ...newHits],
+    tones: [...opening.slice(0, KNOWN_NOTES), ...newTones.slice(0, -1), ending]
   };
 }
 

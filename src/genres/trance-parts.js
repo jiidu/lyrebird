@@ -61,6 +61,14 @@ const APPROACH_CUTOFFS = [250, 4000];
 
 /** The places among a seventh chord's intervals. The third, which would make the sequence sweet, is not used. */
 export const ARP_PLACES = { ROOT: 0, FIFTH: 2, SEVENTH: 3, OCTAVE: 4 };
+const { ROOT, FIFTH, SEVENTH, OCTAVE } = ARP_PLACES;
+/** Sequences that keep returning to the root. Those that do not fill a bar shift against the beat. */
+export const HYPNOTIC_WALKS = [
+  [ROOT, ROOT, OCTAVE, ROOT, FIFTH, ROOT, SEVENTH, ROOT],
+  [ROOT, OCTAVE, ROOT, ROOT, SEVENTH, ROOT],
+  [ROOT, ROOT, FIFTH, ROOT, ROOT, OCTAVE, ROOT, FIFTH],
+  [ROOT, FIFTH, ROOT, SEVENTH, ROOT, OCTAVE]
+];
 /** G2: the sequence belongs just above the bass. */
 const ARP_LOW = 43;
 /** 16ths with an accent that goes its own way over the beat. */
@@ -72,22 +80,24 @@ const ARP_LEVELS = { climax: 0.8, breakdown: 0.6 };
 
 /** The low-pass of the lead over the first half of a climax, in Hz. */
 const CLIMAX_LEAD_CUTOFFS = [700, 9000];
-/** The figure (see compose/figures.js) of a lead that plays the hook in 16ths. */
-const ARPEGGIO_FIGURE = {
+/** What the figures (see compose/figures.js) of a lead that plays the hook in 16ths have in common. */
+const ARPEGGIO = {
   stepBeats: STEP_BEATS,
-  tuneEvery: 3,
-  places: [ARP_PLACES.ROOT, ARP_PLACES.FIFTH, ARP_PLACES.ROOT, ARP_PLACES.SEVENTH],
   reach: 8,
   share: ARP_SHARE,
   tuneLevel: 1,
   betweenLevel: 0.7,
   extraAt: beat => ({ cutoffScale: hookArpOpenness(beat), arpRate: ARP_RATE })
 };
+/** The same lead in every song would wear out, so it has several ways to break the hook. */
+export const ARPEGGIO_FIGURES = [
+  { ...ARPEGGIO, tuneEvery: 3, places: [ROOT, FIFTH, ROOT, SEVENTH] },
+  { ...ARPEGGIO, tuneEvery: 4, places: [ROOT, ROOT, FIFTH, SEVENTH] },
+  { ...ARPEGGIO, tuneEvery: 3, places: [FIFTH, SEVENTH, ROOT] },
+  { ...ARPEGGIO, tuneEvery: 2, places: [ROOT, FIFTH, SEVENTH] }
+];
 const HOOK_ARP_SWEEP_BEATS = 16;
 const HOOK_ARP_SWEEP_OCTAVES = 1.1;
-
-/** A lead's filter opens and closes once in this time, which is one round of the hook. */
-const LEAD_SWELL_BEATS = 16;
 
 const ROLL_BARS = 4;
 const LONGEST_RISER_BARS = 8;
@@ -198,19 +208,12 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
  * @param {object} options
  * @param {object} options.hook
  * @param {string} options.leadChannel
- * @param {boolean} [options.isArpeggiated] The lead plays the hook broken into 16ths, and its filter opens over the
- *   first half of a climax.
- * @param {object|null} [options.pluckFigure] How the pluck plays the hook, see compose/figures.js.
- * @param {[number, number]|null} [options.swellCutoffs] If given, the lead's low-pass swells between these in the
- *   climaxes, in Hz: [closed, open].
+ * @param {object} options.leadFigure One of ARPEGGIO_FIGURES: how the lead breaks the hook into 16ths. Its filter opens
+ *   over the first half of a climax.
+ * @param {object} options.pluckFigure How the pluck plays the hook, see compose/figures.js.
  */
-export function addTranceMelody(
-  builder,
-  sections,
-  timeline,
-  { hook, leadChannel, isArpeggiated = false, pluckFigure = null, swellCutoffs = null }
-) {
-  const figures = { pluck: pluckFigure, [leadChannel]: isArpeggiated ? ARPEGGIO_FIGURE : null };
+export function addTranceMelody(builder, sections, timeline, { hook, leadChannel, leadFigure, pluckFigure }) {
+  const figures = { pluck: pluckFigure, [leadChannel]: leadFigure };
   const player = createFigurePlayer(builder, timeline, figures);
   for (const section of sectionsNamed(sections, 'breakdown')) {
     addAnthemBreakdown(player, section, timeline, {
@@ -225,26 +228,11 @@ export function addTranceMelody(
   for (const section of sectionsNamed(sections, 'climax')) {
     const { startBar, endBar } = section;
     addMelody(player, section, timeline, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
-    if (swellCutoffs) {
-      addFilterSwells(builder, leadChannel, { start: beatOf(startBar), end: beatOf(endBar) }, swellCutoffs);
-    }
-    if (isArpeggiated) {
-      const [closed, open] = CLIMAX_LEAD_CUTOFFS;
-      builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
-      // The jump to the first cutoff takes a moment, and the sweep starts after it.
-      const sweepStart = beatOf(startBar) + STEP_BEATS;
-      builder.automate(leadChannel, sweepStart, 'cutoff', open, beatOf((startBar + endBar) / 2) - sweepStart);
-    }
-  }
-}
-
-function addFilterSwells(builder, channel, { start, end }, [closed, open]) {
-  const rampBeats = LEAD_SWELL_BEATS / 2;
-  builder.automate(channel, start, 'cutoff', closed);
-  for (let beat = start; beat < end; beat += LEAD_SWELL_BEATS) {
+    const [closed, open] = CLIMAX_LEAD_CUTOFFS;
+    builder.automate(leadChannel, beatOf(startBar), 'cutoff', closed);
     // The jump to the first cutoff takes a moment, and the sweep starts after it.
-    builder.automate(channel, beat + STEP_BEATS, 'cutoff', open, rampBeats - STEP_BEATS);
-    builder.automate(channel, beat + rampBeats, 'cutoff', closed, rampBeats);
+    const sweepStart = beatOf(startBar) + STEP_BEATS;
+    builder.automate(leadChannel, sweepStart, 'cutoff', open, beatOf((startBar + endBar) / 2) - sweepStart);
   }
 }
 

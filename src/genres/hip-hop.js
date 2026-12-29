@@ -150,21 +150,13 @@ const ROUND_BASS = {
   body: { drive: 2 },
   gain: 0.45
 };
-/** The strings of a jazz guitar, played softly near the neck. */
-const MELLOW_GUITAR = {
-  ...INSTRUMENT_PRESETS.funkGuitar,
-  brightness: 0.35,
-  decay: 1.6,
-  pickPosition: 0.3,
-  maxSeconds: 2.5,
-  release: 0.3,
-  body: { filters: [{ type: 'peaking', frequency: 350, q: 0.8, gain: 3 }] }
-};
 /** A double bass sampled from the same old record. */
 const PLUCKED_BASS = {
-  ...MELLOW_GUITAR,
+  ...INSTRUMENT_PRESETS.nylonGuitar,
   brightness: 0.12,
   decay: 1.2,
+  pickPosition: 0.3,
+  maxSeconds: 2.5,
   release: 0.12,
   stereoSpread: 0,
   body: {
@@ -214,7 +206,7 @@ const CHANNELS = {
   keysLoop: { instrument: 'electricPiano', volume: -7, ...LOOP_CHANNEL },
   pianoLoop: { instrument: 'piano', volume: -6, ...LOOP_CHANNEL },
   vibesLoop: { instrument: 'vibraphone', volume: -7, ...LOOP_CHANNEL },
-  guitarLoop: { instrument: MELLOW_GUITAR, volume: 4, ...LOOP_CHANNEL },
+  guitarLoop: { instrument: 'nylonGuitar', volume: 4, ...LOOP_CHANNEL },
   strings: { instrument: 'strings', volume: -5, ...LAYER_CHANNEL },
   choir: { instrument: 'choir', volume: -10, ...LAYER_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, ...LAYER_CHANNEL },

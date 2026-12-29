@@ -6,25 +6,22 @@ import { generateSong } from '../../src/genres/index.js';
 
 /** A sixth: anything wider is hard to sing back. */
 const WIDEST_STEP = 9;
+/** A lead with only short notes breaks the melody into an arpeggio, which may leap. */
+const LONGEST_ARPEGGIO_NOTE = 0.5;
 const LEADS = {
-  techno: ['squareLead', 'hooverLead'],
   liquidDrumAndBass: ['sawLead', 'keysLead'],
   hardstyle: ['sawLead', 'wideLead'],
-  trance: ['squareLead'],
-  rallyHouse: ['keysLead', 'sawLead'],
-  psytrance: ['squareLead']
+  rallyHouse: ['keysLead', 'sawLead']
 };
 /** These treat every phrase as a new start, which may begin at any height. */
-const REPEATING_GENRES = ['techno', 'hardstyle', 'trance', 'rallyHouse', 'psytrance'];
+const REPEATING_GENRES = ['hardstyle', 'rallyHouse'];
 const PHRASE_BEATS = 16;
 const phraseOf = beat => Math.floor(beat / PHRASE_BEATS);
 const RANGES = {
-  techno: [48, 66],
   liquidDrumAndBass: [62, 74],
-  hardstyle: [57, 71],
-  trance: [46, 66],
-  rallyHouse: [51, 67],
-  psytrance: [46, 66]
+  // The melody itself keeps to 57-71; the notes of its arpeggio reach a little further.
+  hardstyle: [48, 73],
+  rallyHouse: [51, 67]
 };
 
 test('a hook has few notes, and its answer begins like its statement but ends differently', () => {
@@ -36,6 +33,25 @@ test('a hook has few notes, and its answer begins like its statement but ends di
     assert.deepEqual(answer.slice(0, 2), statement.slice(0, 2));
     assert.notDeepEqual(answer.at(-1), statement.at(-1));
   }
+});
+
+test('a hook that develops begins its answer like its statement and goes on in another way', () => {
+  const beatsPerHalf = 8;
+  let changed = 0;
+  for (let seed = 0; seed < 50; seed++) {
+    const { notes } = createHook(createRandom(seed), { mood: HOOK_MOODS.anthem, isLegato: true, develops: true });
+    const [statement, answer] = [0, 1].map(half =>
+      notes
+        .filter(({ offset }) => Math.floor(offset / beatsPerHalf) === half)
+        .map(({ offset, tone }) => `${tone}@${offset % beatsPerHalf}`)
+    );
+    assert.deepEqual(answer.slice(0, 2), statement.slice(0, 2));
+    changed += answer.slice(2, -1).join() === statement.slice(2, -1).join() ? 0 : 1;
+    notes
+      .slice(1)
+      .forEach(({ offset }, index) => assert.ok(notes[index].offset + notes[index].duration <= offset, 'no overlap'));
+  }
+  assert.ok(changed > 40, `${changed} answers go on differently`);
 });
 
 test('new songs seldom share their melody, whatever its mood', () => {
@@ -58,6 +74,9 @@ for (const [genre, channels] of Object.entries(LEADS)) {
         const melody = events.filter(event => event.channel === channel);
         count += melody.length;
         assert.ok(melody.every(({ midi }) => midi >= low && midi <= high));
+        if (melody.every(({ duration }) => duration <= LONGEST_ARPEGGIO_NOTE)) {
+          continue;
+        }
         melody.slice(1).forEach(({ midi, beat }, index) => {
           const startsOver = REPEATING_GENRES.includes(genre) && phraseOf(beat) !== phraseOf(melody[index].beat);
           const step = startsOver ? 0 : Math.abs(midi - melody[index].midi);
@@ -73,7 +92,12 @@ test('the techno arpeggiator is silent while a lead plays', () => {
   for (let round = 0; round < 24; round++) {
     const { events } = generateSong('techno', { seed: 6, form: 'short', round });
     const phraseOf = event => Math.floor((event.beat + 1e-6) / 16);
-    const leadPhrases = new Set(events.filter(event => LEADS.techno.includes(event.channel)).map(phraseOf));
-    assert.ok(!events.some(event => event.arpRate && leadPhrases.has(phraseOf(event))), `round ${round}`);
+    const leadPhrases = new Set(events.filter(event => event.channel === 'sawArp').map(phraseOf));
+    assert.ok(
+      !events.some(
+        event => event.arpRate && ['stab', 'keysStab'].includes(event.channel) && leadPhrases.has(phraseOf(event))
+      ),
+      `round ${round}`
+    );
   }
 });

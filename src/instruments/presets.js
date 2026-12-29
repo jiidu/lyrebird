@@ -249,6 +249,26 @@ const ORCHESTRA = {
     },
     gain: 0.4
   },
+  /** Soft strings plucked with the fingertips over the sound hole: hardly any pick, and a warm wooden box. */
+  nylonGuitar: {
+    category: 'orchestral',
+    engine: 'rendered',
+    model: 'pluck',
+    brightness: 0.1,
+    decay: 1.6,
+    pickPosition: 0.42,
+    maxSeconds: 3,
+    damped: true,
+    release: 0.3,
+    layers: 3,
+    body: {
+      filters: [
+        { type: 'peaking', frequency: 220, q: 1, gain: 3 },
+        { type: 'lowpass', frequency: 1300, q: 0.5 }
+      ]
+    },
+    gain: 0.4
+  },
   flute: {
     category: 'orchestral',
     engine: 'synth',

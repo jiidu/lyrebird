@@ -78,7 +78,7 @@ may play the same code a little differently, because the algorithms keep changin
 ## What is in it
 
 - **Techno.** Three kicks that never skip a beat, rolling and driving basses that an acid line visits, chopped breakbeats, growling reese
-  bass, dub stabs, lead hooks and ambient moments, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
+  bass, dub stabs, lead hooks and ambient moments with a low sequence, at 128–134 bpm. Every seed composes a different song, about five minutes long or, in the
   short form, about one minute.
 - **Drum and bass.** Two-step beats with ghost notes and a chopped break on top, and a clean sub under a rolling
   or a dark bass that stays close to one note, and dark held chords, at 172–176 bpm.

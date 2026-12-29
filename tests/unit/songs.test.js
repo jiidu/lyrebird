@@ -168,14 +168,14 @@ test('techno turns the effects of its layers up bar by bar and back down on the 
   assert.ok(!raisedInAmbient.includes('openHat'), 'a silent layer gets none');
 });
 
-test('the ambient part of the short techno form is pads after a hiss of noise, without a beat', () => {
+test('the ambient part of the short techno form is pads and a sequence after a hiss of noise, without a beat', () => {
   const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
   const [ambient, peak] = ['ambient', 'peak'].map(name => song.markers.find(marker => marker.name === name).beat);
   const longestBuildUp = 16;
   const channels = song.events
     .filter(event => event.beat >= ambient && event.beat < peak - longestBuildUp)
     .map(event => event.channel);
-  assert.deepEqual([...new Set(channels)].sort(), ['hiss', 'pad']);
+  assert.deepEqual([...new Set(channels)].sort(), ['arp', 'hiss', 'pad']);
 });
 
 test('the techno kick keeps the beat, sometimes hits twice and fills every eighth bar', () => {
@@ -208,35 +208,27 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
   }
 });
 
-const TECHNO_LEADS = ['squareLead', 'hooverLead'];
+const TECHNO_LEADS = ['sawArp'];
 const TECHNO_BASSES = ['acid', 'rollingBass', 'drivingBass'];
 const TECHNO_STABS = ['stab', 'keysStab'];
-const PITCHED = ['rumble', 'reese', 'pad', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
+const PITCHED = ['rumble', 'reese', 'pad', 'arp', ...TECHNO_BASSES, ...TECHNO_STABS, ...TECHNO_LEADS];
 /** A song whose bassline is the acid line from beginning to end. */
 const ACID_SONG = { ...AMBIENT_IN_THE_MIDDLE, bassline: 'acid' };
 
-test('a lead visits techno for eight bars at a time, in one voice per round, playing its hook twice', () => {
+test('a lead visits techno for eight bars at a time, as an arpeggio that plays its hook twice', () => {
+  const hookBeats = 16;
   const songs = Array.from({ length: 30 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
-  const heard = new Set();
   let visits = 0;
   for (const { events } of songs) {
     const leads = events.filter(event => TECHNO_LEADS.includes(event.channel));
-    const voices = new Set(leads.map(event => event.channel));
-    voices.forEach(voice => heard.add(voice));
-    assert.ok(voices.size <= 1, 'one voice');
-    // The notes of a hook are tied together, and a visit has two hooks of six notes.
-    assert.equal(leads.length % 12, 0);
-    for (let start = 0; start < leads.length; start += 12) {
-      const visit = leads.slice(start, start + 12).map(({ beat }) => beat - leads[start].beat);
-      assert.deepEqual(
-        visit.slice(6),
-        visit.slice(0, 6).map(beat => beat + 16)
-      );
-      visits++;
-    }
+    assert.ok(leads.every(({ duration }) => duration < 0.25));
+    const beatsByHook = Map.groupBy(leads, ({ beat }) => Math.floor(beat / hookBeats));
+    const rhythms = [...beatsByHook.values()].map(notes => notes.map(({ beat }) => beat % hookBeats).join());
+    assert.equal(rhythms.length % 2, 0);
+    assert.ok(new Set(rhythms).size <= 1, 'the hook stays the same');
+    visits += rhythms.length / 2;
   }
   assert.ok(visits > 5);
-  assert.deepEqual([...heard].sort(), [...TECHNO_LEADS].sort());
 });
 
 test('every techno part plays notes of the key, and the acid, bass and stabs share the same chord', () => {
@@ -392,7 +384,9 @@ test('the techno acid gate moves between short and full notes, but never clips a
 
 test('the techno arpeggiator breaks the stab chords into single notes and changes speed on every beat', () => {
   const rounds = [0, 1, 2, 3].map(round => generateSong('techno', { seed: 6, form: 'short', round }));
-  const arpeggios = rounds.map(song => song.events.filter(event => event.arpRate));
+  const arpeggios = rounds.map(song =>
+    song.events.filter(event => event.arpRate && TECHNO_STABS.includes(event.channel))
+  );
   assert.ok(arpeggios.some(notes => notes.length > 0));
   for (const [index, notes] of arpeggios.entries()) {
     const stabs = rounds[index].events.filter(event => TECHNO_STABS.includes(event.channel));
@@ -423,10 +417,8 @@ test('the ambient part of the techno rounds moves, varies and never follows anot
     assert.notEqual(ambientOf(song).beat, previous.beat, 'the place changes every round');
     assert.ok(previous.end < song.lengthBeats || ambientOf(song).beat > 0, 'two never play back to back');
   });
-  const hasArp = song => TECHNO_STABS.some(channel => has(song, channel));
-  assert.ok(rounds.some(hasArp) && !rounds.every(hasArp));
   for (const song of rounds) {
-    assert.ok(has(song, 'pad') && has(song, 'hiss'));
+    assert.ok(has(song, 'pad') && has(song, 'hiss') && has(song, 'arp'), 'the quiet part never stands still');
     assert.ok(!TECHNO_KICKS.some(channel => has(song, channel)) && !has(song, 'acid'));
   }
 });
@@ -472,7 +464,7 @@ test('the basslines and leads of techno stay below the heights that listeners tu
     const highestOf = channels =>
       Math.max(0, ...events.filter(event => channels.includes(event.channel)).map(event => event.midi));
     assert.ok(highestOf(TECHNO_BASSES) <= 65, `seed ${seed}: bass ${highestOf(TECHNO_BASSES)}`);
-    assert.ok(highestOf(TECHNO_LEADS) <= 66, `seed ${seed}: lead ${highestOf(TECHNO_LEADS)}`);
+    assert.ok(highestOf(TECHNO_LEADS) <= 70, `seed ${seed}: lead ${highestOf(TECHNO_LEADS)}`);
   }
 });
 
