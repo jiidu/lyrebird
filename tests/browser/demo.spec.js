@@ -297,14 +297,18 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('> option')).toHaveText(['Trance', 'Rally house', 'Psychedelic trance']);
+  await expect(genre.locator('> option')).toHaveText([
+    'Trance',
+    'Rally house',
+    'Psychedelic trance',
+    'Hip hop',
+    'Jazz'
+  ]);
   await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText([
     'Techno',
     'Drum and bass',
     'Liquid drum and bass',
-    'Hardstyle',
-    'Hip hop',
-    'Jazz'
+    'Hardstyle'
   ]);
   await expect(status).toContainText('Now playing');
 
@@ -329,7 +333,7 @@ test('the page opens with a finished genre', async ({ page }) => {
   // The largest value that Math.random gives picks the last genre on offer, and zero the first.
   for (const [random, name] of [
     [0, 'lyre-5'],
-    [0.999, 'lyre-7']
+    [0.999, 'lyre-9']
   ]) {
     await page.addInitScript(value => (Math.random = () => value), random);
     await page.goto('/demo/index.html');
@@ -466,7 +470,7 @@ test('opening and reloading the page brings a new song, also after a link to a s
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[567]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-[5-9]\.\d{1,6}\.\d$/);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }
