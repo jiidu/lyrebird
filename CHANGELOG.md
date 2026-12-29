@@ -5,6 +5,20 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.84
+
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Trance and Psychedelic trance have lost their square lead. The saw arpeggio plays the melody in every song, and it has
+    four ways to do it.
+  - Techno's lead is the same arpeggio, in place of the held notes of the square and the hoover. Its quiet part has simpler
+    chords, and a low sequence runs through it.
+  - Hardstyle is a little faster and begins with more energy. Its melodies are simpler and darker, with shorter notes
+    that are often broken into an arpeggio, its chords begin at home, and the wide lead melts into the rest.
+  - Liquid drum and bass has darker chords and a melody with more edge, played in short notes in the
+    breakdown on an electric piano that barks a little.
+  - The guitar chords of Hip hop and Jazz are played on a soft nylon guitar.
+  - Rally house has lost the one chord progression that nobody liked.
+
 ## 0.2.83
 
 - Changes after more song ratings and comments, so older song codes of these genres play other music now:
