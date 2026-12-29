@@ -5,6 +5,10 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.86
+
+- The explosion sound effect no longer carries an inaudible drift that could push the sound off its centre.
+
 ## 0.2.85
 
 - Hip hop and Jazz have left "Work in progress", since most of their rated songs were liked. The page may now open with

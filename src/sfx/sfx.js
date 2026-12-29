@@ -15,6 +15,7 @@ import { disconnectWhenEnded, TIME_CONSTANTS_TO_SILENCE } from '../dsp/envelope.
  * frequency → frequencyEnd over the layer's duration (exponential sweep). steps: semitone offsets
  * played one after another every stepTime seconds (arpeggios). filter: optional, with its own sweep.
  * at: start offset in seconds. drive: saturation. volume: 0–1.
+ * highpass: optional, in Hz: takes away the rumble below it, after the drive.
  */
 const DEFAULT_LAYER = {
   wave: 'square',
@@ -28,6 +29,7 @@ const DEFAULT_LAYER = {
   stepTime: 0.06,
   vibrato: null,
   filter: null,
+  highpass: null,
   drive: 0,
   at: 0,
   noiseColor: 'white'
@@ -89,7 +91,9 @@ export const SFX_PRESETS = {
       release: 1,
       noiseColor: 'pink',
       filter: { type: 'lowpass', frequency: 3500, frequencyEnd: 120, q: 1.2 },
-      drive: 2
+      drive: 2,
+      // Pink noise drifts slowly up and down: nobody hears it, but it pushes the whole sound off its centre.
+      highpass: 30
     },
     { wave: 'sine', frequency: 110, frequencyEnd: 32, duration: 0.8, volume: 0.9, release: 0.6, drive: 2.5 }
   ],
@@ -295,6 +299,14 @@ function playLayer(context, destination, layer, start, volume, pitchFactor) {
     current.connect(saturator);
     current = saturator;
     nodes.push(saturator);
+  }
+  if (layer.highpass) {
+    const highpass = context.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = layer.highpass;
+    current.connect(highpass);
+    current = highpass;
+    nodes.push(highpass);
   }
   const gain = context.createGain();
   const peak = layer.volume * volume;
