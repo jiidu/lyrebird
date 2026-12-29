@@ -13,6 +13,7 @@ import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
+import { RINGING_FIGURES, createFigurePlayer } from '../compose/figures.js';
 import { addGaps } from '../compose/gaps.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addHook, addLead, createHook } from '../compose/lead.js';
@@ -299,6 +300,14 @@ const SHORT_SAW_LEAD = {
   amp: { attack: 0.004, decay: 0.25, sustain: 0.55, release: 0.2 },
   vibrato: null
 };
+/** The electric piano of liquid, struck harder: more of its bark and its tines, so that it is not too sweet. */
+const BARKING_KEYS = {
+  ...INSTRUMENT_PRESETS.electricPiano,
+  index: 2.4,
+  indexSustain: 0.25,
+  tine: { ratio: 14, index: 0.7, decay: 0.08 }
+};
+const KEYS_SATURATION = { type: 'saturation', drive: 4, mix: 0.45 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
@@ -331,13 +340,13 @@ const CHANNELS = {
   darkBass: { instrument: DARK_BASS, volume: -10, ...MID_BASS, inserts: [PHASER] },
   // Short chords with room between them: the echo and the chorus tie them to the pads.
   keys: {
-    instrument: 'electricPiano',
-    volume: -11.5,
+    instrument: BARKING_KEYS,
+    volume: -13.5,
     delay: 0.65,
     reverb: 0.4,
     sidechain: 0.5,
     highpass: 250,
-    inserts: [{ type: 'chorus', mix: 0.35 }]
+    inserts: [KEYS_SATURATION, { type: 'chorus', mix: 0.35 }]
   },
   pad: {
     instrument: 'warmPad',
@@ -358,7 +367,7 @@ const CHANNELS = {
   },
   darkStab: { instrument: 'stab', volume: -6, delay: 0.6, reverb: 0.4, sidechain: 0.5, highpass: 250 },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
-  keysLead: { instrument: 'electricPiano', volume: -4, ...LEAD_CHANNEL },
+  keysLead: { instrument: BARKING_KEYS, volume: -6, ...LEAD_CHANNEL, inserts: [KEYS_SATURATION] },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
@@ -414,6 +423,7 @@ function swellingCutoff(beat) {
 export function generateDrumAndBass(options = {}) {
   return compose(options, {
     title: 'Drum and bass',
+    modes: ['minor', 'minor', 'phrygian'],
     dropStyles: random => random.shuffle(PLAIN_STYLES),
     progressions: PROGRESSIONS.drumAndBass,
     isMelodic: false
@@ -424,6 +434,8 @@ export function generateDrumAndBass(options = {}) {
 export function generateLiquidDrumAndBass(options = {}) {
   return compose(options, {
     title: 'Liquid drum and bass',
+    // Its chords lean on the minor dominant, which the Phrygian mode does not have.
+    modes: 'minor',
     dropStyles: () => LIQUID_STYLES,
     progressions: PROGRESSIONS.liquidDrumAndBass,
     isMelodic: true
@@ -434,14 +446,14 @@ export function generateLiquidDrumAndBass(options = {}) {
  * dropStyles gives the styles that the drops take in turns, from round to round too. isMelodic adds the hook, and the
  * gaps in the hats that go with it: a plain bassline needs an unbroken beat.
  */
-function compose(options, { title, dropStyles, progressions, isMelodic }) {
+function compose(options, { title, modes, dropStyles, progressions, isMelodic }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, romans, builder, finish } = startGenreSong(options, {
     genre: 'drumAndBass',
     title,
     keys: ['F', 'F#', 'G', 'E', 'A', 'D'],
-    mode: ['minor', 'minor', 'phrygian'],
+    mode: modes,
     tempos: [172, 174, 174, 176],
     form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions,
@@ -486,7 +498,8 @@ function compose(options, { title, dropStyles, progressions, isMelodic }) {
   addOpeningPads(builder, beatless, timeline);
   if (isMelodic) {
     const hook = createHook(roundRandom('hook'), { stepBeats: HOOK_STEP_BEATS });
-    introduceHook(builder, beatless, timeline, hook);
+    const keysFigure = roundRandom('keys figure').pick(RINGING_FIGURES);
+    introduceHook(createFigurePlayer(builder, timeline, { keys: keysFigure }), beatless, timeline, hook);
     addLead(builder, {
       hook,
       channels: LEAD_CHANNELS,
@@ -640,7 +653,7 @@ function addOpeningPads(builder, sections, timeline) {
   }
 }
 
-/** An electric piano plays the hook at the end of the sections, so that it is known when a drop brings it back. */
+/** An electric piano plays the hook, broken into short notes, at the end of the sections, so that it is known when a drop brings it back. */
 function introduceHook(builder, sections, timeline, hook) {
   for (const section of sections) {
     const startBar = section.endBar - hook.bars;

@@ -67,11 +67,27 @@ test('the breakdown introduces the melody of the climax, and the raw part shouts
     // The breakdown breaks the notes of the melody into figures, which start with the notes themselves.
     const introduced = rhythmOf(['keys', 'pluck'], breakdown);
     const melody = rhythmOf(LEADS, climax);
-    assert.ok([...melody].every(beat => introduced.has(beat)));
-    assert.ok(introduced.size > melody.size);
+    const shouted = rhythmOf(SCREECHES, partsNamed(song, 'raw')[0]);
+    assert.ok([...shouted].every(beat => introduced.has(beat) && melody.has(beat)));
+    assert.ok(introduced.size > shouted.size);
     for (const raw of partsNamed(song, 'raw')) {
       assert.equal(eventsIn(song, LEADS, raw).length, 0);
-      assert.deepEqual(rhythmOf(SCREECHES, raw), rhythmOf(LEADS, climax));
+      assert.deepEqual(rhythmOf(SCREECHES, raw), shouted);
+    }
+  }
+});
+
+test('a song that opens with the raw part or the reverse bass begins with energy', () => {
+  const SHORT_ROLL_BEATS = 8;
+  for (let seed = 0; seed < 12; seed++) {
+    const song = generateSong('hardstyle', { seed, form: 'short' });
+    const [start, end] = [0, SHORT_ROLL_BEATS];
+    assert.ok(eventsIn(song, ['clap'], [start, end]).length > 0);
+    if (song.markers[0].name === 'raw') {
+      assert.ok(eventsIn(song, HARD_KICKS, [start, end]).length > SHORT_ROLL_BEATS, 'a roll within two bars');
+    } else {
+      const cutoff = song.automation.find(({ channel, param }) => channel === 'reverseBass' && param === 'cutoff');
+      assert.ok(cutoff.value >= 2000);
     }
   }
 });

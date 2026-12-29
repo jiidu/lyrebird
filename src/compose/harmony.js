@@ -7,15 +7,12 @@ import { diatonicSeventh, parseRoman, voiceChord } from '../core/theory.js';
  * to the first).
  */
 export const PROGRESSIONS = {
-  /** Beatless moments over a techno beat: more movement than the beat allows, never leaving the key. */
+  /** Beatless moments: away from the tonic and back, since listeners found the chords that wandered further bad. */
   technoAmbient: [
-    ['i', 'VI', 'III', 'VII'],
-    ['VI', 'VII', 'i', 'i'],
-    ['i', 'iv', 'VI', 'VII'],
-    ['VI', 'iv', 'i', 'VII'],
-    ['iv', 'VI', 'i', 'VII'],
-    ['i', 'VII', 'VI', 'iv'],
-    ['i', 'III', 'iv', 'VI']
+    ['i', 'iv', 'i', 'v'],
+    ['i', 'VI', 'i', 'iv'],
+    ['i', 'iv', 'i', 'VI'],
+    ['i', 'VI', 'iv', 'i']
   ],
   /** Slow to leave the tonic: listeners turned down every plain drum and bass song whose chords kept moving. */
   drumAndBass: [
@@ -24,23 +21,22 @@ export const PROGRESSIONS = {
     ['i', 'i', 'iv', 'i'],
     ['i', 'i', 'VI', 'iv']
   ],
-  /** Moody and singable, for the pads of a liquid drop. */
+  /**
+   * Around the minor tonic and its minor dominant, the moves that listeners liked best in rally house and hip hop. The
+   * rounds of pop songs, by way of the relative major or the minor fourth, were heard as naive.
+   */
   liquidDrumAndBass: [
-    ['i', 'VI', 'III', 'VII'],
-    ['i', 'i', 'VI', 'VII'],
-    ['i', 'iv', 'VI', 'VII'],
-    ['VI', 'VII', 'i', 'i'],
-    ['i', 'VII', 'VI', 'iv']
+    ['i', 'i', 'VI', 'v'],
+    ['i', 'iv', 'i', 'v'],
+    ['i', 'v', 'iv', 'v'],
+    ['i', 'i', 'VI', 'VII']
   ],
-  /** Minor keys that keep reaching for their relative major: uplifting without sounding merry. */
+  /** They begin at home: most songs that set out from another chord were turned down, and the first of these never was. */
   hardstyle: [
-    ['VI', 'VII', 'i', 'i'],
-    ['i', 'VI', 'III', 'VII'],
-    ['VI', 'III', 'VII', 'i'],
     ['i', 'VII', 'VI', 'VII'],
-    ['VI', 'iv', 'i', 'VII'],
     ['i', 'i', 'VI', 'VII'],
-    ['i', 'iv', 'VI', 'VII']
+    ['i', 'VI', 'i', 'VII'],
+    ['i', 'VII', 'i', 'VI']
   ],
   /** Dark and hypnotic: they stay on the minor tonic and never rest on the relative major. */
   trance: [
@@ -60,7 +56,7 @@ export const PROGRESSIONS = {
   rallyHouse: [
     ['i', 'i', 'iv', 'iv'],
     ['i', 'iv', 'i', 'v'],
-    ['i', 'VII', 'iv', 'i'],
+    ['i', 'v', 'iv', 'v'],
     ['i', 'i', 'VI', 'v'],
     ['iv', 'i', 'iv', 'v']
   ],
