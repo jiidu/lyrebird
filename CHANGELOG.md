@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.85
+
+- Hip hop and Jazz have left "Work in progress", since most of their rated songs were liked. The page may now open with
+  either of them.
+
 ## 0.2.84
 
 - Changes after more song ratings and comments, so older song codes of these genres play other music now:

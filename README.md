@@ -68,7 +68,7 @@ The algorithms that the demo page plays have names. **lyre-1** is the endless on
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
 `rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The menu keeps lyre-1,
-lyre-2, lyre-3, lyre-4, lyre-8 and lyre-9 under "Work in progress" until they sound better.
+lyre-2, lyre-3 and lyre-4 under "Work in progress" until they sound better.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
