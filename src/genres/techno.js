@@ -80,7 +80,7 @@ const DOUBLE_KICKS = [
   'X...X..XX...X...'
 ];
 const DOUBLE_KICK_BARS = 4;
-const DOUBLE_KICK_CHANCE = 0.3;
+const DOUBLE_KICK_CHANCE = 0.45;
 /** Fills that end every eighth bar: double kicks on several beats. Like every kick pattern, they never skip a beat. */
 const KICK_FILLS = ['X...X...X..XX..X', 'X...X..XX..XXX..', 'X..XX...XX..X..X', 'X...XX..X..XX..X'];
 const KICK_FILL_BARS = 8;
@@ -374,7 +374,7 @@ const CHANNELS = {
   punchKick: { instrument: 'punchKick', volume: -3, ...KICK_CHANNEL },
   deepKick: { instrument: 'deepKick', volume: -3, ...KICK_CHANNEL },
   rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
-  clap: { instrument: 'clap', volume: -11, reverb: 0.15 },
+  clap: { instrument: 'clap', volume: -9.5, reverb: 0.15 },
   closedHat: { instrument: 'closedHat', volume: -13, pan: 0.15 },
   openHat: { instrument: SIZZLING_HAT, volume: 6, pan: -0.1, reverb: 0.08, inserts: [FLANGER] },
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
@@ -382,17 +382,17 @@ const CHANNELS = {
   rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4, inserts: [CRUSHER] },
   conga: { instrument: 'conga', volume: -20, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
   cowbell: { instrument: 'cowbell', volume: -12, pan: 0.35, delay: 0.3, minIntensity: 0.4 },
-  tom: { instrument: 'tom', volume: -14, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
+  tom: { instrument: 'tom', volume: -12.5, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
   // Thinned out below, so the straight kick keeps the low end to itself.
-  breakKick: { instrument: 'breakKick', volume: -9, highpass: 110 },
+  breakKick: { instrument: 'breakKick', volume: -7.5, highpass: 110 },
   breakSnare: {
     instrument: SHARP_SNARE,
-    volume: -5,
+    volume: -3.5,
     highpass: 160,
     reverb: 0.06,
     inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, DISTORTION, CRUSHER, FLANGER]
   },
-  breakHat: { instrument: BREAK_HAT, volume: -15, pan: 0.15, lowpass: 9000, inserts: [CRUSHER] },
+  breakHat: { instrument: BREAK_HAT, volume: -13.5, pan: 0.15, lowpass: 9000, inserts: [CRUSHER] },
   acid: {
     instrument: SNARLING_ACID,
     volume: -7,
