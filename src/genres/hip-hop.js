@@ -3,7 +3,7 @@
  *   intro → verse → chorus → breakdown → verse → chorus → outro
  * A heavy kick and snare swing behind the beat, and over them runs a two-bar loop of dusty minor chords, as if it had
  * been sampled from an old record. The verse leaves room, as it would for a rapper; the chorus adds a held layer and a
- * short, low hook. The breakdown takes the drums away and muffles the loop.
+ * low, dark riff, at times on the gliding synth of the west coast. The breakdown takes the drums away and muffles the loop.
  */
 
 import { PROGRESSIONS, chordAt, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -11,8 +11,6 @@ import { addBuildUp } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addGaps } from '../compose/gaps.js';
-import { HOOK_MOODS, createHook } from '../compose/lead.js';
-import { addMelody } from '../compose/anthem.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern, patternLength } from '../music/notation.js';
 import { chordsIn, formByTurns, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
@@ -84,9 +82,13 @@ const LOOPS = [
 const LOOP_SHARE = 0.95;
 /** A hand never lands on every key at once. */
 const STRUM_BEATS = 0.015;
-const LOOP_CHANNELS = ['keysLoop', 'pianoLoop', 'vibesLoop', 'guitarLoop'];
+const LOOP_CHANNELS = ['keysLoop', 'pianoLoop', 'vibesLoop'];
 const LAYER_CHANNELS = ['strings', 'choir', 'pad'];
-const LEAD_CHANNELS = ['keysLead', 'vibesLead', 'pluckLead'];
+const LEAD_CHANNELS = ['keysLead', 'vibesLead', 'whineLead'];
+/** The lead that slides from note to note. */
+const GLIDING_LEAD = 'whineLead';
+/** Low, so that the loop is dark. */
+const LOOP_RANGE = { low: 48, high: 65 };
 const BASS_CHANNELS = ['roundBass', 'deepBass'];
 /** The loop's low-pass in Hz where it is muffled and where it is open. */
 const MUFFLED_CUTOFF = 700;
@@ -98,8 +100,67 @@ const LONGEST_BASS_BEATS = 1.5;
 /** Mostly the root: the other notes only lean on it. Places among the chord's intervals. */
 const BASS_TONES = [0, 0, 0, 0, 2, 3];
 
-/** From A3 up: a hook to nod to rather than to whistle. */
-const LEAD_PLACEMENT = { range: { low: 57, high: 72 } };
+/**
+ * Four-bar riffs as [beat, semitones from the tonic]. They keep to the minor pentatonic scale of the key while the chords
+ * change under them, as a sampled riff does: tunes that followed every chord were heard as bad melodies. Every other bar
+ * is one held note, a seventh or a fifth, which fits all the chords that can be under it.
+ */
+const RIFFS = [
+  [
+    [0, 0],
+    [1.5, 3],
+    [2.5, 0],
+    [4, -2],
+    [8, 0],
+    [9.5, 3],
+    [10.5, 5],
+    [12, -2]
+  ],
+  [
+    [0, 3],
+    [1.5, 0],
+    [4, -5],
+    [8, 3],
+    [9.5, 5],
+    [10.5, 3],
+    [12, -2]
+  ],
+  [
+    [0.5, 0],
+    [1, 0],
+    [2.5, 3],
+    [4, -2],
+    [8.5, 0],
+    [9, 0],
+    [10.5, 3],
+    [12, -5]
+  ],
+  [
+    [0, 0],
+    [3, 0],
+    [3.5, -2],
+    [4, -5],
+    [8, 0],
+    [11, 3],
+    [11.5, 0],
+    [12, -2]
+  ],
+  [
+    [0, 0],
+    [0.5, -2],
+    [1, 0],
+    [4, -2],
+    [8, 0],
+    [8.5, -2],
+    [9, 3],
+    [12, -5]
+  ]
+];
+const RIFF_BARS = 4;
+const LONGEST_RIFF_BEATS = 3;
+const RIFF_VELOCITY = 0.85;
+/** The tonic of the riff is within an octave from A3. */
+const RIFF_LOW = 57;
 
 const RHYTHM_GAPS = {
   closedHat: { chance: 0.3, gaps: ['beat', 'notes'] },
@@ -109,19 +170,17 @@ const EFFECT_MOVES = {
   keysLoop: { delay: 0.5, phaser: 0.5 },
   pianoLoop: { delay: 0.5, longReverb: 0.4 },
   vibesLoop: { delay: 0.5, longReverb: 0.4 },
-  guitarLoop: { delay: 0.5, phaser: 0.5 },
   snare: { longReverb: 0.4 },
   keysLead: { delay: 0.6, longReverb: 0.5 },
   vibesLead: { delay: 0.6, longReverb: 0.5 },
-  pluckLead: { delay: 0.6, longReverb: 0.5 }
+  whineLead: { delay: 0.6, longReverb: 0.5 }
 };
 const EFFECT_MOVE_CHANCE = 0.3;
 /** Attack and release in seconds. */
 const ENVELOPE_MOVES = {
   keysLoop: { attack: [0.002, 0.03], release: [0.4, 0.9] },
   pianoLoop: { attack: [0.002, 0.03], release: [0.35, 0.8] },
-  vibesLoop: { release: [0.6, 1.2] },
-  guitarLoop: { attack: [0.002, 0.02], release: [0.3, 0.8] }
+  vibesLoop: { release: [0.6, 1.2] }
 };
 
 /** A kick from a worn drum break: short, thick and a little overdriven. */
@@ -169,6 +228,29 @@ const DUSKY_VIBES = {
   strike: { amplitude: 0.03, decay: 0.01, cutoffRatio: 2 },
   body: { filters: [{ type: 'lowpass', frequency: 1400, q: 0.5 }] }
 };
+/** Closer to the struck metal of a real electric piano than to a synth: fewer overtones, and a wooden case around them. */
+const WOODEN_KEYS = {
+  ...INSTRUMENT_PRESETS.electricPiano,
+  index: 1.1,
+  indexSustain: 0.1,
+  tine: { ratio: 14, index: 0.3, decay: 0.05 },
+  body: {
+    filters: [
+      { type: 'peaking', frequency: 240, q: 0.9, gain: 3 },
+      { type: 'lowpass', frequency: 3000, q: 0.5 }
+    ]
+  }
+};
+/** The thin synth that whines over the hip hop of the west coast, kept low and dark. */
+const WHINE = {
+  engine: 'synth',
+  oscillators: [{ wave: 'sine' }, { wave: 'sawtooth', gain: 0.3 }],
+  filter: { frequency: 1300, q: 1.2, envelope: 0.4, decay: 0.3, sustain: 0.6, keyTrack: 0.4 },
+  amp: { attack: 0.02, decay: 0.3, sustain: 0.85, release: 0.25 },
+  vibrato: { rate: 5.2, depth: 12, delay: 0.35, fadeIn: 0.4 },
+  glide: 0.09,
+  gain: 0.2
+};
 
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 900, depth: 600, mix: 0 };
 /** What makes the loop sound sampled: a light crush and the wow of a worn record. */
@@ -204,16 +286,15 @@ const CHANNELS = {
   crash: { instrument: 'crash', volume: -6, reverb: 0.3 },
   roundBass: { instrument: ROUND_BASS, volume: -11, ...BASS_CHANNEL },
   deepBass: { instrument: DEEP_BASS, volume: -11, ...BASS_CHANNEL },
-  keysLoop: { instrument: 'electricPiano', volume: -7, ...LOOP_CHANNEL },
+  keysLoop: { instrument: WOODEN_KEYS, volume: -9, ...LOOP_CHANNEL },
   pianoLoop: { instrument: 'piano', volume: -6, ...LOOP_CHANNEL },
   vibesLoop: { instrument: DUSKY_VIBES, volume: -8, ...LOOP_CHANNEL },
-  guitarLoop: { instrument: 'nylonGuitar', volume: 4, ...LOOP_CHANNEL },
   strings: { instrument: 'strings', volume: -5, ...LAYER_CHANNEL },
   choir: { instrument: 'choir', volume: -10, ...LAYER_CHANNEL },
   pad: { instrument: 'warmPad', volume: -6, ...LAYER_CHANNEL },
   keysLead: { instrument: 'electricPiano', volume: -4, ...LEAD_CHANNEL },
   vibesLead: { instrument: 'vibraphone', volume: -4, ...LEAD_CHANNEL },
-  pluckLead: { instrument: 'pluck', volume: 1, ...LEAD_CHANNEL },
+  whineLead: { instrument: WHINE, volume: -8.5, ...LEAD_CHANNEL },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -10, reverb: 0.3 }
 };
 
@@ -225,7 +306,8 @@ export function generateHipHop(options = {}) {
     genre: 'hipHop',
     title: 'Hip hop',
     keys: ['C', 'D', 'E', 'F', 'G', 'A'],
-    mode: ['minor', 'minor', 'dorian'],
+    // The major sixth of the Dorian mode made half of its songs too cheerful.
+    mode: 'minor',
     tempos: [86, 88, 90, 92, 94],
     form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
     progressions: PROGRESSIONS.hipHop,
@@ -256,11 +338,7 @@ export function generateHipHop(options = {}) {
   addLoop(builder, sections, chords, { channel: loopChannel, rhythm: roundRandom('loop').pick(LOOPS) });
   const choruses = sectionsNamed(sections, 'chorus');
   addLayer(builder, choruses, chords, pickSound(LAYER_CHANNELS));
-  const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true });
-  const leadChannel = pickSound(LEAD_CHANNELS);
-  for (const chorus of choruses) {
-    addMelody(builder, chorus, chords, { hook, channel: leadChannel, placement: LEAD_PLACEMENT });
-  }
+  addRiff(builder, choruses, key, { channel: pickSound(LEAD_CHANNELS), riff: roundRandom('riff').pick(RIFFS) });
   addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
@@ -312,7 +390,7 @@ function addBass(builder, sections, timeline, { channel, kicks, random }) {
 }
 
 function addLoop(builder, sections, timeline, { channel, rhythm }) {
-  const voiced = voiceTimeline(timeline, { low: 52, high: 69, voices: 4 });
+  const voiced = voiceTimeline(timeline, { ...LOOP_RANGE, voices: 4 });
   const hits = heldHits(rhythm);
   forEachRepeat(sections, patternLength(rhythm) * STEP_BEATS, start => {
     for (const { offset, beats, velocity } of hits) {
@@ -359,6 +437,19 @@ function addLayer(builder, sections, timeline, channel) {
       builder.chord(channel, beat, notes, duration, LAYER_VELOCITY);
     }
   }
+}
+
+function addRiff(builder, sections, { tonicPc }, { channel, riff }) {
+  const tonic = rootInRange({ rootPc: tonicPc }, RIFF_LOW);
+  forEachRepeat(sections, beatOf(RIFF_BARS), start => {
+    riff.forEach(([offset, interval], index) => {
+      const nextOffset = riff[index + 1]?.[0] ?? beatOf(RIFF_BARS);
+      const duration = Math.min(nextOffset - offset, LONGEST_RIFF_BEATS);
+      const slides = channel === GLIDING_LEAD && index > 0;
+      const extra = slides ? { glideFrom: tonic + riff[index - 1][1] } : {};
+      builder.note(channel, start + offset, tonic + interval, duration, RIFF_VELOCITY, extra);
+    });
+  });
 }
 
 function addTransitions(builder, sections) {

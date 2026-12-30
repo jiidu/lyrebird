@@ -62,12 +62,11 @@ export const PROGRESSIONS = {
     ['i', 'i', 'VI', 'v'],
     ['iv', 'i', 'iv', 'v']
   ],
-  /** Two bars that go around and around, as a loop from an old record does. */
+  /** Around the minor dominant: eight of the nine rated songs on the first of these were liked, the best of all. */
   hipHop: [
-    ['i', 'iv'],
-    ['i', 'VI'],
-    ['i', 'VII', 'VI', 'v'],
     ['i', 'v', 'iv', 'v'],
+    ['i', 'i', 'iv', 'v'],
+    ['i', 'i', 'VI', 'v'],
     ['VI', 'v', 'i', 'i']
   ],
   /** Eight bars that lead back to the minor tonic by way of its dominant. */
