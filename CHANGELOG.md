@@ -5,6 +5,18 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.88
+
+- Writing a comment on a song no longer makes the music stutter. The page did too much work at every key.
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Hip hop is darker and closer to the old school. Its choruses have low riffs that stay the same while the chords change,
+    at times on a gliding west coast synth. The loop plays lower, the electric piano sounds more acoustic, and the
+    guitar, the pluck and the brighter chords are gone.
+  - Jazz is faster, 134–158 bpm. The trumpet is much softer, the horns slur their notes and lead from one phrase to the
+    next, and the guitar chords sound more like a real wooden guitar.
+  - Hardstyle has a melody over the reverse bass too, its lead and keys come forward, and its bass no longer leaps up.
+  - Techno has stronger claps, toms and breaks, and its kick doubles more often.
+
 ## 0.2.87
 
 - Drum and bass has left "Work in progress", since its latest rated songs were liked. The page may now open with it.
