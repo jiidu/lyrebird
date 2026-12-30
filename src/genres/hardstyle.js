@@ -3,7 +3,7 @@
  *   intro → reverse bass → breakdown → climax → raw → outro
  * The kick is the main instrument: a punch and a long distorted tail that is tuned to the chords, so that it is the
  * bassline as well, with hardly any other drums around it. The reverse bass part looks back to the early 2000s: a short
- * kick, answered by a bass that swells up between the beats. The breakdown leaves the melody alone with the chords, the
+ * kick, answered by a bass that swells up between the beats, while a soft sound hints at the melody. The breakdown leaves the melody alone with the chords, the
  * climax plays it with wide saws over the kick (the euphoric side of the genre), and the raw part lets screeches shout it.
  * Only the breakdown has chords: elsewhere the kick and the bass carry the harmony alone.
  */
@@ -123,8 +123,10 @@ const LEAD_FIGURES = [
     .slice(0, 2)
     .map(figure => ({ ...figure, reach: LEAD_REACH }))
 ];
-/** Who plays the melody first, alone over the chords. */
-const BREAKDOWN_CHANNELS = ['keys', 'pluck'];
+/** Who plays the melody first: softly over the reverse bass, and then alone over the chords. */
+const SOFT_CHANNELS = ['keys', 'pluck'];
+/** Without it the reverse bass part sounded empty. */
+const HINT_LEVEL = 0.65;
 
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
@@ -245,13 +247,13 @@ const KICK_CHANNEL = {
 };
 /** Everything melodic makes way for the kick, which fills the spectrum from the bottom to the top. */
 const LEAD_CHANNEL = { delay: 0.25, reverb: 0.35, sidechain: 0.4, highpass: 250 };
-/** Deeper in the room and in the pump of the kick, so that the wide lead is not a layer apart. */
+/** Deeper in the room than the other lead, so that the wide one is not a layer apart. */
 const BLENDED_LEAD_CHANNEL = {
   ...LEAD_CHANNEL,
   delay: 0.4,
   reverb: 0.5,
   longReverb: 0.15,
-  sidechain: 0.55,
+  sidechain: 0.45,
   inserts: [{ type: 'chorus', mix: 0.35 }]
 };
 const SCREECH_CHANNEL = {
@@ -265,7 +267,7 @@ const SCREECH_CHANNEL = {
     { type: 'phaser', rate: 0.4, stages: 4, frequency: 1300, depth: 1100, mix: 0 }
   ]
 };
-const BREAKDOWN_CHANNEL = { delay: 0.35, reverb: 0.45, highpass: 150 };
+const SOFT_CHANNEL = { delay: 0.35, reverb: 0.45, sidechain: 0.35, highpass: 150 };
 
 const CHANNELS = {
   kick: { instrument: 'hardKick', volume: -4, ...KICK_CHANNEL },
@@ -285,13 +287,13 @@ const CHANNELS = {
   ride: { instrument: 'ride', volume: -7, pan: 0.2, minIntensity: 0.5 },
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.25 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
-  sawLead: { instrument: SAW_LEAD, volume: -1, ...LEAD_CHANNEL },
-  wideLead: { instrument: WIDE_LEAD, volume: 0, ...BLENDED_LEAD_CHANNEL },
+  sawLead: { instrument: SAW_LEAD, volume: 1, ...LEAD_CHANNEL },
+  wideLead: { instrument: WIDE_LEAD, volume: 2.5, ...BLENDED_LEAD_CHANNEL },
   screech: { instrument: SCREECH, volume: -12, ...SCREECH_CHANNEL },
   vowelScreech: { instrument: VOWEL_SCREECH, volume: -12, ...SCREECH_CHANNEL },
   pad: { instrument: 'warmPad', volume: -7, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
-  keys: { instrument: 'electricPiano', volume: -6, ...BREAKDOWN_CHANNEL },
-  pluck: { instrument: STRONG_PLUCK, volume: -9.5, ...BREAKDOWN_CHANNEL },
+  keys: { instrument: 'electricPiano', volume: -2.5, ...SOFT_CHANNEL },
+  pluck: { instrument: STRONG_PLUCK, volume: -8, ...SOFT_CHANNEL },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
@@ -325,6 +327,8 @@ export function generateHardstyle(options = {}) {
   const leadFigure = roundRandom('lead figure').pick(LEAD_FIGURES);
   const leadHook = leadFigure ? hook : shortHook;
   const leadChannel = roundRandom('lead sound').pick(LEAD_CHANNELS);
+  const softChannel = roundRandom('breakdown sound').pick(SOFT_CHANNELS);
+  const softFigure = roundRandom('breakdown figure').pick(RINGING_FIGURES);
   const kickRandom = roundRandom('kicks');
   const kicks = { climax: kickRandom.pick(CLIMAX_KICKS), raw: kickRandom.pick(RAW_KICKS) };
 
@@ -337,11 +341,11 @@ export function generateHardstyle(options = {}) {
       cutoffs: isOpening(section) ? OPENING_BASS_CUTOFFS : REVERSE_BASS_CUTOFFS,
       random: roundRandom('reverse bass')
     });
+    const player = createFigurePlayer(builder, chords, { [softChannel]: softFigure });
+    addMelody(player, section, chords, { hook, channel: softChannel, level: HINT_LEVEL, placement: LEAD_PLACEMENT });
   }
   for (const section of sectionsNamed(sections, 'breakdown')) {
-    const softChannel = roundRandom('breakdown sound').pick(BREAKDOWN_CHANNELS);
-    const figure = roundRandom('breakdown figure').pick(RINGING_FIGURES);
-    const player = createFigurePlayer(builder, chords, { [softChannel]: figure, [leadChannel]: leadFigure });
+    const player = createFigurePlayer(builder, chords, { [softChannel]: softFigure, [leadChannel]: leadFigure });
     addAnthemBreakdown(player, section, chords, {
       hook,
       leadHook,
@@ -430,7 +434,9 @@ function addReverseBass(builder, section, timeline, { cutoffs, random }) {
     hits.forEach(({ step, steps }, index) => {
       const beat = beatOf(bar) + step * STEP_BEATS;
       const isTurn = index === hits.length - 1;
-      const midi = isTurn ? turnNote(chordAt(timeline, beat)) : rootInRange(chordAt(timeline, beat), KICK_LOW);
+      const chord = chordAt(timeline, beat);
+      const nextChord = chordAt(timeline, beatOf(bar + REVERSE_BASS_BARS));
+      const midi = isTurn ? turnNote(chord, nextChord) : rootInRange(chord, KICK_LOW);
       // A bass note never runs into the next one or into the kick.
       const room = Math.min(
         steps,
@@ -442,11 +448,17 @@ function addReverseBass(builder, section, timeline, { cutoffs, random }) {
   }
 }
 
-/** The last note of the bass's phrase leans on the seventh below the root, or on the fifth above if that is too low. */
-function turnNote(chord) {
+/**
+ * The last note of the bass's phrase is already the root of the next chord. If the chord stays, it leans on the seventh
+ * below the root, or stays too if that is too low: a leap up to the fifth sounded naive.
+ */
+function turnNote(chord, nextChord) {
   const root = rootInRange(chord, KICK_LOW);
+  if (nextChord.rootPc !== chord.rootPc) {
+    return rootInRange(nextChord, KICK_LOW);
+  }
   const seventhBelow = root + chord.intervals[3] - SEMITONES_PER_OCTAVE;
-  return seventhBelow >= KICK_LOW ? seventhBelow : root + chord.intervals[2];
+  return seventhBelow >= KICK_LOW ? seventhBelow : root;
 }
 
 function withShortNotes(hook) {

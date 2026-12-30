@@ -249,22 +249,24 @@ const ORCHESTRA = {
     },
     gain: 0.4
   },
-  /** Soft strings plucked with the fingertips over the sound hole: hardly any pick, and a warm wooden box. */
+  /** Strings plucked with the fingertips over the sound hole: the air and the top of a wooden box ring with them. */
   nylonGuitar: {
     category: 'orchestral',
     engine: 'rendered',
     model: 'pluck',
-    brightness: 0.1,
-    decay: 1.6,
-    pickPosition: 0.42,
+    brightness: 0.2,
+    decay: 1.9,
+    pickPosition: 0.3,
     maxSeconds: 3,
     damped: true,
-    release: 0.3,
+    release: 0.45,
     layers: 3,
     body: {
       filters: [
-        { type: 'peaking', frequency: 220, q: 1, gain: 3 },
-        { type: 'lowpass', frequency: 1300, q: 0.5 }
+        { type: 'peaking', frequency: 110, q: 1.5, gain: 3 },
+        { type: 'peaking', frequency: 210, q: 1.5, gain: 4 },
+        { type: 'peaking', frequency: 420, q: 2, gain: 2 },
+        { type: 'lowpass', frequency: 1900, q: 0.5 }
       ]
     },
     gain: 0.4

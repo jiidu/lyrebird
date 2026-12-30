@@ -92,8 +92,8 @@ may play the same code a little differently, because the algorithms keep changin
 - **Rally house.** The house music of PlayStation-era rally games: a shuffled 909 beat, a bouncing bass, piano and synth
   stabs over deep minor chords, a chopped break, and the sound of the console itself.
 - **Hip hop.** Boom bap at 86–94 bpm: a heavy, swinging kick and snare under a two-bar loop of dusty minor chords, with a
-  held layer and a short hook in the chorus.
-- **Jazz.** A small combo at 122–138 bpm: a walking double bass, a swinging ride and brushes, short chords, and soloists on
+  held layer and a low, dark riff in the chorus.
+- **Jazz.** A small combo at 134–158 bpm: a walking double bass, a swinging ride and brushes, short chords, and soloists on
   trumpet, saxophone, vibraphone, piano or guitar who take turns with a theme and phrases that answer each other.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and

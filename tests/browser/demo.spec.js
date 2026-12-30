@@ -462,6 +462,15 @@ test('rated songs are remembered, can be played again and are ready to send to G
   expect(errors).toEqual([]);
 });
 
+test('a comment that is still being written survives a reload', async ({ page }) => {
+  await page.goto('/demo/index.html?song=lyre-2.6.2');
+  await page.getByRole('button', { name: 'Good song' }).click();
+  const comment = page.getByRole('textbox', { name: 'What did you like in lyre-2.6.2?' });
+  await comment.pressSequentially('The bass');
+  await page.goto('/demo/index.html?song=lyre-2.6.2');
+  await expect(comment).toHaveValue('The bass');
+});
+
 test('opening and reloading the page brings a new song, also after a link to a song', async ({ page }) => {
   const field = page.getByRole('textbox', { name: 'Song code' });
   await page.goto('/demo/index.html?song=lyre-1.6.1&genre=Techno&tempo=140&version=0.0.1');

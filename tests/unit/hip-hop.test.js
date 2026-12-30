@@ -4,9 +4,9 @@ import { createKey } from '../../src/core/theory.js';
 import { generateSong } from '../../src/genres/index.js';
 
 const BASSES = ['roundBass', 'deepBass'];
-const LOOPS = ['keysLoop', 'pianoLoop', 'vibesLoop', 'guitarLoop'];
+const LOOPS = ['keysLoop', 'pianoLoop', 'vibesLoop'];
 const LAYERS = ['strings', 'choir', 'pad'];
-const LEADS = ['keysLead', 'vibesLead', 'pluckLead'];
+const LEADS = ['keysLead', 'vibesLead', 'whineLead'];
 /** The looseness of the players and the swing move a note by less than this many beats. */
 const LOOSENESS = 0.03;
 const songs = [1, 2, 3, 6].flatMap(seed => [
@@ -74,5 +74,21 @@ test('every pitched part plays notes of the key', () => {
     const { events } = generateSong('hipHop', { seed: 6, round, key: 'F', mode: 'minor', form: 'short' });
     const outside = events.find(({ channel, midi }) => pitched.includes(channel) && !keyNotes.has(midi % 12));
     assert.equal(outside, undefined, `round ${round}`);
+  }
+});
+
+test('the riff of the chorus stays the same while the chords change, and ends its halves on a held note', () => {
+  const RIFF_BEATS = 16;
+  for (const song of songs) {
+    for (const chorus of sectionsOf(song).filter(({ name }) => name === 'chorus')) {
+      const notes = eventsIn(song, LEADS, chorus);
+      const riffAt = start =>
+        eventsIn({ events: notes }, LEADS, { start, end: start + RIFF_BEATS }).map(({ midi }) => midi);
+      for (let start = chorus.start; start < chorus.end; start += RIFF_BEATS) {
+        assert.deepEqual(riffAt(start), riffAt(chorus.start));
+      }
+      assert.ok(notes.every(({ midi }) => midi >= 52 && midi <= 73));
+      assert.ok(notes.at(-1).duration >= 2);
+    }
   }
 });

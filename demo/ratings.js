@@ -9,6 +9,8 @@ const STORAGE_KEY = 'lyrebird-likes';
 const NEW_ISSUE_URL = 'https://github.com/jiidu/lyrebird/issues/new';
 /** GitHub refuses addresses of about 8000 characters, so a report has only as many songs as fit into this. */
 const LONGEST_ADDRESS = 7000;
+/** How long the writer of a comment has to pause before it is stored: storing at every key made the music stutter. */
+const STORING_DELAY_MS = 500;
 /** What the comment field asks about a song with each verdict. */
 const QUESTIONS = { good: 'What did you like in', bad: 'What did you not like in' };
 const VERDICTS = { good: 'These songs sound good:', bad: 'These songs do not sound good:' };
@@ -81,15 +83,30 @@ export function setUpRatings({
   let commentedCode = null;
   /** The song that was showing when a comment was confirmed: the confirmation goes away with it. */
   let confirmedDuring = null;
+  /** The timer that will store a comment that is being written, or null. */
+  let pendingStore = null;
 
   const isOf = (rating, code) => rating.code === code && rating.version === version;
   const unreported = () => ratings.filter(({ isReported }) => !isReported);
   /** The latest ones that have not been sent, or else all of them: the page cannot know if the issue was really sent. */
   const reportable = () => latestThatFit(unreported().length > 0 ? unreported() : ratings);
 
+  function store() {
+    clearTimeout(pendingStore);
+    pendingStore = null;
+    writeRatings(ratings);
+  }
+
+  /** Nothing is lost if the page is closed in the middle of a comment. */
+  function storePending() {
+    if (pendingStore !== null) {
+      store();
+    }
+  }
+
   function save(changed) {
     ratings = changed;
-    writeRatings(ratings);
+    store();
     update();
   }
 
@@ -101,6 +118,13 @@ export function setUpRatings({
     showComment(current);
     listButton.textContent = `Your ratings (${ratings.length})`;
     listButton.hidden = ratings.length === 0;
+    if (dialog.open) {
+      updateReport();
+    }
+  }
+
+  /** Slow with many ratings, so only for the window that shows it. */
+  function updateReport() {
     const report = reportable();
     reportLink.textContent = `${unreported().length > 0 ? 'Send my ratings' : 'Send them again'} (${report.length})`;
     dialog.querySelector('#report-section').hidden = report.length === 0;
@@ -134,15 +158,15 @@ export function setUpRatings({
       : '';
   }
 
-  /** A changed comment makes the rating worth sending again. */
+  /** Called at every key, so it must be quick. A changed comment makes the rating worth sending again. */
   function saveComment() {
     commentStatus.textContent = '';
     const comment = commentField.value.trim();
-    save(
-      ratings.map(rating =>
-        isOf(rating, commentedCode) && rating.comment !== comment ? { ...rating, comment, isReported: false } : rating
-      )
+    ratings = ratings.map(rating =>
+      isOf(rating, commentedCode) && rating.comment !== comment ? { ...rating, comment, isReported: false } : rating
     );
+    clearTimeout(pendingStore);
+    pendingStore = setTimeout(store, STORING_DELAY_MS);
   }
 
   /** Pressing the same button again takes the rating back. */
@@ -170,6 +194,7 @@ export function setUpRatings({
       dialog.querySelector(`#${verdict}-songs`).replaceChildren(...songs.map(createItem));
       dialog.querySelector(`#${verdict}-section`).hidden = songs.length === 0;
     }
+    updateReport();
     dialog.showModal();
   }
 
@@ -198,9 +223,12 @@ export function setUpRatings({
   for (const [verdict, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => rate(verdict));
   }
-  // Saved at every key, so that nothing is lost if the page is closed.
   commentField.addEventListener('input', saveComment);
-  commentField.addEventListener('blur', update);
+  commentField.addEventListener('blur', () => {
+    storePending();
+    update();
+  });
+  window.addEventListener('pagehide', storePending);
   commentForm.addEventListener('submit', event => {
     event.preventDefault();
     confirmComment();

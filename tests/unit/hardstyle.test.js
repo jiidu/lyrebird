@@ -58,6 +58,14 @@ test('the reverse bass stays between the kicks', () => {
   }
 });
 
+test('a soft sound hints at the melody over the reverse bass', () => {
+  for (const song of songs) {
+    for (const part of partsNamed(song, 'reverse bass')) {
+      assert.ok(eventsIn(song, ['keys', 'pluck'], part).length > 0);
+    }
+  }
+});
+
 test('the breakdown introduces the melody of the climax, and the raw part shouts it in screeches', () => {
   for (const song of songs) {
     const [breakdown] = partsNamed(song, 'breakdown');
