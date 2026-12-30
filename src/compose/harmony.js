@@ -31,12 +31,14 @@ export const PROGRESSIONS = {
     ['i', 'v', 'iv', 'v'],
     ['i', 'i', 'VI', 'VII']
   ],
-  /** They begin at home: most songs that set out from another chord were turned down, and the first of these never was. */
+  /**
+   * They begin at home and travel: listeners turned down most songs that set out from another chord, and most of those
+   * that came home between every two chords.
+   */
   hardstyle: [
     ['i', 'VII', 'VI', 'VII'],
     ['i', 'i', 'VI', 'VII'],
-    ['i', 'VI', 'i', 'VII'],
-    ['i', 'VII', 'i', 'VI']
+    ['i', 'VI', 'VII', 'VII']
   ],
   /** Dark and hypnotic: they stay on the minor tonic and never rest on the relative major. */
   trance: [
