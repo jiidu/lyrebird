@@ -38,3 +38,7 @@ before, so anything taught in a shared module has to be asked for with an option
 - **Netlabels on the Internet Archive**, 8 hardstyle tracks by 7 artists under Creative Commons licences or in the public domain:
   too few to learn from, so Hardstyle (v2) follows only the tempo, the arrangement and the balance that at least 5 of the
   artists share. The numbers are in `src/genres/hardstyle-v2.js`.
+- **Ektoplazm and the netlabel collections of the Internet Archive** (tracks under their artists' Creative Commons licences):
+  the rhythms, tempos, levels and forms of Trance (v2) and Psychedelic trance (v2), from about 80 tracks each by 59 and 76
+  artists. `audio/cut_tracks.py` cuts the clips, `audio/analyse.py` and `audio/write_rhythms.py` learn the rhythms, and
+  `audio/analyse_form.py` measures how whole tracks are built. Only means over many artists are kept.

@@ -37,3 +37,7 @@ src/learned/jazz-drums.js, src/learned/hip-hop-drums.js and src/learned/funk-dru
 Groove MIDI Dataset by Google LLC (https://magenta.tensorflow.org/datasets/groove; Gillick, Roberts, Engel, Eck and Bamman:
 "Learning to Groove with Inverse Sequence Transformations", ICML 2019), licensed under the Creative Commons Attribution 4.0
 International License: https://creativecommons.org/licenses/by/4.0/
+
+src/learned/trance-rhythms.js contains mean values measured from tracks published under Creative Commons licences on
+Ektoplazm (https://ektoplazm.com) and in the netlabel collections of the Internet Archive (https://archive.org). It
+contains no part of any track.

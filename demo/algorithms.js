@@ -82,5 +82,19 @@ export const ALGORITHMS = [
     genre: 'hardstyleV2',
     isUnfinished: true,
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-13',
+    label: 'Trance (v2)',
+    genre: 'tranceV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-14',
+    label: 'Psychedelic trance (v2)',
+    genre: 'psytranceV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
   }
 ];

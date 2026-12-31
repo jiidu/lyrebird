@@ -12,9 +12,11 @@ import { generateHipHopV2 } from './hip-hop-v2.js';
 import { generateJazz } from './jazz.js';
 import { generateJazzV2 } from './jazz-v2.js';
 import { generatePsytrance } from './psytrance.js';
+import { generatePsytranceV2 } from './psytrance-v2.js';
 import { generateRallyHouse } from './rally-house.js';
 import { generateTechno } from './techno.js';
 import { generateTrance } from './trance.js';
+import { generateTranceV2 } from './trance-v2.js';
 
 export const GENRES = {
   techno: generateTechno,
@@ -28,7 +30,9 @@ export const GENRES = {
   jazz: generateJazz,
   jazzV2: generateJazzV2,
   hipHopV2: generateHipHopV2,
-  hardstyleV2: generateHardstyleV2
+  hardstyleV2: generateHardstyleV2,
+  tranceV2: generateTranceV2,
+  psytranceV2: generatePsytranceV2
 };
 
 /**
