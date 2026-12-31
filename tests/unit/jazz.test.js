@@ -9,6 +9,9 @@ const COMPING = ['pianoComp', 'guitarComp', 'keysComp'];
 const LOOSENESS = 0.02;
 /** The last string of a strummed guitar chord comes this much later. */
 const STRUM = 0.06;
+/** The parts that play with the timing of real drummers, which strays from the grid by up to this many beats. */
+const DRUMMED = ['ride', 'hatFoot', 'snare', 'kick'];
+const DRUMMERS_LOOSENESS = 0.15;
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2, 3].map(round => generateSong('jazz', { seed, round, form: 'short' })),
   generateSong('jazz', { seed })
@@ -25,9 +28,9 @@ const eventsIn = (song, channels, { start, end }) =>
     ({ channel, beat }) => channels.includes(channel) && beat >= start - LOOSENESS && beat < end - LOOSENESS
   );
 
-test('every note falls on a beat or on its swung second eighth', () => {
+test('every note but the drums falls on a beat or on its swung second eighth', () => {
   for (const song of songs) {
-    for (const { beat, channel } of song.events) {
+    for (const { beat, channel } of song.events.filter(({ channel }) => !DRUMMED.includes(channel))) {
       const nearest = Math.min(...[0, 2 / 3, 1].map(place => Math.abs((beat % 1) - place)));
       assert.ok(nearest < LOOSENESS + (channel === 'guitarComp' ? STRUM : 0), `${channel} at ${beat}`);
     }
@@ -40,7 +43,8 @@ test('the bass walks in quarter notes, and in half notes while the drums rest in
       const isBreakdown = section.name === 'breakdown';
       const beats = section.end - section.start;
       assert.equal(eventsIn(song, ['bass'], section).length, isBreakdown ? beats / 2 : beats);
-      assert.equal(eventsIn(song, ['ride', 'kick', 'snare', 'brushes'], section).length === 0, isBreakdown);
+      const middle = { start: section.start + DRUMMERS_LOOSENESS, end: section.end - DRUMMERS_LOOSENESS };
+      assert.equal(eventsIn(song, [...DRUMMED, 'brushes'], middle).length === 0, isBreakdown);
     }
   }
 });
@@ -51,6 +55,22 @@ test('the bass stays on the strings of a double bass and never leaps more than a
     assert.ok(notes.every(midi => midi >= 27 && midi <= 48));
     notes.slice(1).forEach((midi, index) => assert.ok(Math.abs(midi - notes[index]) <= 12));
   }
+});
+
+test('the drums are as busy as those of the drummers who taught them, and no hit is before the start', () => {
+  // Hits per bar in the recordings, as printed by tools/learn/jazz-drums.js.
+  const recorded = { ride: 5.4, hatFoot: 2.1, snare: 1.8, kick: 0.9 };
+  const heads = songs.flatMap(song =>
+    sectionsOf(song)
+      .filter(({ name }) => name !== 'breakdown')
+      .map(section => ({ song, section }))
+  );
+  const bars = heads.reduce((sum, { section }) => sum + (section.end - section.start) / 4, 0);
+  for (const [part, hitsPerBar] of Object.entries(recorded)) {
+    const hits = heads.reduce((sum, { song, section }) => sum + eventsIn(song, [part], section).length, 0);
+    assert.ok(Math.abs(hits / bars - hitsPerBar) < 0.3 * hitsPerBar, `${part}: ${hits / bars}`);
+  }
+  assert.ok(songs.every(({ events }) => events.every(({ beat }) => beat >= -LOOSENESS)));
 });
 
 test('one or two soloists take turns, one note at a time, and somebody else plays the chords', () => {
