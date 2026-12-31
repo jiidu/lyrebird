@@ -28,11 +28,11 @@ const CHORDS_IN_PROGRESSION = 4;
 /** Without drums the harmony moves twice as fast. */
 const BREAKDOWN_BARS_PER_CHORD = 2;
 /** F1, 44 Hz: the lowest root that club systems and good headphones still play with weight. */
-const SUB_LOW = 29;
+export const SUB_LOW = 29;
 /** Just enough shuffle for the 16ths between the hats to roll. */
-const SWING = 0.12;
+export const SWING = 0.12;
 
-const FORM = [
+export const FORM = [
   { name: 'intro', bars: 32 },
   { name: 'build', bars: 16 },
   { name: 'drop', bars: 48 },
@@ -41,7 +41,7 @@ const FORM = [
   { name: 'outro', bars: 16 }
 ];
 /** About a minute, for the demo. The rounds of an endless song take these in turn. */
-const SHORT_FORMS = [
+export const SHORT_FORMS = [
   [
     { name: 'drop', bars: 16 },
     { name: 'breakdown', bars: 8 },
@@ -68,40 +68,40 @@ const SHORT_FORMS = [
     { name: 'drop 2', bars: 16 }
   ]
 ];
-const DROPS = ['drop', 'drop 2'];
-const BEATLESS = ['build', 'breakdown'];
+export const DROPS = ['drop', 'drop 2'];
+export const BEATLESS = ['build', 'breakdown'];
 
 /**
  * Two-step beats as the bar that repeats and the one that ends every fourth bar. The kick is always on the
  * downbeat, the snare always on 2 and 4; what differs is where the second kick falls.
  */
-const SNARE = '....X.......X...';
-const KICKS = [
+export const SNARE = '....X.......X...';
+export const KICKS = [
   { main: 'X.........X.....', turn: 'X.x.......X.....' },
   { main: 'X......X........', turn: 'X......X..X.....' },
   { main: 'X.........X.....', turn: 'X..x......X...x.' },
   { main: 'X.....x...X.....', turn: 'X..x..x...X.....' }
 ];
-const KICK_TURN_BARS = 4;
+export const KICK_TURN_BARS = 4;
 /** The two drops of a round have different kicks. */
-const KICK_CHANNELS = ['kick', 'tightKick', 'heavyKick'];
+export const KICK_CHANNELS = ['kick', 'tightKick', 'heavyKick'];
 /** Each groove lasts this long before another may take over. */
-const GROOVE_BARS = 8;
+export const GROOVE_BARS = 8;
 /** Fills that end every eighth bar, as kick and snare. */
-const FILLS = [
+export const FILLS = [
   { kick: 'X.........X.....', snare: '....X..x..X.x.XX' },
   { kick: 'X......X........', snare: '....X.....XxX.xX' },
   { kick: 'X.....X...X.....', snare: '....X..X....XxXX' }
 ];
-const FILL_BARS = 8;
+export const FILL_BARS = 8;
 const GHOST_SNARES = ['.......g.g......', '..g....g.......g', '.......g..g...g.', '......g..g.....g'];
 /** Eighths that carry the beat, with quieter 16ths rolling between them. */
 const HATS = ['x.x.x.x.x.x.x.x.', 'x.xox.x.x.xox.xo', 'xox.x.xoxox.x.xo'];
-const SHAKER = 'gogogogogogogogo';
-const RIDE = 'x.o.x.o.x.o.x.o.';
+export const SHAKER = 'gogogogogogogogo';
+export const RIDE = 'x.o.x.o.x.o.x.o.';
 /** A drop adds a layer after each of these shares of its length: first the break, then the ride. */
-const BREAK_ENTRY_SHARE = 1 / 3;
-const RIDE_ENTRY_SHARE = 2 / 3;
+export const BREAK_ENTRY_SHARE = 1 / 3;
+export const RIDE_ENTRY_SHARE = 2 / 3;
 const LAYER_GRID_BARS = 4;
 const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 3 };
@@ -109,7 +109,7 @@ const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch
 /** Nearly always the root: a bassline that wanders is heard as a melody. */
 const PLAIN_TONES = ['root', 'root', 'root', 'root', 'root', 'seventhBelow'];
 /** What the plain basslines share. Every note is held until the next one, since gaps would make the line stumble. */
-const PLAIN_BASSLINE = { longestNote: 16, slideChance: 0.3, tones: PLAIN_TONES };
+export const PLAIN_BASSLINE = { longestNote: 16, slideChance: 0.3, tones: PLAIN_TONES };
 /** Their filter swells and closes over this many beats without ever jumping, as multiples of its own cutoff. */
 const SWELL_BEATS = 32;
 const SWELL_CUTOFFS = [0.7, 1.9];
@@ -179,8 +179,8 @@ STYLES.rolling = {
 };
 const LIQUID_STYLES = [STYLES.roller, STYLES.liquid];
 const PLAIN_STYLES = [STYLES.rolling, STYLES.dark];
-const FILTER_MOTION_BEATS = 2;
-const BUILD_UPS = [
+export const FILTER_MOTION_BEATS = 2;
+export const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.triplets, riser: 'reverseCymbal' },
   { drum: 'snare', roll: ROLLS.halting, riser: 'pulseRiser' },
@@ -210,9 +210,9 @@ const EFFECT_MOVES = {
   warmBass: { phaser: 0.5 },
   darkBass: { phaser: 0.6 }
 };
-const EFFECT_MOVE_CHANCE = 0.4;
+export const EFFECT_MOVE_CHANCE = 0.4;
 /** Attack and release in seconds. The basses only soften their attack: a longer release would blur into the next note. */
-const ENVELOPE_MOVES = {
+export const ENVELOPE_MOVES = {
   reese: { attack: [0.01, 0.05] },
   warmBass: { attack: [0.008, 0.04] },
   darkBass: { attack: [0.012, 0.05] },
@@ -222,13 +222,13 @@ const ENVELOPE_MOVES = {
   sawLead: { attack: [0.004, 0.04], release: [0.2, 0.7] }
 };
 
-const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
-const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
-const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
+export const FLANGER = { type: 'flanger', rate: 0.2, delay: 0.004, depth: 0.0035, feedback: 0.65, mix: 0 };
+export const CRUSHER = { type: 'crusher', bits: 4, mix: 0 };
+export const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900, mix: 0 };
 /** Wobbles at quarters. */
-const WOBBLE = { type: 'wobble', beats: 1, frequency: 700, depth: 1.6, mix: 0 };
+export const WOBBLE = { type: 'wobble', beats: 1, frequency: 700, depth: 1.6, mix: 0 };
 
-const PUNCHY_KICK = {
+export const PUNCHY_KICK = {
   ...INSTRUMENT_PRESETS.breakKick,
   startFrequency: 220,
   endFrequency: 52,
@@ -238,7 +238,7 @@ const PUNCHY_KICK = {
   drive: 3.2
 };
 /** Short and high, for busy basslines. */
-const TIGHT_KICK = {
+export const TIGHT_KICK = {
   ...PUNCHY_KICK,
   startFrequency: 300,
   endFrequency: 60,
@@ -247,9 +247,9 @@ const TIGHT_KICK = {
   click: 0.85
 };
 /** Longer and lower, with a harder drive. */
-const HEAVY_KICK = { ...PUNCHY_KICK, startFrequency: 190, endFrequency: 46, decay: 0.32, click: 0.35, drive: 5 };
+export const HEAVY_KICK = { ...PUNCHY_KICK, startFrequency: 190, endFrequency: 46, decay: 0.32, click: 0.35, drive: 5 };
 /** The snare of the genre: a loud drum-head tone near 200 Hz with a bright, tight crack on top. */
-const CRACKING_SNARE = {
+export const CRACKING_SNARE = {
   ...INSTRUMENT_PRESETS.breakSnare,
   tone: 198,
   toneDecay: 0.08,
@@ -259,16 +259,16 @@ const CRACKING_SNARE = {
   noiseLevel: 1,
   gain: 0.8
 };
-const TIGHT_RIDE = { ...INSTRUMENT_PRESETS.ride, decay: 0.25, noiseLevel: 0.35 };
+export const TIGHT_RIDE = { ...INSTRUMENT_PRESETS.ride, decay: 0.25, noiseLevel: 0.35 };
 /** A warm, slowly beating reese. The sub below it is a channel of its own. */
-const ROLLING_REESE = {
+export const ROLLING_REESE = {
   ...INSTRUMENT_PRESETS.reeseBass,
   oscillators: [{ wave: 'sawtooth', unison: 3, spread: 32, width: 0.4 }],
   filter: { frequency: 620, q: 1.6, slope: 24, envelope: 0.8, decay: 0.35, sustain: 0.5, keyTrack: 0.3 },
   body: { drive: 2.6 }
 };
 /** Round and soft: mostly its fundamental, with just enough saw to be heard on small speakers. */
-const WARM_BASS = {
+export const WARM_BASS = {
   engine: 'synth',
   oscillators: [{ wave: 'triangle' }, { wave: 'sawtooth', unison: 2, spread: 10, gain: 0.4 }],
   filter: { frequency: 420, q: 1, envelope: 1, decay: 0.3, sustain: 0.5, keyTrack: 0.4 },
@@ -277,7 +277,7 @@ const WARM_BASS = {
   gain: 0.4
 };
 /** The night to the warm bass's day: a hollow, overdriven growl under a low filter, with a soft start so that it never pushes. */
-const DARK_BASS = {
+export const DARK_BASS = {
   engine: 'synth',
   oscillators: [
     { wave: 'square', unison: 2, spread: 16 },
@@ -289,25 +289,25 @@ const DARK_BASS = {
   gain: 0.3
 };
 /** Muffled saws that swell in slowly: heard as a mood behind the bass rather than as chords. */
-const DARK_PAD = {
+export const DARK_PAD = {
   ...INSTRUMENT_PRESETS.supersawPad,
   oscillators: [{ wave: 'sawtooth', unison: 4, spread: 26, width: 1 }],
   filter: { frequency: 750, q: 0.8, envelope: 0.5, attack: 1, decay: 2, sustain: 0.7, release: 1, keyTrack: 0.2 }
 };
-const SHORT_SAW_LEAD = {
+export const SHORT_SAW_LEAD = {
   ...INSTRUMENT_PRESETS.supersawLead,
   oscillators: [{ wave: 'sawtooth', unison: 5, spread: 30, width: 0.8 }],
   amp: { attack: 0.004, decay: 0.25, sustain: 0.55, release: 0.2 },
   vibrato: null
 };
 /** The electric piano of liquid, struck harder: more of its bark and its tines, so that it is not too sweet. */
-const BARKING_KEYS = {
+export const BARKING_KEYS = {
   ...INSTRUMENT_PRESETS.electricPiano,
   index: 2.4,
   indexSustain: 0.25,
   tine: { ratio: 14, index: 0.7, decay: 0.08 }
 };
-const KEYS_SATURATION = { type: 'saturation', drive: 4, mix: 0.45 };
+export const KEYS_SATURATION = { type: 'saturation', drive: 4, mix: 0.45 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
 const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
@@ -376,14 +376,14 @@ const CHANNELS = {
   impact: { instrument: 'impact', volume: -8, reverb: 0.4 }
 };
 
-const LEAD_CHANNELS = ['keysLead', 'sawLead'];
+export const LEAD_CHANNELS = ['keysLead', 'sawLead'];
 const KEYS_RHYTHMS = [
   'X.....x.........  ..x.....x.......',
   '..X.....x..x....  ..X.......x.....',
   'X..x......x.....  ................'
 ];
 /** One stab in two bars or so: the echo fills the rest. */
-const DARK_STAB_RHYTHMS = [
+export const DARK_STAB_RHYTHMS = [
   '..........x.....  ................',
   '......x.........  ..........x.....',
   '..x.............  ......x.........'
@@ -399,18 +399,18 @@ const KEYS_BEATS = 0.8;
 const PAD_CUTOFFS = [600, 6000];
 const DROP_PAD_VELOCITY = 0.35;
 /** The hook moves in eighths, half as fast as in techno: at this tempo 16ths would rush it. */
-const HOOK_STEP_BEATS = 0.5;
+export const HOOK_STEP_BEATS = 0.5;
 /** D4 to D5: higher than this, the hook grates. */
-const HOOK_RANGE = { low: 62, high: 74 };
+export const HOOK_RANGE = { low: 62, high: 74 };
 const BREAKDOWN_HOOK_LEVEL = 0.8;
 const CRASH_BARS = 8;
 /** A beatless section ends in a riser and a snare roll of at most this many bars. */
 const LONGEST_RISER_BARS = 8;
 const LONGEST_ROLL_BARS = 4;
 
-const beatOf = bar => bar * BEATS_PER_BAR;
+export const beatOf = bar => bar * BEATS_PER_BAR;
 
-function swellingCutoff(beat) {
+export function swellingCutoff(beat) {
   const [closed, open] = SWELL_CUTOFFS;
   const openness = (1 - Math.cos((2 * Math.PI * beat) / SWELL_BEATS)) / 2;
   return closed + (open - closed) * openness;
@@ -522,7 +522,7 @@ function compose(options, { title, modes, dropStyles, progressions, isMelodic })
 }
 
 /** The progression over the whole song, starting again in every section and moving faster where there is no beat. */
-function sectionChords(key, sections, romans) {
+export function sectionChords(key, sections, romans) {
   const progression = romans.slice(0, CHORDS_IN_PROGRESSION);
   return sections.flatMap(section => {
     const barsPerChord = BEATLESS.includes(section.name) ? BREAKDOWN_BARS_PER_CHORD : BARS_PER_CHORD;
@@ -560,7 +560,7 @@ function addIntroDrums(builder, section, random, kick) {
 }
 
 /** The end of a section from a share of its length on, starting on the four-bar grid. */
-function laterPart(section, share) {
+export function laterPart(section, share) {
   const wait = Math.round((section.bars * share) / LAYER_GRID_BARS) * LAYER_GRID_BARS;
   return { ...section, startBar: section.startBar + wait, bars: section.bars - wait };
 }
@@ -596,12 +596,12 @@ function addTops(builder, section, random) {
   }
 }
 
-function addBreakLayer(builder, { startBar, bars }) {
+export function addBreakLayer(builder, { startBar, bars }) {
   addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, startBar, bars, BREAK_OPTIONS);
 }
 
 /** The chords of a liquid drop: electric piano stabs that echo, over a quiet pad. */
-function addDropChords(builder, section, timeline, random, padChannel) {
+export function addDropChords(builder, section, timeline, random, padChannel) {
   const voiced = voiceTimeline(timeline, { low: 55, high: 74, voices: 4 });
   const hits = parsePattern(random.pick(KEYS_RHYTHMS));
   for (let bar = section.startBar; bar < section.endBar; bar += KEYS_BARS) {
@@ -614,7 +614,7 @@ function addDropChords(builder, section, timeline, random, padChannel) {
 }
 
 /** The harmony of a plain drop: low held chords that tie the beat and the bass together, and a stab now and then. */
-function addDarkChords(builder, section, timeline, rhythm) {
+export function addDarkChords(builder, section, timeline, rhythm) {
   addPads(builder, section, timeline, DARK_PAD_VELOCITY, 'darkPad', DARK_PAD_RANGE);
   const voiced = voiceTimeline(timeline, { low: 50, high: 66, voices: 4 });
   const hits = parsePattern(rhythm);
@@ -635,13 +635,13 @@ function addPads(builder, section, timeline, velocity, channel = 'pad', range = 
   }
 }
 
-function addIntroAndOutroPads(builder, sections, timeline) {
+export function addIntroAndOutroPads(builder, sections, timeline) {
   for (const section of sectionsNamed(sections, 'intro', 'outro')) {
     addPads(builder, section, timeline, DROP_PAD_VELOCITY);
   }
 }
 
-function addOpeningPads(builder, sections, timeline) {
+export function addOpeningPads(builder, sections, timeline) {
   for (const section of sections) {
     const start = beatOf(section.startBar);
     const beats = beatOf(section.bars);
@@ -654,14 +654,14 @@ function addOpeningPads(builder, sections, timeline) {
 }
 
 /** An electric piano plays the hook, broken into short notes, at the end of the sections, so that it is known when a drop brings it back. */
-function introduceHook(builder, sections, timeline, hook) {
+export function introduceHook(builder, sections, timeline, hook) {
   for (const section of sections) {
     const startBar = section.endBar - hook.bars;
     addHook(builder, { hook, channel: 'keys', startBar, timeline, level: BREAKDOWN_HOOK_LEVEL, range: HOOK_RANGE });
   }
 }
 
-function addTransitions(builder, sections, nextBuildUp) {
+export function addTransitions(builder, sections, nextBuildUp) {
   for (const section of sectionsNamed(sections, ...BEATLESS)) {
     const riserBars = Math.min(LONGEST_RISER_BARS, section.bars / 2);
     const rollBars = Math.min(LONGEST_ROLL_BARS, section.bars / 4);

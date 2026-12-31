@@ -21,13 +21,18 @@ The first goal was to bring the music of the good old days of rally games into a
 breakbeats, rolling acid bass and atmospheric pads. The project started from the author's own rally game, Sisu Rally,
 which needed exactly that kind of music.
 
-The point is not to add more AI slop to the world. There is no AI model in Lyrebird and nothing in it is trained on other
-people's music. It is a music algorithm in the old sense: music theory, rules and seeded chance, written down as code
-that anyone can read and change. The aim is music that is interesting to listen to.
+The point is not to add more AI slop to the world. **AI does not make the music that you hear: an algorithm does, and the
+algorithm has been taught with AI and real music.** Before a release, machine learning and measurements go through recordings
+and transcriptions of real players, and look for what a style is made of: how a drummer places the notes, where a bass line
+steps next, how long a phrase breathes. What they find is written into Lyrebird as small tables of probabilities next to its
+music theory and rules, as code that anyone can read and change. No recording and no melody of anyone else's is in it. Seeded
+chance and those rules then compose every song anew. The aim is music that is interesting to listen to.
 
-It also means that **no song needs an AI model to generate it**. Every new song is composed by a small script on the
-listener's own device, without a request to a data centre. That saves energy and other natural resources, and nobody has
-to clear a forest for a data centre just to have new music in a game.
+What has been learned, from which data and under which licence is told in [tools/learn](tools/learn/README.md).
+
+It also means that **no song needs an AI model to generate it**, even though AI has helped to teach the algorithm. Every new
+song is composed by a small script on the listener's own device, without a request to a data centre. That saves energy and
+other natural resources, and nobody has to clear a forest for a data centre just to have new music in a game.
 
 ## Background
 
@@ -67,8 +72,11 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
-`rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The menu keeps lyre-1,
-lyre-3 and lyre-4 under "Work in progress" until they sound better.
+`rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The taught versions go on from
+there: **lyre-10** is `jazzV2`, **lyre-11** `hipHopV2`, **lyre-12** `hardstyleV2`,
+**lyre-13** `tranceV2`, **lyre-14** `psytranceV2`, **lyre-15** `technoV2`, **lyre-16** `drumAndBassV2`,
+**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-1, lyre-3, lyre-4 and the taught versions under
+"Work in progress" until they sound better.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -95,6 +103,13 @@ may play the same code a little differently, because the algorithms keep changin
   held layer and a low, dark riff in the chorus.
 - **Jazz.** A small combo at 134–158 bpm: a walking double bass, a swinging ride and brushes, short chords, and soloists on
   trumpet, saxophone, vibraphone, piano or guitar who take turns with a theme and phrases that answer each other.
+- **Taught versions (v2).** Genres with "(v2)" in their name have learned from real music (see [tools/learn](tools/learn/README.md)),
+  and the originals stay beside them, unchanged. In `jazzV2` the soloists, the bass and the drums play as recorded players do.
+  In `hipHopV2` a drummer taught by human ones plays, straight or swinging, and no two bars are quite the same.
+  `hardstyleV2` is arranged and balanced as recorded hardstyle is, with a kick that rests between parts.
+  `tranceV2` and `psytranceV2` draw their hats, percussion, bass and sequence from what is heard on each 16th of real tracks,
+  and their whole songs last six to eight minutes. `technoV2`, `drumAndBassV2`, `liquidDrumAndBassV2` and `rallyHouseV2` take
+  their rhythms, the balance of their spectrum and their ducking from measurements of real tracks.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

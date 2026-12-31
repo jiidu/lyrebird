@@ -51,6 +51,23 @@ export function createRandom(seed = Date.now()) {
     return items[Math.floor(next() * items.length)];
   }
 
+  /** One of the keys of an object whose values tell how likely each is, such as { rest: 3, note: 1 }. They need no sum. */
+  function weighted(weights) {
+    const entries = Object.entries(weights).filter(([, weight]) => weight > 0);
+    if (entries.length === 0) {
+      throw new Error('Cannot pick from weights that are all zero');
+    }
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    let left = next() * total;
+    for (const [key, weight] of entries) {
+      left -= weight;
+      if (left < 0) {
+        return key;
+      }
+    }
+    return entries.at(-1)[0];
+  }
+
   function shuffle(items) {
     const copy = [...items];
     for (let index = copy.length - 1; index > 0; index--) {
@@ -65,5 +82,5 @@ export function createRandom(seed = Date.now()) {
     return createRandom(toSeed(`${state}:${label}`));
   }
 
-  return { next, float, int, chance, pick, shuffle, fork };
+  return { next, float, int, chance, pick, weighted, shuffle, fork };
 }

@@ -38,9 +38,9 @@ const STEP_BEATS = 0.25;
 const BARS_PER_CHORD = 4;
 
 /** The round draws one of these. */
-const ARP_CHANNELS = ['arp', 'bellArp'];
+export const ARP_CHANNELS = ['arp', 'bellArp'];
 /** The only lead: the long notes of a square, a hoover and a metallic sound were all heard as detached. */
-const LEAD_CHANNEL = 'sawArp';
+export const LEAD_CHANNEL = 'sawArp';
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
 const ROLLING_BASS = {
@@ -58,7 +58,7 @@ const BASS_STYLES = [ROLLING_BASS, ROLLING_BASS, GALLOPING_BASS];
 
 const { ROOT, FIFTH, SEVENTH, OCTAVE } = ARP_PLACES;
 /** None of these fills a bar, so the sequence keeps turning against the beat. */
-const ARP_WALKS = [
+export const ARP_WALKS = [
   [ROOT, ROOT, OCTAVE, ROOT, FIFTH, ROOT],
   [ROOT, FIFTH, ROOT, ROOT, SEVENTH, ROOT, OCTAVE],
   [ROOT, ROOT, SEVENTH, ROOT, OCTAVE],
@@ -88,7 +88,7 @@ const DRONE_VELOCITY = 0.7;
 /** A2: the drone holds the root and the fifth here. */
 const DRONE_LOW = 45;
 
-const EFFECT_MOVES = {
+export const EFFECT_MOVES = {
   arp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   bellArp: { delay: 0.7, longReverb: 0.4, phaser: 0.8 },
   zap: { longReverb: 0.8, delay: 0.9 },
@@ -96,15 +96,15 @@ const EFFECT_MOVES = {
   pluck: PLUCK_MOVES,
   sawArp: SAW_ARP_MOVES
 };
-const EFFECT_MOVE_CHANCE = 0.45;
+export const EFFECT_MOVE_CHANCE = 0.45;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
-const ENVELOPE_MOVES = {
+export const ENVELOPE_MOVES = {
   arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
   bellArp: { attack: [0.005, 0.03], release: [0.15, 0.7] },
   zap: { release: [0.06, 0.5] },
   bubble: { release: [0.06, 0.5] }
 };
-const BUILD_UPS = [
+export const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.triplets, riser: 'pulseRiser' },
   { drum: 'clap', roll: ROLLS.triplets, riser: 'reverseCymbal' },
@@ -112,7 +112,7 @@ const BUILD_UPS = [
 ];
 
 /** Closes within a 16th, so that the three notes between two kicks stay apart. */
-const PSY_BASS = {
+export const PSY_BASS = {
   engine: 'synth',
   oscillators: [{ wave: 'sawtooth' }, { wave: 'sine', octave: -1, gain: 0.6 }],
   filter: { frequency: 300, q: 2, slope: 24, envelope: 2.4, decay: 0.07, sustain: 0.1, release: 0.03, keyTrack: 0.3 },
@@ -121,7 +121,7 @@ const PSY_BASS = {
   gain: 0.36
 };
 /** Between a voice and a machine: the modulator is out of tune with the carrier. */
-const METAL_ARP = {
+export const METAL_ARP = {
   ...INSTRUMENT_PRESETS.fmBass,
   modulatorRatio: 2.01,
   index: 4,
@@ -132,7 +132,7 @@ const METAL_ARP = {
   gain: 0.22
 };
 /** A short pulse that falls or rises over two octaves as it starts. */
-const flyingSound = ({ semitones, seconds }) => ({
+export const flyingSound = ({ semitones, seconds }) => ({
   engine: 'synth',
   oscillators: [{ wave: 'sawtooth' }],
   filter: { frequency: 700, q: 9, envelope: 2, decay: seconds, sustain: 0.1, release: 0.05, keyTrack: 0.4 },
@@ -141,7 +141,7 @@ const flyingSound = ({ semitones, seconds }) => ({
   gain: 0.2
 });
 
-const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
+export const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const ARP_CHANNEL = {
   delay: 0.4,
   reverb: 0.25,
@@ -149,7 +149,7 @@ const ARP_CHANNEL = {
   highpass: 160,
   inserts: [{ type: 'phaser', rate: 0.13, stages: 6, frequency: 1300, depth: 1100, mix: 0.45 }]
 };
-const FLYING_CHANNEL = {
+export const FLYING_CHANNEL = {
   delay: 0.65,
   longReverb: 0.35,
   sidechain: 0.3,
@@ -275,7 +275,7 @@ function addDrums(builder, sections) {
 }
 
 /** The root and the fifth of each chord, held through every part that the pads of the breakdown leave empty. */
-function addDrone(builder, sections, timeline) {
+export function addDrone(builder, sections, timeline) {
   for (const section of sections) {
     for (const { beat, duration, chord } of chordsIn(timeline, section)) {
       const root = rootInRange(chord, DRONE_LOW);
@@ -285,7 +285,7 @@ function addDrone(builder, sections, timeline) {
 }
 
 /** Single zaps and bubbles, or a few in a row, through the whole song: the echo turns them into a texture. */
-function addFlyingSounds(builder, totalBars, { key, random }) {
+export function addFlyingSounds(builder, totalBars, { key, random }) {
   for (let bar = FLYING_BARS - 1; bar < totalBars; bar += FLYING_BARS) {
     if (!random.chance(FLYING_CHANCE)) {
       continue;

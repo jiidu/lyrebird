@@ -29,7 +29,7 @@ const FORM = [
  * About a minute, for the demo. They differ in where the breakdown comes, and are equally long because the rounds of an
  * endless song take them in turn. A breakdown needs eight bars for its melody, and a climax a multiple of eight.
  */
-const SHORT_FORMS = [
+export const SHORT_FORMS = [
   [
     { name: 'groove', bars: 8 },
     { name: 'breakdown', bars: 8 },

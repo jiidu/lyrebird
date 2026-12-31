@@ -4,6 +4,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { GENRES } from '../../src/genres/index.js';
 
 /** Loudest allowed sample: the master chain's safety clip holds the output at its 0.96 ceiling. */
 const MAX_PEAK = 0.97;
@@ -118,26 +119,27 @@ test('every sound effect plays audibly and cleanly', async ({ page }) => {
   }
 });
 
-test('every genre renders a healthy mix at its start and in its busiest section', async ({ page }) => {
-  test.setTimeout(300000);
-  const results = await page.evaluate(async () => {
-    const { GENRES, generateSong, renderSong } = await import('/src/index.js');
-    const output = {};
-    for (const genre of Object.keys(GENRES)) {
-      const song = generateSong(genre, { seed: 3 });
-      // The marker with the most notes in the following 8 beats is the busiest moment of the song.
-      const density = marker =>
-        song.events.filter(event => event.beat >= marker.beat && event.beat < marker.beat + 8).length;
-      const busiest = song.markers.reduce((best, marker) => (density(marker) > density(best) ? marker : best));
-      output[`${genre} start`] = window.analyzeBuffer(await renderSong(song, { seconds: 8 }));
-      output[`${genre} ${busiest.name}`] = window.analyzeBuffer(
-        await renderSong(song, { seconds: 8, startBeat: busiest.beat })
-      );
-    }
-    return output;
-  });
-  for (const [name, result] of Object.entries(results)) {
-    expectHealthy(name, result);
+// A test for each, side by side: one after another they would take many minutes.
+test.describe('every genre renders a healthy mix at its start and in its busiest section', () => {
+  test.describe.configure({ mode: 'parallel' });
+  for (const genre of Object.keys(GENRES)) {
+    test(genre, async ({ page }) => {
+      const results = await page.evaluate(async genre => {
+        const { generateSong, renderSong } = await import('/src/index.js');
+        const song = generateSong(genre, { seed: 3 });
+        // The marker with the most notes in the following 8 beats is the busiest moment of the song.
+        const density = marker =>
+          song.events.filter(event => event.beat >= marker.beat && event.beat < marker.beat + 8).length;
+        const busiest = song.markers.reduce((best, marker) => (density(marker) > density(best) ? marker : best));
+        return {
+          start: window.analyzeBuffer(await renderSong(song, { seconds: 8 })),
+          [busiest.name]: window.analyzeBuffer(await renderSong(song, { seconds: 8, startBeat: busiest.beat }))
+        };
+      }, genre);
+      for (const [name, result] of Object.entries(results)) {
+        expectHealthy(`${genre} ${name}`, result);
+      }
+    });
   }
 });
 

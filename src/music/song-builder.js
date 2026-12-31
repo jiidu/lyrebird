@@ -26,7 +26,7 @@ import { channelSetting } from '../mix/channel.js';
 import { parsePattern, PATTERN_STEPS_PER_BEAT, patternLength } from './notation.js';
 
 /** Swing delays every second 16th note by up to a third of a 16th (full swing is a triplet feel). */
-const MAX_SWING_BEATS = 1 / PATTERN_STEPS_PER_BEAT / 3;
+export const MAX_SWING_BEATS = 1 / PATTERN_STEPS_PER_BEAT / 3;
 /** Beat positions closer than this are treated as the same grid position. */
 const GRID_TOLERANCE = 1e-6;
 
@@ -74,7 +74,7 @@ export class SongBuilder {
     this.random = createRandom(seed);
   }
 
-  /** Adds a mixer channel. See mix/channel.js for the settings; humanize (beats) adds timing looseness. */
+  /** Adds a mixer channel. See mix/channel.js for the settings; humanize (beats) adds timing looseness, late (beats) lags behind. */
   channel(name, config) {
     if (!config?.instrument) {
       throw new Error(`Channel ${name} needs an instrument`);
@@ -172,6 +172,7 @@ export class SongBuilder {
         beat += this.song.swing * MAX_SWING_BEATS;
       }
     }
+    beat += channel.late ?? 0;
     if (channel.humanize) {
       beat += this.random.float(-channel.humanize, channel.humanize);
     }
