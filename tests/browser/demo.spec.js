@@ -1,5 +1,6 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
+import { GENRES } from '../../src/genres/index.js';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -212,11 +213,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual([
-    'function',
-    'function',
-    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance,hipHop,jazz'
-  ]);
+  expect(names).toEqual(['function', 'function', Object.keys(GENRES).join()]);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
