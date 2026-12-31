@@ -75,5 +75,12 @@ export const ALGORITHMS = [
     genre: 'hipHopV2',
     isUnfinished: true,
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-12',
+    label: 'Hardstyle (v2)',
+    genre: 'hardstyleV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
   }
 ];

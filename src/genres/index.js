@@ -6,6 +6,7 @@
 
 import { generateDrumAndBass, generateLiquidDrumAndBass } from './drum-and-bass.js';
 import { generateHardstyle } from './hardstyle.js';
+import { generateHardstyleV2 } from './hardstyle-v2.js';
 import { generateHipHop } from './hip-hop.js';
 import { generateHipHopV2 } from './hip-hop-v2.js';
 import { generateJazz } from './jazz.js';
@@ -26,7 +27,8 @@ export const GENRES = {
   hipHop: generateHipHop,
   jazz: generateJazz,
   jazzV2: generateJazzV2,
-  hipHopV2: generateHipHopV2
+  hipHopV2: generateHipHopV2,
+  hardstyleV2: generateHardstyleV2
 };
 
 /**

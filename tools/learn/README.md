@@ -35,3 +35,6 @@ before, so anything taught in a shared module has to be asked for with an option
   - `node tools/learn/drum-grooves.js` learns the drums of Hip hop (v2) from 25 recordings by 3 drummers, and the variation of
     breaks that are played by hand from 55 funk recordings by 4 drummers. Grooves that several drummers were given to play are
     left out. The variation of the breaks did not predict unseen drummers better than the written pattern did.
+- **Netlabels on the Internet Archive**, 8 hardstyle tracks by 7 artists under Creative Commons licences or in the public domain:
+  too few to learn from, so Hardstyle (v2) follows only the tempo, the arrangement and the balance that at least 5 of the
+  artists share. The numbers are in `src/genres/hardstyle-v2.js`.
