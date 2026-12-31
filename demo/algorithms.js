@@ -61,5 +61,19 @@ export const ALGORITHMS = [
     label: 'Jazz',
     genre: 'jazz',
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-10',
+    label: 'Jazz (v2)',
+    genre: 'jazzV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-11',
+    label: 'Hip hop (v2)',
+    genre: 'hipHopV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
   }
 ];

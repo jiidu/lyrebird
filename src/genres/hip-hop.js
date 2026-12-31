@@ -10,18 +10,18 @@ import { PROGRESSIONS, chordAt, diatonicSevenths, notesAt, voiceTimeline } from 
 import { addBuildUp } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
-import { createDrummer, hitsOfGroove, playDrumBar } from '../compose/drummer.js';
+import { addGaps } from '../compose/gaps.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { HIP_HOP_DRUMS } from '../learned/hip-hop-drums.js';
 import { parsePattern, patternLength } from '../music/notation.js';
-import { MAX_SWING_BEATS } from '../music/song-builder.js';
 import { chordsIn, formByTurns, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
-const STEP_BEATS = 0.25;
-const BARS_PER_CHORD = 1;
+export const STEP_BEATS = 0.25;
+export const BARS_PER_CHORD = 1;
+/** The drums drag their feet: well on the way to a triplet, but not quite there. */
+const SWING = 0.6;
 /** E1, 41 Hz: the bass stays within an octave from here. */
-const BASS_LOW = 28;
+export const BASS_LOW = 28;
 
 const FORM = [
   { name: 'intro', bars: 4 },
@@ -59,16 +59,18 @@ const SHORT_FORMS = [
 ];
 const PARTS_WITH_BASS = ['verse', 'chorus'];
 
-/** Which channel plays each voice of the learned drummer. */
-const DRUM_KIT = {
-  kick: 'kick',
-  snare: 'snare',
-  ghost: 'ghostSnare',
-  hat: 'closedHat',
-  openHat: 'openHat',
-  tom: 'tom'
-};
-const GROOVE_BEATS = 8;
+/** Two bars each. The snare never leaves 2 and 4: the kick is what makes the groove. */
+const KICKS = [
+  'X......x..X.....  X.....xx..X.....',
+  'X.x.......X..x..  X.x....x..X.....',
+  'X.....x...X.....  X..x......X..x..',
+  'X......X..x.....  X.x....X..x...x.'
+];
+const SNARE = '....X.......X...';
+const GHOST_SNARES = ['.......g.g......', '.........g.....g', '.......g.......g'];
+const HATS = ['x.x.x.x.x.x.x.xo', 'x.x.x.xox.x.x.x.', 'x.xox.x.x.x.xox.', 'x.x.xox.x.xox.x.'];
+const FILL = { kick: 'X......x..X.....', snare: '....X..o..o.X.xx' };
+const FILL_BARS = 4;
 
 /** Two-bar loops of chords. Each is held until the next one, as a chopped sample is. */
 const LOOPS = [
@@ -77,7 +79,7 @@ const LOOPS = [
   'X..x......x.....  X..x......x.....',
   'X.......x.....x.  ..x.....x.......'
 ];
-const LOOP_SHARE = 0.95;
+export const LOOP_SHARE = 0.95;
 /** A hand never lands on every key at once. */
 const STRUM_BEATS = 0.015;
 const LOOP_CHANNELS = ['keysLoop', 'pianoLoop', 'vibesLoop'];
@@ -94,9 +96,9 @@ const OPEN_CUTOFF = 4500;
 const LAYER_VELOCITY = 0.6;
 
 /** The bass falls with the kick. No note rings for longer than this. */
-const LONGEST_BASS_BEATS = 1.5;
+export const LONGEST_BASS_BEATS = 1.5;
 /** Mostly the root: the other notes only lean on it. Places among the chord's intervals. */
-const BASS_TONES = [0, 0, 0, 0, 2, 3];
+export const BASS_TONES = [0, 0, 0, 0, 2, 3];
 
 /**
  * Four-bar riffs as [beat, semitones from the tonic]. They keep to the minor pentatonic scale of the key while the chords
@@ -160,6 +162,10 @@ const RIFF_VELOCITY = 0.85;
 /** The tonic of the riff is within an octave from A3. */
 const RIFF_LOW = 57;
 
+const RHYTHM_GAPS = {
+  closedHat: { chance: 0.3, gaps: ['beat', 'notes'] },
+  ghostSnare: { chance: 0.4, gaps: ['notes'] }
+};
 const EFFECT_MOVES = {
   keysLoop: { delay: 0.5, phaser: 0.5 },
   pianoLoop: { delay: 0.5, longReverb: 0.4 },
@@ -265,25 +271,18 @@ const LAYER_CHANNEL = { reverb: 0.45, sidechain: 0.4, highpass: 220, lowpass: 35
 const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.25, highpass: 200, humanize: 0.012, minIntensity: 0.4 };
 const BASS_CHANNEL = { sidechain: 0.35, highpass: 32 };
 
-/** Where a voice of the kit falls beside the beat, as drummers place it: the kick leads and the hats lag. */
-const timingOf = voice => ({
-  late: HIP_HOP_DRUMS.timing[voice].late,
-  humanize: HIP_HOP_DRUMS.timing[voice].loose
-});
-
-const CHANNELS = {
-  kick: { instrument: DUSTY_KICK, volume: -2, sidechainSource: true, highpass: 30, ...timingOf('kick') },
+export const CHANNELS = {
+  kick: { instrument: DUSTY_KICK, volume: -2, sidechainSource: true, highpass: 30 },
   snare: {
     instrument: DUSTY_SNARE,
     volume: -2,
     reverb: 0.15,
-    ...timingOf('snare'),
+    humanize: 0.008,
     inserts: [{ type: 'saturation', drive: 3, mix: 0.4 }]
   },
-  ghostSnare: { instrument: DUSTY_SNARE, volume: -8, ...timingOf('ghost') },
-  closedHat: { instrument: 'closedHat', volume: 5, pan: 0.12, ...timingOf('hat') },
-  openHat: { instrument: 'openHat', volume: 0, pan: 0.12, ...timingOf('openHat') },
-  tom: { instrument: 'tom', volume: -6, reverb: 0.15, ...timingOf('tom') },
+  ghostSnare: { instrument: DUSTY_SNARE, volume: -8, humanize: 0.012 },
+  closedHat: { instrument: 'closedHat', volume: 5, pan: 0.12, humanize: 0.012 },
+  openHat: { instrument: 'openHat', volume: 0, pan: 0.12 },
   crash: { instrument: 'crash', volume: -6, reverb: 0.3 },
   roundBass: { instrument: ROUND_BASS, volume: -11, ...BASS_CHANNEL },
   deepBass: { instrument: DEEP_BASS, volume: -11, ...BASS_CHANNEL },
@@ -301,11 +300,24 @@ const CHANNELS = {
 
 /** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
 export function generateHipHop(options = {}) {
+  return composeHipHop(options, { title: 'Hip hop', swing: SWING, channels: CHANNELS, addRhythm });
+}
+
+/**
+ * The song around a rhythm section, which hip-hop-v2.js replaces.
+ * @param {object} options
+ * @param {object} style
+ * @param {string} style.title
+ * @param {number|((random:object) => number)} style.swing
+ * @param {object} style.channels
+ * @param {(builder:object, parts:object) => void} style.addRhythm Adds the drums and the bass.
+ */
+export function composeHipHop(options, { title, swing, channels, addRhythm }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
     genre: 'hipHop',
-    title: 'Hip hop',
+    title,
     keys: ['C', 'D', 'E', 'F', 'G', 'A'],
     // The major sixth of the Dorian mode made half of its songs too cheerful.
     mode: 'minor',
@@ -314,27 +326,24 @@ export function generateHipHop(options = {}) {
     progressions: PROGRESSIONS.hipHop,
     round,
     barsPerChord: BARS_PER_CHORD,
-    channels: CHANNELS,
+    channels,
     reverb: 'room',
     longReverb: 'hall',
     delay: { beats: 0.75, feedback: 0.3 },
-    swing: swingRandom => swingRandom.pick(HIP_HOP_DRUMS.swings)
+    swing
   });
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   const pickSound = channels => roundRandom(`sound of ${channels[0]}`).pick(channels);
   const chords = diatonicSevenths(timeline, key);
-  const drummer = createDrummer(roundRandom('drums'), HIP_HOP_DRUMS);
   const loopChannel = pickSound(LOOP_CHANNELS);
 
-  addDrums(
-    builder,
-    sections.filter(({ name }) => name !== 'breakdown'),
-    drummer
-  );
-  addBass(builder, sectionsNamed(sections, ...PARTS_WITH_BASS), chords, {
-    channel: pickSound(BASS_CHANNELS),
-    kicks: hitsOfGroove(drummer, 'kick', HIP_HOP_DRUMS),
-    random: roundRandom('bass')
+  addRhythm(builder, {
+    drumSections: sections.filter(({ name }) => name !== 'breakdown'),
+    bassSections: sectionsNamed(sections, ...PARTS_WITH_BASS),
+    chords,
+    bassChannel: pickSound(BASS_CHANNELS),
+    totalBars,
+    roundRandom
   });
   addLoop(builder, sections, chords, { channel: loopChannel, rhythm: roundRandom('loop').pick(LOOPS) });
   const choruses = sectionsNamed(sections, 'chorus');
@@ -351,29 +360,48 @@ export function generateHipHop(options = {}) {
   return finish(isShort ? undefined : 'verse');
 }
 
-const beatOf = bar => bar * BEATS_PER_BAR;
+export const beatOf = bar => bar * BEATS_PER_BAR;
 
-function addDrums(builder, sections, drummer) {
+/** The drums with their rests, and the bass that falls with the kick. */
+function addRhythm(builder, { drumSections, bassSections, chords, bassChannel, totalBars, roundRandom }) {
+  const kicks = roundRandom('kicks').pick(KICKS);
+  addDrums(builder, drumSections, { kicks, random: roundRandom('drums') });
+  addBass(builder, bassSections, chords, { channel: bassChannel, kicks, random: roundRandom('bass') });
+  addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
+}
+
+/** The same two bars of the kick over and over, with a fill at the end of every fourth, and hats that take turns over it. */
+function addDrums(builder, sections, { kicks, random }) {
+  const kickBars = kicks.split('  ');
+  const hats = random.shuffle(HATS).slice(0, 2);
+  const ghosts = random.shuffle(GHOST_SNARES).slice(0, 2);
   for (const { startBar, bars } of sections) {
     for (let bar = 0; bar < bars; bar++) {
-      playDrumBar(builder, beatOf(startBar + bar), drummer.barAt(bar), DRUM_KIT);
+      const beat = beatOf(startBar + bar);
+      const isFill = (bar + 1) % FILL_BARS === 0;
+      builder.pattern('kick', beat, isFill ? FILL.kick : kickBars[bar % kickBars.length]);
+      builder.pattern('snare', beat, isFill ? FILL.snare : SNARE);
+      builder.pattern('closedHat', beat, hats[bar % hats.length]);
+      if (isFill) {
+        builder.note('openHat', beat + 3.5, 60, 0.5, 0.7);
+      } else {
+        builder.pattern('ghostSnare', beat, ghosts[bar % ghosts.length]);
+      }
     }
   }
 }
 
-/** One bassline for the whole song: a note with every kick of the groove, each with its own place in the chord. */
+/** One bassline for the whole song: a note with every kick, each with its own place in the chord. */
 function addBass(builder, sections, timeline, { channel, kicks, random }) {
+  const hits = heldHits(kicks);
   // A chord begins on its root, whatever the line does after that.
-  const tones = kicks.map(({ offset }) => (offset % beatOf(BARS_PER_CHORD) === 0 ? 0 : random.pick(BASS_TONES)));
-  forEachRepeat(sections, GROOVE_BEATS, start => {
-    kicks.forEach(({ offset, beats, velocity }, index) => {
+  const tones = hits.map(({ offset }) => (offset % beatOf(BARS_PER_CHORD) === 0 ? 0 : random.pick(BASS_TONES)));
+  forEachRepeat(sections, patternLength(kicks) * STEP_BEATS, start => {
+    hits.forEach(({ offset, beats, velocity }, index) => {
       const beat = start + offset;
       const chord = chordAt(timeline, beat);
       const midi = rootInRange({ rootPc: chord.rootPc + chord.intervals[tones[index]] }, BASS_LOW);
-      // Swing plays every second 16th late, but not the note after it.
-      const delay = (offset / STEP_BEATS) % 2 === 1 ? builder.song.swing * MAX_SWING_BEATS : 0;
-      const duration = (Math.min(beats, LONGEST_BASS_BEATS) - delay) * LOOP_SHARE;
-      builder.note(channel, beat, midi, duration, velocity);
+      builder.note(channel, beat, midi, Math.min(beats, LONGEST_BASS_BEATS) * LOOP_SHARE, velocity);
     });
   });
 }
@@ -411,7 +439,7 @@ function heldHits(pattern) {
 }
 
 /** Calls play with the beat of each repeat of a pattern that lasts the given number of beats. */
-function forEachRepeat(sections, patternBeats, play) {
+export function forEachRepeat(sections, patternBeats, play) {
   for (const { startBar, endBar } of sections) {
     for (let beat = beatOf(startBar); beat < beatOf(endBar); beat += patternBeats) {
       play(beat);

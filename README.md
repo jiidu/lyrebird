@@ -72,8 +72,9 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 The algorithms that the demo page plays have names. **lyre-1** is the endless one-minute form of `techno`:
 `playMusic('techno', { seed: 6, form: 'short', endless: true })`. **lyre-2** is the same for `drumAndBass`,
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
-`rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The menu keeps lyre-1,
-lyre-3 and lyre-4 under "Work in progress" until they sound better.
+`rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The taught versions go on from
+there: **lyre-10** is `jazzV2` and **lyre-11** `hipHopV2`. The menu keeps lyre-1, lyre-3, lyre-4 and the taught versions under
+"Work in progress" until they sound better.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -100,6 +101,9 @@ may play the same code a little differently, because the algorithms keep changin
   held layer and a low, dark riff in the chorus.
 - **Jazz.** A small combo at 134–158 bpm: a walking double bass, a swinging ride and brushes, short chords, and soloists on
   trumpet, saxophone, vibraphone, piano or guitar who take turns with a theme and phrases that answer each other.
+- **Taught versions (v2).** Genres with "(v2)" in their name have learned from real music (see [tools/learn](tools/learn/README.md)),
+  and the originals stay beside them, unchanged. In `jazzV2` the soloists, the bass and the drums play as recorded players do.
+  In `hipHopV2` a drummer taught by human ones plays, straight or swinging, and no two bars are quite the same.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

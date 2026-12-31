@@ -1,12 +1,15 @@
 /*
- * The genre generators by name. Others join as their algorithms are ready.
+ * The genre generators by name. Others join as their algorithms are ready. A genre with V2 in its name is a version that
+ * real music has taught; the original stays beside it, unchanged.
  * Each takes { seed, key, mode, bpm, era, round } (all optional) and returns song data.
  */
 
 import { generateDrumAndBass, generateLiquidDrumAndBass } from './drum-and-bass.js';
 import { generateHardstyle } from './hardstyle.js';
 import { generateHipHop } from './hip-hop.js';
+import { generateHipHopV2 } from './hip-hop-v2.js';
 import { generateJazz } from './jazz.js';
+import { generateJazzV2 } from './jazz-v2.js';
 import { generatePsytrance } from './psytrance.js';
 import { generateRallyHouse } from './rally-house.js';
 import { generateTechno } from './techno.js';
@@ -21,7 +24,9 @@ export const GENRES = {
   rallyHouse: generateRallyHouse,
   psytrance: generatePsytrance,
   hipHop: generateHipHop,
-  jazz: generateJazz
+  jazz: generateJazz,
+  jazzV2: generateJazzV2,
+  hipHopV2: generateHipHopV2
 };
 
 /**

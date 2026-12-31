@@ -66,7 +66,7 @@ test('a break stays recognisable while its bars change', () => {
   const channels = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
   Object.values(channels).forEach(name => builder.channel(name, { instrument: name }));
   const bars = 32;
-  addBreakbeat(builder, BREAKBEATS.amen, channels, 0, bars, { fillEvery: 0, pitch: 3 });
+  addBreakbeat(builder, BREAKBEATS.amen, channels, 0, bars, { fillEvery: 0, isPlayedByHand: true, pitch: 3 });
   const { events } = builder.build({ lengthBeats: bars * 4 });
   assert.ok(events.every(({ channel, pitch }) => pitch === (channel === 'breakKick' ? undefined : 3)));
   const barOf = (channel, bar) =>

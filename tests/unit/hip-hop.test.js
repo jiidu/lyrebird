@@ -7,8 +7,8 @@ const BASSES = ['roundBass', 'deepBass'];
 const LOOPS = ['keysLoop', 'pianoLoop', 'vibesLoop'];
 const LAYERS = ['strings', 'choir', 'pad'];
 const LEADS = ['keysLead', 'vibesLead', 'whineLead'];
-/** The looseness of the players moves a note by less than this many beats. */
-const LOOSENESS = 0.05;
+/** The looseness of the players and the swing move a note by less than this many beats. */
+const LOOSENESS = 0.03;
 const songs = [1, 2, 3, 6].flatMap(seed => [
   ...[0, 1, 2, 3].map(round => generateSong('hipHop', { seed, round, form: 'short' })),
   generateSong('hipHop', { seed })
@@ -25,23 +25,22 @@ const eventsIn = (song, channels, { start, end }) =>
     ({ channel, beat }) => channels.includes(channel) && beat >= start - LOOSENESS && beat < end - LOOSENESS
   );
 
-test('hip hop is slow, and its songs swing as much or as little as drummers do', () => {
-  assert.ok(songs.every(({ bpm, swing }) => bpm >= 80 && bpm <= 100 && swing >= 0 && swing <= 1));
-  const swings = Array.from({ length: 40 }, (_, seed) => generateSong('hipHop', { seed, form: 'short' }).swing);
-  assert.ok(swings.some(swing => swing < 0.1) && swings.some(swing => swing > 0.5));
+test('hip hop is slow and swings', () => {
+  assert.ok(songs.every(({ bpm, swing }) => bpm >= 80 && bpm <= 100 && swing > 0));
 });
 
-test('the rounds of a song share their swing', () => {
-  const swings = [0, 1, 2].map(round => generateSong('hipHop', { seed: 3, round, form: 'short' }).swing);
-  assert.equal(new Set(swings).size, 1);
-});
-
-test('the drums play in every part but the breakdown', () => {
+test('every bar outside the breakdown has the kick on the downbeat and the snare on 2 and 4', () => {
   for (const song of songs) {
     for (const section of sectionsOf(song)) {
-      const isBreakdown = section.name === 'breakdown';
-      for (const channel of ['kick', 'snare']) {
-        assert.equal(eventsIn(song, [channel], section).length === 0, isBreakdown, `${channel} in ${section.name}`);
+      const [kicks, snares] = [['kick'], ['snare']].map(channels => eventsIn(song, channels, section));
+      if (section.name === 'breakdown') {
+        assert.equal(kicks.length + snares.length, 0);
+        continue;
+      }
+      const hasHitAt = (hits, beat) => hits.some(hit => Math.abs(hit.beat - beat) < LOOSENESS);
+      for (let bar = section.start; bar < section.end; bar += 4) {
+        assert.ok(hasHitAt(kicks, bar), `no kick at ${bar}`);
+        assert.ok(hasHitAt(snares, bar + 1) && hasHitAt(snares, bar + 3), `no backbeat at ${bar}`);
       }
     }
   }

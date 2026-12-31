@@ -3,6 +3,9 @@
 The scripts in this folder study real music and write what they learn into `src/learned/`. They are run by hand during
 development. Lyrebird itself never runs them, and it never needs the data.
 
+A genre that has been taught is a new one beside the original, with "(v2)" in its name. The original composes the same songs as
+before, so anything taught in a shared module has to be asked for with an option.
+
 ## Rules
 
 - **The algorithm composes.** What is learned are probabilities and measurements that the genres draw from with their seeded
@@ -21,3 +24,14 @@ development. Lyrebird itself never runs them, and it never needs the data.
 - Every file in `src/learned/` is written by a script, names its source and licence at the top, and stays small.
 
 ## Sources
+
+- **Weimar Jazz Database** (Jazzomat Research Project, ODbL 1.0), transcriptions of recorded solos:
+  - `node tools/learn/jazz-solos.js` learns the rhythms, runs, phrase lengths, rests, melodic moves and legato of the soloists
+    of Jazz (v2) from 170 swing solos by 60 performers.
+  - `node tools/learn/jazz-bass.js` learns its walking bass from 85 of the recordings, with 41 bassists.
+- **Groove MIDI Dataset** (Google LLC, CC BY 4.0), human drummers on an electronic kit:
+  - `node tools/learn/jazz-drums.js` learns the ride, hat foot, snare and kick of Jazz (v2) from 11 recordings by 4 drummers. So
+    few players make this the thinnest of the jazz tables.
+  - `node tools/learn/drum-grooves.js` learns the drums of Hip hop (v2) from 25 recordings by 3 drummers, and the variation of
+    breaks that are played by hand from 55 funk recordings by 4 drummers. Grooves that several drummers were given to play are
+    left out. The variation of the breaks did not predict unseen drummers better than the written pattern did.

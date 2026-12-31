@@ -28,3 +28,12 @@ Third-party material
 
 The word "Lyrebird" in the logo (demo/logo.svg) is drawn with outlines of the Yellowtail typeface by Astigmatic,
 licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+src/learned/jazz-solos.js and src/learned/jazz-bass.js contain information from the Weimar Jazz Database of the Jazzomat
+Research Project (https://jazzomat.hfm-weimar.de), which is made available under the Open Database License (ODbL) 1.0.
+These two files are available under the same license: https://opendatacommons.org/licenses/odbl/1.0/
+
+src/learned/jazz-drums.js, src/learned/hip-hop-drums.js and src/learned/funk-drums.js contain statistics learned from the
+Groove MIDI Dataset by Google LLC (https://magenta.tensorflow.org/datasets/groove; Gillick, Roberts, Engel, Eck and Bamman:
+"Learning to Groove with Inverse Sequence Transformations", ICML 2019), licensed under the Creative Commons Attribution 4.0
+International License: https://creativecommons.org/licenses/by/4.0/
