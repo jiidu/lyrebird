@@ -88,7 +88,7 @@ export function resolveGenreOptions(options, defaults) {
  * @param {string} [spec.reverb]
  * @param {string} [spec.longReverb]
  * @param {object} [spec.delay]
- * @param {number} [spec.swing]
+ * @param {number|((random:object) => number)} [spec.swing] A function can let the seed choose it.
  * @param {string[]} [spec.eras] The eras a song draws from when the options do not name one (see music/tone.js).
  */
 export function startGenreSong(options, spec) {
@@ -108,7 +108,7 @@ export function startGenreSong(options, spec) {
     bpm,
     beatsPerBar,
     seed,
-    swing: spec.swing ?? 0,
+    swing: typeof spec.swing === 'function' ? spec.swing(random.fork('swing')) : (spec.swing ?? 0),
     reverb: spec.reverb ?? 'hall',
     longReverb: spec.longReverb ?? null,
     delay: spec.delay,
