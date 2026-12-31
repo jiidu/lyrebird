@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
+import { JAZZ_SOLOS } from '../../src/learned/jazz-solos.js';
 
 const HORNS = ['trumpetSolo', 'saxSolo'];
 const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', ...HORNS];
@@ -25,10 +26,18 @@ const eventsIn = (song, channels, { start, end }) =>
     ({ channel, beat }) => channels.includes(channel) && beat >= start - LOOSENESS && beat < end - LOOSENESS
   );
 
-test('every note falls on a beat or on its swung second eighth', () => {
+const soloSectionsOf = song => sectionsOf(song).filter(({ name }) => name === 'solo');
+const isInSolo = (song, { channel, beat }) =>
+  SOLOISTS.includes(channel) &&
+  soloSectionsOf(song).some(({ start, end }) => beat >= start - LOOSENESS && beat < end - LOOSENESS);
+
+test('every note falls on a beat or on its swung second eighth, and a soloist lags behind the beat as real ones do', () => {
+  const { beat: late, middle, offbeat } = JAZZ_SOLOS.touch;
   for (const song of songs) {
-    for (const { beat, channel } of song.events) {
-      const nearest = Math.min(...[0, 2 / 3, 1].map(place => Math.abs((beat % 1) - place)));
+    for (const event of song.events) {
+      const { beat, channel } = event;
+      const places = isInSolo(song, event) ? [late, middle, offbeat] : [0, 2 / 3, 1];
+      const nearest = Math.min(...places.map(place => Math.abs((beat % 1) - place)));
       assert.ok(nearest < LOOSENESS + (channel === 'guitarComp' ? STRUM : 0), `${channel} at ${beat}`);
     }
   }
@@ -87,4 +96,21 @@ test('most songs have a trumpet or a saxophone, and both are heard', () => {
       horn
     )
   );
+});
+
+test('a solo flows, but it is calmer than a real one and breathes', () => {
+  const REAL_NOTES_PER_BAR = 6;
+  const PHRASE_GAP_BEATS = 1.2;
+  let [noteCount, bars] = [0, 0];
+  for (const song of songs) {
+    for (const section of soloSectionsOf(song)) {
+      const notes = eventsIn(song, SOLOISTS, section);
+      const sectionBars = (section.end - section.start) / 4;
+      noteCount += notes.length;
+      bars += sectionBars;
+      const gaps = notes.slice(1).filter(({ beat }, index) => beat - notes[index].beat > PHRASE_GAP_BEATS);
+      assert.ok(gaps.length >= sectionBars / 4, `${gaps.length} rests in ${sectionBars} bars`);
+    }
+  }
+  assert.ok(noteCount / bars > 3 && noteCount / bars < REAL_NOTES_PER_BAR - 1, `${noteCount / bars} notes a bar`);
 });

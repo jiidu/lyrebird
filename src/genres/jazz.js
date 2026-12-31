@@ -3,8 +3,9 @@
  *   head → solo → breakdown → solo → head
  * A double bass walks in quarter notes, a ride cymbal and brushes swing over it, and a piano or a guitar answers with
  * short chords. Two soloists, one of them usually on a trumpet or a saxophone, take turns from one part to the next. The
- * head states a simple theme. The solo plays short phrases on the same chords, each of them said twice
- * with another ending, so that it has a thread to follow. In the breakdown the drums rest and the bass plays in two.
+ * head states a simple theme. The solo improvises short phrases on the same chords, as real soloists were measured to play
+ * them, and says most of them twice with another ending, so that it has a thread to follow. In the breakdown the drums
+ * rest and the bass plays in two.
  */
 
 import { PROGRESSIONS, chordAt, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -12,6 +13,8 @@ import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addMelody } from '../compose/anthem.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
+import { improviseEnding, improviseNote, improviseRhythm, placeCells } from '../compose/improvise.js';
+import { JAZZ_SOLOS } from '../learned/jazz-solos.js';
 import { mod } from '../core/units.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
@@ -106,23 +109,18 @@ const WALK_SHARE = 0.92;
 /** The last beat of a bar leans towards the next root from a semitone below or above. */
 const APPROACHES = [-1, 1];
 
-/** Two-bar rhythms of the solo. Every one of them ends in a rest, which is where the comping answers. */
-const SOLO_RHYTHMS = [
-  'x.xx.x.. X.......',
-  '..xxx.x. ..X.....',
-  'X..x.xx. x.......',
-  '.xx.x..x X.......',
-  'x.x.xxx. ..X.....',
-  '...xx.x. x..X....'
-];
-const SOLO_RHYTHM_BARS = 2;
-/** The soloist breathes: some of the phrases are left out. */
-const SOLO_REST_CHANCE = 0.2;
-/** How many notes of the scale a line moves at a time: mostly the next one. */
-const SOLO_STEPS = [1, 1, 1, 1, 2];
-const TURN_CHANCE = 0.3;
+/**
+ * How long a phrase of the solo may be, in beats. Real ones run on for several bars; listeners asked for simple solos, and
+ * these leave room for the comping to answer.
+ */
+const SOLO_PHRASE_BEATS = { shortest: 3, longest: 7 };
+const SHORTEST_SOLO_REST = 1;
+/** The rhythms of a beat that a calm soloist plays. The others that were learned come from faster runs. */
+const SOLO_CELLS = ['rest', 'beat', 'offbeat', 'eighths', 'triplet', 'pickup'];
 const LONGEST_SOLO_BEATS = 1.5;
 const LONGEST_HORN_ENDING_BEATS = 2.5;
+/** Real soloists lean a little on the first note of a phrase and let the last one go. */
+const SOLO_VELOCITIES = { first: 0.85, inner: 0.77, last: 0.7 };
 /** C4 to A5 would be a bright solo; this one stays in the warm middle, G3 to D5. */
 const SOLO_RANGE = { low: 55, high: 74 };
 /** How high the thirds of a solo may climb: it begins low, tells its story and comes down again. */
@@ -522,44 +520,65 @@ function addHeldChords(builder, sections, timeline, channel) {
   }
 }
 
-/** Phrases of two bars, in pairs: the second has the rhythm of the first and goes on from where that ended. */
+/**
+ * Phrases in pairs: the second has the rhythm of the first with an ending of its own, falls on the same beats of its bar
+ * and goes on from where the first ended.
+ */
 function addSolo(builder, { startBar, endBar }, timeline, { key, channel, random }) {
-  let line = { midi: random.int(SOLO_RANGE.low + 5, SOLO_PEAKS[0] - 2), direction: 1 };
-  for (let bar = startBar; bar < endBar; bar += 2 * SOLO_RHYTHM_BARS) {
-    const hits = parsePattern(random.pick(SOLO_RHYTHMS));
-    const third = Math.floor((SOLO_PEAKS.length * (bar - startBar)) / (endBar - startBar));
+  const [start, end] = [beatOf(startBar), beatOf(endBar)];
+  let line = { midi: random.int(SOLO_RANGE.low + 5, SOLO_PEAKS[0] - 2), before: 'start', isPassing: false };
+  const play = (beat, cells) => {
+    const third = Math.floor((SOLO_PEAKS.length * (beat - start)) / (end - start));
     const range = { ...SOLO_RANGE, high: SOLO_PEAKS[third] };
-    line = addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline, random });
-    if (!random.chance(SOLO_REST_CHANCE)) {
-      line = addSoloPhrase(builder, { bar: bar + SOLO_RHYTHM_BARS, hits, line, range, key, channel, timeline, random });
+    line = addSoloPhrase(builder, { beat, cells, line, range, key, channel, timeline, random });
+  };
+  let beat = start;
+  while (end - beat >= SOLO_PHRASE_BEATS.shortest) {
+    const beats = pickBeats(JAZZ_SOLOS.phraseBeats, {
+      shortest: SOLO_PHRASE_BEATS.shortest,
+      longest: Math.min(SOLO_PHRASE_BEATS.longest, end - beat),
+      random
+    });
+    const cells = improviseRhythm(JAZZ_SOLOS, { startBeat: beat, beats, allowedCells: SOLO_CELLS }, random);
+    play(beat, cells);
+    const answer = beat + BEATS_PER_BAR * Math.ceil((beats + SHORTEST_SOLO_REST) / BEATS_PER_BAR);
+    const hasAnswer = answer + beats <= end;
+    if (hasAnswer) {
+      play(answer, [...cells.slice(0, -1), improviseEnding(JAZZ_SOLOS, SOLO_CELLS, random)]);
     }
+    const rest = pickBeats(JAZZ_SOLOS.restBeats, { shortest: SHORTEST_SOLO_REST, longest: BEATS_PER_BAR, random });
+    beat = (hasAnswer ? answer : beat) + beats + rest;
   }
 }
 
-/** @returns {{midi:number, direction:number}} Where the line ended and which way it was going. */
-function addSoloPhrase(builder, { bar, hits, line, range, key, channel, timeline, random }) {
-  let { midi, direction } = line;
+/** A length in beats from a learned table, within limits. */
+function pickBeats(table, { shortest, longest, random }) {
+  const allowed = Object.entries(table).filter(([beats]) => beats >= shortest && beats <= longest);
+  return Number(random.weighted(Object.fromEntries(allowed)));
+}
+
+/** @returns {object} Where the line ended (see improviseNote). */
+function addSoloPhrase(builder, { beat: start, cells, line, range, key, channel, timeline, random }) {
   const isHorn = HORNS.includes(channel);
-  const share = isHorn ? 1 : WALK_SHARE;
-  hits.forEach(({ step, velocity }, index) => {
-    const offset = swungBeat(step);
-    const beat = beatOf(bar) + offset;
+  const share = isHorn ? 1 : JAZZ_SOLOS.touch.legato;
+  // The first move of a phrase has none before it to follow.
+  let current = { ...line, before: 'start', isPassing: false };
+  const notes = placeCells(cells, JAZZ_SOLOS.touch);
+  notes.forEach(({ offset, isOnBeat }, index) => {
+    const beat = start + offset;
     const chord = chordAt(timeline, beat);
-    if (random.chance(TURN_CHANCE)) {
-      direction = -direction;
-    }
-    const isOnBeat = step % 2 === 0;
-    const isLast = index === hits.length - 1;
-    // Notes on the beat and the one that is held belong to the chord; the others may pass between them.
-    const pitchClasses = isOnBeat || isLast ? chord.pitchClasses : passingScale(chord, key);
-    ({ midi, direction } = moveAlong(notesOf(pitchClasses, range), midi, direction, random.pick(SOLO_STEPS)));
-    const nextOffset = isLast ? beatOf(SOLO_RHYTHM_BARS) : swungBeat(hits[index + 1].step);
+    const isLast = index === notes.length - 1;
+    const mayPass = !isOnBeat && index < notes.length - 2;
+    const surroundings = { chord, scale: passingScale(chord, key), range, isOnBeat, isLast, mayPass };
+    current = improviseNote(JAZZ_SOLOS, current, surroundings, random);
     // A horn lets the last note of a phrase ring over the rest: cut short, the phrases were apart from each other.
     const longest = isHorn && isLast ? LONGEST_HORN_ENDING_BEATS : LONGEST_SOLO_BEATS;
+    const nextOffset = isLast ? cells.length + SHORTEST_SOLO_REST : notes[index + 1].offset;
     const duration = Math.min(nextOffset - offset, longest) * share;
-    builder.note(channel, beat, midi, duration, velocity * 0.9, isHorn ? { hasPickup: false } : {});
+    const velocity = SOLO_VELOCITIES[isLast ? 'last' : index === 0 ? 'first' : 'inner'];
+    builder.note(channel, beat, current.midi, duration, velocity, isHorn ? { hasPickup: false } : {});
   });
-  return { midi, direction };
+  return current;
 }
 
 /** The key's scale with the notes of the chord in it. A chord note from outside the key replaces its neighbours. */
