@@ -305,7 +305,16 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText([
     'Techno',
     'Liquid drum and bass',
-    'Hardstyle'
+    'Hardstyle',
+    'Jazz (v2)',
+    'Hip hop (v2)',
+    'Hardstyle (v2)',
+    'Trance (v2)',
+    'Psychedelic trance (v2)',
+    'Techno (v2)',
+    'Drum and bass (v2)',
+    'Liquid drum and bass (v2)',
+    'Rally house (v2)'
   ]);
   await expect(status).toContainText('Now playing');
 
