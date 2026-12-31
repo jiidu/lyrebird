@@ -18,19 +18,27 @@ import { addGaps } from '../compose/gaps.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addHook, addLead, createHook } from '../compose/lead.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import {
+  addLearnedHats,
+  addLearnedPercussion,
+  createLearnedRhythm,
+  drawBassRhythms,
+  likelihoodOf
+} from '../compose/learned-beats.js';
+import { ELECTRONIC_RHYTHMS } from '../learned/electronic-rhythms.js';
 import { parsePattern } from '../music/notation.js';
 import { formByTurns, repeatProgression, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
+/** Not learned: too few of the recordings (14 artists) tell their swing, and this is close to their median. */
+const SWING = 0.12;
 const BARS_PER_CHORD = 4;
 const CHORDS_IN_PROGRESSION = 4;
 /** Without drums the harmony moves twice as fast. */
 const BREAKDOWN_BARS_PER_CHORD = 2;
 /** F1, 44 Hz: the lowest root that club systems and good headphones still play with weight. */
 const SUB_LOW = 29;
-/** Just enough shuffle for the 16ths between the hats to roll. */
-const SWING = 0.12;
 
 const FORM = [
   { name: 'intro', bars: 32 },
@@ -71,6 +79,8 @@ const SHORT_FORMS = [
 const DROPS = ['drop', 'drop 2'];
 const BEATLESS = ['build', 'breakdown'];
 
+const RHYTHMS = ELECTRONIC_RHYTHMS.drumAndBass;
+
 /**
  * Two-step beats as the bar that repeats and the one that ends every fourth bar. The kick is always on the
  * downbeat, the snare always on 2 and 4; what differs is where the second kick falls.
@@ -82,6 +92,8 @@ const KICKS = [
   { main: 'X.........X.....', turn: 'X..x......X...x.' },
   { main: 'X.....x...X.....', turn: 'X..x..x...X.....' }
 ];
+/** How likely each of them is, by where the lows of real drum and bass are heard. */
+const KICK_WEIGHTS = KICKS.map(({ main }) => likelihoodOf(main, RHYTHMS, 'low'));
 const KICK_TURN_BARS = 4;
 /** The two drops of a round have different kicks. */
 const KICK_CHANNELS = ['kick', 'tightKick', 'heavyKick'];
@@ -94,9 +106,11 @@ const FILLS = [
   { kick: 'X.....X...X.....', snare: '....X..X....XxXX' }
 ];
 const FILL_BARS = 8;
-const GHOST_SNARES = ['.......g.g......', '..g....g.......g', '.......g..g...g.', '......g..g.....g'];
-/** Eighths that carry the beat, with quieter 16ths rolling between them. */
-const HATS = ['x.x.x.x.x.x.x.x.', 'x.xox.x.x.xox.xo', 'xox.x.xoxox.x.xo'];
+/** The 16ths of the snare and of the usual kicks, which need no ghost note. */
+const BACKBEAT_STEPS = [0, 4, 10, 12];
+/** From the softest ghost note up. */
+const SOFTEST_GHOST = 0.2;
+const GHOST_VELOCITY = 0.55;
 const SHAKER = 'gogogogogogogogo';
 const RIDE = 'x.o.x.o.x.o.x.o.';
 /** A drop adds a layer after each of these shares of its length: first the break, then the ride. */
@@ -114,17 +128,12 @@ const PLAIN_BASSLINE = { longestNote: 16, slideChance: 0.3, tones: PLAIN_TONES }
 const SWELL_BEATS = 32;
 const SWELL_CUTOFFS = [0.7, 1.9];
 /**
- * The styles of a drop: the bassline (see compose/bass-phrases.js), how its filter moves as [start, end] of half a
- * bar, whether chords play over it and what holds them.
+ * The styles of a drop: the bassline (see compose/bass-phrases.js), how its filter moves as [start, end] of half a bar,
+ * whether chords play over it and what holds them. The rhythms of the basslines are learned.
  */
 const STYLES = {
   roller: {
     channels: ['reese'],
-    rhythms: [
-      'X..x..x...x..x..  X..x..x...x.x.x.',
-      'X.....x..x..x...  X.....x..x.x..x.',
-      'X..x....x..x..x.  X..x....x.x...x.'
-    ],
     longestNote: 4,
     slideChance: 0.3,
     filterMotions: [
@@ -138,11 +147,6 @@ const STYLES = {
   /** The other liquid style: a round, warm bass under the chords and a choir. */
   liquid: {
     channels: ['warmBass'],
-    rhythms: [
-      'X.....x...x..x..  X.....x...x.....',
-      'X..x......x.....  X..x......x..x..',
-      'X.........x..x..  X.....x..x......'
-    ],
     longestNote: 5,
     slideChance: 0.35,
     filterMotions: [
@@ -153,14 +157,9 @@ const STYLES = {
     hasChords: true,
     padChannel: 'choir'
   },
-  /** A dark bass on even, rolling notes. */
+  /** A hollow, growling bass on notes as even as those of the roller. */
   dark: {
     channels: ['darkBass'],
-    rhythms: [
-      'X..x..x...x.....  X..x..x...x.....',
-      'X..x..x.........  X..x..x.........',
-      'X.....x...x..x..  X.....x...x..x..'
-    ],
     ...PLAIN_BASSLINE,
     hasChords: false
   }
@@ -168,11 +167,6 @@ const STYLES = {
 /** The roller without its chords: long notes that run into each other. */
 STYLES.rolling = {
   ...STYLES.roller,
-  rhythms: [
-    'X.....x...x..x..  X.....x...x..x..',
-    'X..x..x...x..x..  X..x..x...x..x..',
-    'X.....x..x..x...  X.....x..x..x...'
-  ],
   ...PLAIN_BASSLINE,
   filterMotions: null,
   hasChords: false
@@ -191,10 +185,8 @@ const BUILD_UPS = [
 ];
 
 const RHYTHM_GAPS = {
-  closedHat: { chance: 0.25, gaps: ['beat'] },
   shaker: { chance: 0.35, gaps: ['beat', 'tail'] },
-  breakHat: { chance: 0.35, gaps: ['beat'] },
-  ghostSnare: { chance: 0.3, gaps: ['notes'] }
+  breakHat: { chance: 0.35, gaps: ['beat'] }
 };
 /** The effects each layer takes turns with (see compose/effect-moves.js). The kick and the sub have none. */
 const EFFECT_MOVES = {
@@ -205,6 +197,8 @@ const EFFECT_MOVES = {
   pad: { phaser: 0.6 },
   breakSnare: { flanger: 0.6, highpass: 1200, delay: 0.3 },
   breakHat: { flanger: 0.6, crusher: 0.5 },
+  // The hats carry most of the brightness, which real drum and bass moves from bar to bar.
+  closedHat: { cutoff: 4000 },
   keysLead: { delay: 0.7, longReverb: 0.6 },
   sawLead: { delay: 0.65, phaser: 0.6 },
   warmBass: { phaser: 0.5 },
@@ -308,33 +302,39 @@ const BARKING_KEYS = {
   tine: { ratio: 14, index: 0.7, decay: 0.08 }
 };
 const KEYS_SATURATION = { type: 'saturation', drive: 4, mix: 0.45 };
-const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
+/**
+ * The levels, filters and ducking below follow what was measured in real drum and bass (see tools/learn): a lighter sub, hats that are
+ * as clear as the snare, a fuller middle around 1 to 3 kHz, and a beat that ducks the rest by only 3 dB.
+ */
+const KICK_CHANNEL = { sidechainSource: true, highpass: 42 };
 /** What the mid-range basses share: they leave the low end to the sub and duck under the kick and the snare. */
-const MID_BASS = { sidechain: 0.75, highpass: 120, minIntensity: 0.3 };
-const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.5, highpass: 350, minIntensity: 0.6 };
+const MID_BASS = { sidechain: 0.25, highpass: 180, minIntensity: 0.3, eq: { mid: 12, midFrequency: 1700 } };
+const LEAD_CHANNEL = { delay: 0.4, reverb: 0.3, sidechain: 0.2, highpass: 350, minIntensity: 0.6 };
 
 const CHANNELS = {
-  kick: { instrument: PUNCHY_KICK, volume: -2, ...KICK_CHANNEL },
-  tightKick: { instrument: TIGHT_KICK, volume: -2, ...KICK_CHANNEL },
-  heavyKick: { instrument: HEAVY_KICK, volume: -2, ...KICK_CHANNEL },
+  kick: { instrument: PUNCHY_KICK, volume: -6.5, ...KICK_CHANNEL },
+  tightKick: { instrument: TIGHT_KICK, volume: -6.5, ...KICK_CHANNEL },
+  heavyKick: { instrument: HEAVY_KICK, volume: -6.5, ...KICK_CHANNEL },
   snare: {
     instrument: CRACKING_SNARE,
-    volume: -1,
+    volume: 0,
+    eq: { mid: 4, midFrequency: 1800 },
+    lowpass: 11000,
     // The snare ducks the rest as the kick does, so the whole mix pumps with the two-step beat.
     sidechainSource: true,
     highpass: 120,
     reverb: 0.1,
     inserts: [{ type: 'saturation', drive: 3, mix: 0.4 }]
   },
-  ghostSnare: { instrument: CRACKING_SNARE, volume: -8, highpass: 250, reverb: 0.08 },
-  closedHat: { instrument: 'closedHat', volume: -5, pan: 0.12 },
-  shaker: { instrument: 'shaker', volume: -12, pan: -0.3, minIntensity: 0.3 },
+  ghostSnare: { instrument: CRACKING_SNARE, volume: -4, highpass: 250, reverb: 0.08 },
+  closedHat: { instrument: 'closedHat', volume: 8, pan: 0.3, lowpass: 9500 },
+  shaker: { instrument: 'shaker', volume: -12, pan: -0.5, minIntensity: 0.3 },
   ride: { instrument: TIGHT_RIDE, volume: -12, pan: 0.25, minIntensity: 0.5 },
   // The break is texture: thinned out so that the kick and the snare keep their punch.
   breakKick: { instrument: 'breakKick', volume: -14, highpass: 200 },
   breakSnare: { instrument: 'breakSnare', volume: -13, highpass: 400, reverb: 0.08, inserts: [FLANGER] },
   breakHat: { instrument: TIGHT_RIDE, volume: -14, pan: -0.15, inserts: [CRUSHER, FLANGER] },
-  sub: { instrument: 'subBass', volume: -11, sidechain: 0.8, lowpass: 160 },
+  sub: { instrument: 'subBass', volume: -13, sidechain: 0.25, highpass: 42, lowpass: 160 },
   reese: { instrument: ROLLING_REESE, volume: -8, ...MID_BASS, inserts: [PHASER, WOBBLE] },
   warmBass: { instrument: WARM_BASS, volume: -8, ...MID_BASS, inserts: [PHASER] },
   darkBass: { instrument: DARK_BASS, volume: -10, ...MID_BASS, inserts: [PHASER] },
@@ -344,28 +344,38 @@ const CHANNELS = {
     volume: -13.5,
     delay: 0.65,
     reverb: 0.4,
-    sidechain: 0.5,
+    sidechain: 0.2,
     highpass: 250,
+    eq: { mid: 5, midFrequency: 1800 },
     inserts: [KEYS_SATURATION, { type: 'chorus', mix: 0.35 }]
   },
   pad: {
     instrument: 'warmPad',
     volume: -4,
     reverb: 0.5,
-    sidechain: 0.7,
+    sidechain: 0.25,
     highpass: 200,
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
-  choir: { instrument: 'choir', volume: -7, reverb: 0.5, sidechain: 0.7, highpass: 200 },
+  choir: { instrument: 'choir', volume: -7, reverb: 0.5, sidechain: 0.25, highpass: 200 },
   darkPad: {
     instrument: DARK_PAD,
     volume: -1,
     reverb: 0.4,
-    sidechain: 0.55,
-    highpass: 140,
+    sidechain: 0.25,
+    highpass: 170,
+    eq: { mid: 6, midFrequency: 1600 },
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
-  darkStab: { instrument: 'stab', volume: -6, delay: 0.6, reverb: 0.4, sidechain: 0.5, highpass: 250 },
+  darkStab: {
+    instrument: 'stab',
+    volume: -1,
+    delay: 0.6,
+    reverb: 0.4,
+    sidechain: 0.2,
+    highpass: 250,
+    eq: { mid: 6, midFrequency: 1800 }
+  },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
   keysLead: { instrument: BARKING_KEYS, volume: -6, ...LEAD_CHANNEL, inserts: [KEYS_SATURATION] },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
@@ -485,7 +495,12 @@ function compose(options, { title, modes, dropStyles, progressions, isMelodic })
             beatsPerMotion: FILTER_MOTION_BEATS
           })
         : swellingCutoff,
-      style
+      style: {
+        ...style,
+        rhythms: drawBassRhythms(styleRandom.fork('bass rhythm'), RHYTHMS, {
+          startsOnRoot: true
+        })
+      }
     });
     if (style.hasChords) {
       addDropChords(builder, section, timeline, styleRandom.fork('chords'), style.padChannel);
@@ -567,13 +582,12 @@ function laterPart(section, share) {
 
 /** Kick, snare and ghost notes: a groove for eight bars at a time, ending in a fill. */
 function addBeat(builder, section, random, kick) {
+  const ghostRhythm = createLearnedRhythm(random.fork('ghosts'), RHYTHMS, 'mid');
   let kicks = null;
-  let ghosts = null;
   for (let bar = 0; bar < section.bars; bar++) {
     const beat = beatOf(section.startBar + bar);
     if (bar % GROOVE_BARS === 0) {
-      kicks = random.pick(KICKS);
-      ghosts = random.pick(GHOST_SNARES);
+      kicks = KICKS[random.weighted(KICK_WEIGHTS)];
     }
     if ((bar + 1) % FILL_BARS === 0) {
       const fill = random.pick(FILLS);
@@ -583,17 +597,22 @@ function addBeat(builder, section, random, kick) {
     }
     builder.pattern(kick, beat, (bar + 1) % KICK_TURN_BARS === 0 ? kicks.turn : kicks.main);
     builder.pattern('snare', beat, SNARE);
-    builder.pattern('ghostSnare', beat, ghosts);
+    addLearnedPercussion(builder, {
+      section: { startBar: section.startBar + bar, bars: 1 },
+      genreRhythms: RHYTHMS,
+      nextBar: ghostRhythm,
+      channel: 'ghostSnare',
+      leaveOut: BACKBEAT_STEPS,
+      soft: SOFTEST_GHOST,
+      velocity: GHOST_VELOCITY
+    });
   }
 }
 
 function addTops(builder, section, random) {
-  for (let bar = 0; bar < section.bars; bar += GROOVE_BARS) {
-    const start = beatOf(section.startBar + bar);
-    const bars = Math.min(GROOVE_BARS, section.bars - bar);
-    builder.pattern('closedHat', start, random.pick(HATS), { bars });
-    builder.pattern('shaker', start, SHAKER, { bars });
-  }
+  const nextBar = createLearnedRhythm(random.fork('hats'), RHYTHMS, 'high');
+  addLearnedHats(builder, { section, genreRhythms: RHYTHMS, nextBar, closed: 'closedHat' });
+  builder.pattern('shaker', beatOf(section.startBar), SHAKER, { bars: section.bars });
 }
 
 function addBreakLayer(builder, { startBar, bars }) {

@@ -133,12 +133,14 @@ test('liquid drum and bass has only liquid drops with chords', () => {
 
 test('the plain basslines leave no holes: every note lasts almost until the next one, and the filter never jumps', () => {
   const largestJump = 0.5;
+  /** Full swing delays every second 16th by this many beats, and the note before it is not stretched to meet it. */
+  const fullSwing = 1 / 12;
   for (const song of plainSongs) {
     for (const drop of dropsOf(song)) {
       const notes = MID_BASSES.flatMap(name => eventsIn(song, name, drop));
       notes.slice(1).forEach(({ beat, cutoffScale }, index) => {
         const previous = notes[index];
-        const distance = beat - previous.beat;
+        const distance = beat - previous.beat - song.swing * fullSwing;
         assert.ok(previous.duration >= Math.min(distance, 4) * 0.85, `${song.title}: a hole before ${beat}`);
         assert.ok(Math.abs(cutoffScale - previous.cutoffScale) < largestJump);
       });

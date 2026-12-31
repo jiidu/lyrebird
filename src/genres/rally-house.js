@@ -1,7 +1,7 @@
 /*
  * Rally house at about 130 bpm: the house music that played behind the rally games of the first two PlayStations.
  *   intro → groove → breakdown → drive → groove 2 → outro
- * It is the deep house of the 1990s with more bounce: a 909 beat with shuffled hats, a syncopated bass, minor seventh and
+ * It is the deep house of the 1990s with more bounce: a 909 beat with now and then a shuffle, a syncopated bass, minor seventh and
  * ninth chords on pads, and piano or synth stabs of the same chords, which are the tune more than any lead is. The drive
  * adds a chopped break and a short hook. The whole mix goes through the sound of the consoles (see music/tone.js).
  */
@@ -12,10 +12,18 @@ import { BREAKBEATS, addBreakbeat } from '../compose/breakbeats.js';
 import { ROLLS, addBuildUp, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
-import { addGaps } from '../compose/gaps.js';
 import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import {
+  addLearnedHats,
+  addLearnedPercussion,
+  createLearnedRhythm,
+  drawBassRhythms,
+  drawSwing,
+  likelihoodOf
+} from '../compose/learned-beats.js';
+import { ELECTRONIC_RHYTHMS } from '../learned/electronic-rhythms.js';
 import { mod } from '../core/units.js';
 import { formByTurns, chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { BASS_LOW, SAW_LEAD, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
@@ -23,8 +31,6 @@ import { BASS_LOW, SAW_LEAD, SIZZLING_HAT, bassOpenness } from './club-sounds.js
 const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 2;
 const SEMITONES_PER_OCTAVE = 12;
-/** The shuffle of a drum machine: enough to bounce, not enough to limp. */
-const SWING = 0.35;
 
 const FORM = [
   { name: 'intro', bars: 16 },
@@ -72,24 +78,17 @@ const STAB_CHANNELS = ['pianoStab', 'keysStab', 'synthStab', 'organStab'];
 const PERCUSSION_CHANNELS = ['conga', 'rim', 'tambourine'];
 const LEAD_CHANNELS = ['keysLead', 'sawLead'];
 
-const OPEN_HATS = '..X...X...X...X.';
-const CLOSED_HATS = ['x.ox.xo.x.ox.xo.', 'xo.xxo.xxo.xxo.x', 'x.oxx.o.x.oxx.ox'];
+const RHYTHMS = ELECTRONIC_RHYTHMS.house;
+/** The 16ths of the kick, where the learned percussion and bass leave the beat to it. */
+const KICK_STEPS = [0, 4, 8, 12];
 const SHAKER = 'gxgogxgogxgogxgo';
-const PERCUSSION = ['..x..x....x..x..', 'x..x..x...x..x..', '...x..x....x..x.'];
 const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
 const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 1 };
 
-/** Two-bar basslines for bass-phrases.js. They leave most kicks alone and push against the beat after them. */
-const BASS_RHYTHMS = [
-  '..X..X.x..X..X..  ..X..X.x..X.x.x.',
-  'X..X..X...x..X..  X..X..X...x.x.X.',
-  '..X...Xx..X...X.  ..X...Xx..X..xX.'
-];
 /** Mostly the root, with the octave that makes a house bass bounce. */
 const BASS_TONES = ['root', 'root', 'root', 'octave', 'seventhBelow'];
 const BASS_STYLES = ['houseBass', 'organBass'].map(channel => ({
   channels: [channel],
-  rhythms: BASS_RHYTHMS,
   longestNote: 2,
   slideChance: 0.1,
   tones: BASS_TONES
@@ -97,6 +96,8 @@ const BASS_STYLES = ['houseBass', 'organBass'].map(channel => ({
 
 /** One bar of stabs, all of them syncopated: the rhythm that the ear follows through the song. */
 const HOUSE_STABS = ['X..x..x...x..x..', '..X..x....X..x..', 'x..X...x..X.....', '..X..X.x......x.'];
+/** How likely each of them is, by where the middle of real house is heard. */
+const STAB_WEIGHTS = HOUSE_STABS.map(rhythm => likelihoodOf(rhythm, RHYTHMS, 'mid'));
 /** The chords open over a section as if a filter was turned by hand, in Hz: [start, end]. */
 const STAB_CUTOFFS = {
   groove: [900, 5000],
@@ -113,18 +114,15 @@ const PAD_VELOCITY = 0.75;
 const LEAD_PLACEMENT = { range: { low: 51, high: 67 } };
 const LEAD_CHANCE = 0.8;
 
-const RHYTHM_GAPS = {
-  closedHat: { chance: 0.2, gaps: ['beat'] },
-  conga: { chance: 0.35, gaps: ['notes', 'beat'] },
-  rim: { chance: 0.35, gaps: ['notes', 'beat'] },
-  tambourine: { chance: 0.35, gaps: ['notes', 'beat'] }
-};
 const EFFECT_MOVES = {
   pianoStab: { delay: 0.6, longReverb: 0.5 },
   keysStab: { delay: 0.7, longReverb: 0.5 },
   synthStab: { delay: 0.7, phaser: 0.6 },
   organStab: { delay: 0.7, phaser: 0.6 },
   pad: { phaser: 0.6 },
+  // The hats carry most of the brightness, which real house moves from bar to bar.
+  openHat: { cutoff: 4000 },
+  closedHat: { cutoff: 4000 },
   conga: { delay: 0.6 },
   rim: { delay: 0.6 },
   keysLead: { delay: 0.7, longReverb: 0.6 },
@@ -160,21 +158,32 @@ const ORGAN_BASS = {
 const ORGAN_STAB = { ...INSTRUMENT_PRESETS.organ, amp: { attack: 0.002, decay: 0.25, sustain: 0.4, release: 0.12 } };
 
 const PHASER = { type: 'phaser', rate: 0.3, stages: 4, frequency: 1200, depth: 900, mix: 0 };
-const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
-const BASS_CHANNEL = { sidechain: 0.5, highpass: 35 };
-const STAB_CHANNEL = { delay: 0.35, reverb: 0.35, sidechain: 0.45, highpass: 220, inserts: [PHASER] };
-const LEAD_CHANNEL = { delay: 0.45, reverb: 0.4, sidechain: 0.4, highpass: 220, minIntensity: 0.5 };
-const PERCUSSION_CHANNEL = { pan: 0.35, delay: 0.2, reverb: 0.15, minIntensity: 0.3 };
+/**
+ * The levels, filters and ducking below follow what was measured in real house (see tools/learn): a fuller middle
+ * around 1 to 3 kHz, less below 300 Hz and above 12 kHz, and a kick that ducks the rest by less than 6 dB.
+ */
+const KICK_CHANNEL = { sidechainSource: true, highpass: 44 };
+const BASS_CHANNEL = { sidechain: 0.2, highpass: 45 };
+const STAB_CHANNEL = {
+  delay: 0.35,
+  reverb: 0.35,
+  sidechain: 0.2,
+  highpass: 220,
+  eq: { mid: 6, midFrequency: 1800 },
+  inserts: [PHASER]
+};
+const LEAD_CHANNEL = { delay: 0.45, reverb: 0.4, sidechain: 0.2, highpass: 220, minIntensity: 0.5 };
+const PERCUSSION_CHANNEL = { pan: 0.55, delay: 0.2, reverb: 0.15, minIntensity: 0.3 };
 
 const CHANNELS = {
-  kick: { instrument: 'punchKick', volume: -6, ...KICK_CHANNEL },
-  softKick: { instrument: 'deepKick', volume: -8.5, ...KICK_CHANNEL },
-  clap: { instrument: 'clap', volume: 3, reverb: 0.2 },
-  openHat: { instrument: SIZZLING_HAT, volume: 2, pan: -0.1, reverb: 0.08 },
-  closedHat: { instrument: 'closedHat', volume: -1, pan: 0.15 },
+  kick: { instrument: 'punchKick', volume: -9.5, ...KICK_CHANNEL },
+  softKick: { instrument: 'deepKick', volume: -12, ...KICK_CHANNEL },
+  clap: { instrument: 'clap', volume: 6, reverb: 0.2 },
+  openHat: { instrument: SIZZLING_HAT, volume: 1.5, pan: -0.25, reverb: 0.08, lowpass: 9500 },
+  closedHat: { instrument: 'closedHat', volume: 5, pan: 0.35 },
   shaker: { instrument: 'shaker', volume: -8, pan: -0.3, minIntensity: 0.3 },
-  conga: { instrument: 'conga', volume: -10, ...PERCUSSION_CHANNEL },
-  rim: { instrument: 'rim', volume: -8, ...PERCUSSION_CHANNEL },
+  conga: { instrument: 'conga', volume: -13, ...PERCUSSION_CHANNEL },
+  rim: { instrument: 'rim', volume: -11, ...PERCUSSION_CHANNEL },
   tambourine: { instrument: 'tambourine', volume: -8, ...PERCUSSION_CHANNEL },
   // The break is texture: thinned out below, so that the straight kick keeps the low end.
   breakKick: { instrument: 'breakKick', volume: -11, highpass: 150 },
@@ -183,8 +192,8 @@ const CHANNELS = {
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.25 },
   tom: { instrument: 'tom', volume: -10, pan: -0.2, reverb: 0.2 },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3, sidechain: 0.4 },
-  houseBass: { instrument: 'houseBass', volume: -3.5, ...BASS_CHANNEL },
-  organBass: { instrument: ORGAN_BASS, volume: -4.5, ...BASS_CHANNEL },
+  houseBass: { instrument: 'houseBass', volume: -5, ...BASS_CHANNEL },
+  organBass: { instrument: ORGAN_BASS, volume: -6, ...BASS_CHANNEL },
   // The two pianos hit much harder than the synthesizers, so they are level with those only when turned down this far.
   pianoStab: { instrument: 'piano', volume: -5.5, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -10, ...STAB_CHANNEL },
@@ -192,9 +201,9 @@ const CHANNELS = {
   organStab: { instrument: ORGAN_STAB, volume: -5, ...STAB_CHANNEL },
   pad: {
     instrument: 'warmPad',
-    volume: -5.5,
+    volume: -7,
     reverb: 0.5,
-    sidechain: 0.55,
+    sidechain: 0.2,
     highpass: 180,
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
@@ -222,7 +231,7 @@ export function generateRallyHouse(options = {}) {
     reverb: 'plate',
     longReverb: 'cavern',
     delay: { beats: 0.75, feedback: 0.4 },
-    swing: SWING,
+    swing: random => drawSwing(random, RHYTHMS),
     eras: ['ps1', 'ps2']
   });
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
@@ -235,7 +244,10 @@ export function generateRallyHouse(options = {}) {
     percussion: pickSound(PERCUSSION_CHANNELS),
     random: roundRandom('drums')
   });
-  const bassStyle = roundRandom('bass').pick(BASS_STYLES);
+  const bassStyle = {
+    ...roundRandom('bass').pick(BASS_STYLES),
+    rhythms: drawBassRhythms(roundRandom('bass rhythm'), RHYTHMS, { leaveOut: KICK_STEPS })
+  };
   for (const section of sectionsNamed(sections, ...GROOVES, 'drive')) {
     addBassPhrases(builder, {
       section,
@@ -251,7 +263,7 @@ export function generateRallyHouse(options = {}) {
   addChordStabs(builder, sectionsNamed(sections, ...Object.keys(STAB_CUTOFFS)), chords, {
     key,
     channel: pickSound(STAB_CHANNELS),
-    rhythm: roundRandom('stabs').pick(HOUSE_STABS)
+    rhythm: HOUSE_STABS[roundRandom('stabs').weighted(STAB_WEIGHTS)]
   });
   addLead(builder, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
@@ -262,7 +274,6 @@ export function generateRallyHouse(options = {}) {
     chance: LEAD_CHANCE,
     ...LEAD_PLACEMENT
   });
-  addGaps(builder, { parts: RHYTHM_GAPS, totalBars, random: roundRandom('gaps') });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
     totalBars,
@@ -278,19 +289,27 @@ const beatOf = bar => bar * BEATS_PER_BAR;
 
 /** The intro and the outro are for mixing and leave out the clap; the break runs only in the drive. */
 function addDrums(builder, sections, { kick, percussion, random }) {
-  const hats = random.pick(CLOSED_HATS);
-  const percussionPattern = random.pick(PERCUSSION);
-  for (const { name, startBar, bars } of sections) {
+  const hats = { genreRhythms: RHYTHMS, nextBar: createLearnedRhythm(random.fork('hats'), RHYTHMS, 'high') };
+  const percussionRhythm = createLearnedRhythm(random.fork('percussion'), RHYTHMS, 'mid');
+  for (const section of sections) {
+    const { name, startBar, bars } = section;
+    const isForMixing = name === 'intro' || name === 'outro';
     const start = beatOf(startBar);
     builder.pattern(kick, start, 'X...X...X...X...', { bars });
-    builder.pattern('closedHat', start, hats, { bars });
+    // Without the open hat the closed one plays its steps too.
+    addLearnedHats(builder, { ...hats, section, closed: 'closedHat', open: isForMixing ? undefined : 'openHat' });
     builder.pattern('shaker', start, SHAKER, { bars });
-    if (name === 'intro' || name === 'outro') {
+    if (isForMixing) {
       continue;
     }
     builder.pattern('clap', start, '....X.......X...', { bars });
-    builder.pattern('openHat', start, OPEN_HATS, { bars, velocity: 0.85 });
-    builder.pattern(percussion, start, percussionPattern, { bars });
+    addLearnedPercussion(builder, {
+      section,
+      genreRhythms: RHYTHMS,
+      nextBar: percussionRhythm,
+      channel: percussion,
+      leaveOut: KICK_STEPS
+    });
     if (name === 'drive') {
       addBreakbeat(builder, BREAKBEATS.amen, BREAK_CHANNELS, startBar, bars, BREAK_OPTIONS);
     }

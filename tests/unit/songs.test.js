@@ -196,10 +196,9 @@ test('the techno kick keeps the beat, sometimes hits twice and fills every eight
     assert.ok(steady.every(beat => kicks.includes(beat)));
     assert.equal(kicks.length, steady.length + 1, `bar ${bar} has one extra kick`);
   }
-  // Outside the fills the kick and the open hat alternate.
+  // Outside the fills the kick and the open hat never hit together.
   for (const bar of [0, 1, 2, 3, 8, 9, 10, 11]) {
     const hats = hitsInBar('openHat', bar);
-    assert.deepEqual(hats, [0.5, 1.5, 2.5, 3.5]);
     assert.ok(!hitsInBar('kick', bar).some(beat => hats.includes(beat)), `kick and hat collide in bar ${bar}`);
   }
   for (const bar of [7, 15]) {
@@ -301,20 +300,11 @@ test('techno closes low-pass filters over a bar and opens them again on the down
   assert.ok(sweeps.filter(item => item.value === own(item)).every(item => item.beat % 4 === 0));
 });
 
-test('the techno closed hats change speed, from one a beat to 32nd notes, and leave room for the open hat', () => {
-  const song = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
-  const hats = song.events.filter(event => event.channel === 'closedHat').map(event => event.beat);
-  const perBar = new Map();
-  for (const beat of hats) {
-    const bar = Math.floor(beat / 4);
-    perBar.set(bar, (perBar.get(bar) ?? 0) + 1);
-  }
-  assert.ok(Math.min(...perBar.values()) <= 4, 'at most one a beat at its slowest');
-  assert.ok(Math.max(...perBar.values()) >= 24, 'mostly 32nd notes at its fastest');
-  assert.ok(
-    hats.every(beat => beat % 1 !== 0.5),
-    'the off-beat belongs to the open hat'
-  );
+test('the open hat of techno plays halfway between the kicks, and the closed one leaves that place to it', () => {
+  const { events } = generateSong('techno', AMBIENT_IN_THE_MIDDLE);
+  const placesOf = channel => events.filter(event => event.channel === channel).map(event => event.beat % 1);
+  assert.ok(placesOf('openHat').length > 0 && placesOf('openHat').every(place => place === 0.5));
+  assert.ok(placesOf('closedHat').length > 0 && !placesOf('closedHat').includes(0.5));
 });
 
 test('the techno kick never skips a beat, and adds at most one extra hit to a beat', () => {
@@ -477,4 +467,15 @@ test('techno changes its kick for the peak, and every kick is heard', () => {
     kicks.forEach(kick => heard.add(kick));
   }
   assert.deepEqual([...heard].sort(), [...TECHNO_KICKS].sort());
+});
+
+test('the hats of techno, rally house and drum and bass are the learned ones and differ from song to song', () => {
+  for (const genre of ['techno', 'rallyHouse', 'drumAndBass']) {
+    const hatsOf = seed =>
+      generateSong(genre, { seed, form: 'short' })
+        .events.filter(({ channel }) => ['closedHat', 'openHat'].includes(channel))
+        .map(({ beat }) => beat)
+        .join();
+    assert.equal(new Set([1, 2, 3, 4, 5].map(hatsOf)).size, 5, genre);
+  }
 });

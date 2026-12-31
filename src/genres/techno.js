@@ -22,7 +22,15 @@ import { HOOK_MOODS, addLead, createHook } from '../compose/lead.js';
 import { addRateArp } from '../compose/rate-arp.js';
 import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
-import { parsePattern } from '../music/notation.js';
+import {
+  addLearnedHats,
+  addLearnedPercussion,
+  createLearnedRhythm,
+  drawBassRhythms,
+  drawSwing,
+  likelihoodOf
+} from '../compose/learned-beats.js';
+import { ELECTRONIC_RHYTHMS } from '../learned/electronic-rhythms.js';
 import {
   formByTurns,
   startGenreSong,
@@ -80,7 +88,7 @@ const DOUBLE_KICKS = [
   'X...X..XX...X...'
 ];
 const DOUBLE_KICK_BARS = 4;
-const DOUBLE_KICK_CHANCE = 0.45;
+const DOUBLE_KICK_CHANCE = 0.25;
 /** Fills that end every eighth bar: double kicks on several beats. Like every kick pattern, they never skip a beat. */
 const KICK_FILLS = ['X...X...X..XX..X', 'X...X..XX..XXX..', 'X..XX...XX..X..X', 'X...XX..X..XX..X'];
 const KICK_FILL_BARS = 8;
@@ -110,33 +118,18 @@ const TOM_FILLS = [
     [15, 52]
   ]
 ];
-/** The open hat answers every kick from halfway to the next one; the other hats leave that step free. */
-const OPEN_HATS = '..X...X...X...X.';
-/** One beat of closed hats in 32nd notes, at three speeds. The open hat's step in the middle stays free. */
-const CLOSED_HAT_BEATS = { slow: 'X.......', rolling: 'g.o...o.', fast: 'xgog.gog' };
-const THIRTY_SECOND_BEATS = 0.125;
-/** The speeds of the four beats of a bar: steady, or speeding up towards the next bar. */
-const CLOSED_HAT_BARS = [
-  ['slow', 'slow', 'slow', 'slow'],
-  ['rolling', 'rolling', 'rolling', 'rolling'],
-  ['fast', 'fast', 'fast', 'fast'],
-  ['rolling', 'rolling', 'rolling', 'fast'],
-  ['slow', 'slow', 'rolling', 'fast']
-];
-/** The closed hats change speed this often. */
-const CLOSED_HAT_PHRASE_BARS = 2;
+const RHYTHMS = ELECTRONIC_RHYTHMS.techno;
+/** The 16ths of the kick, where the learned percussion and bass leave the beat to it. */
+const KICK_STEPS = [0, 4, 8, 12];
+const INTRO_HAT_VELOCITY = 0.75;
 /**
- * Where the rhythm leaves something out (see compose/gaps.js): the percussion most often. The kicks, the acid
- * line, the open hat and the snares never do, because they carry the groove.
+ * Where the rhythm leaves something out (see compose/gaps.js). The kicks, the acid line and the snares never do, because
+ * they carry the groove, and the hats and the percussion come and go as they have learned to.
  */
 const RHYTHM_GAPS = {
   reese: { chance: 0.4, gaps: ['beat'] },
   breakHat: { chance: 0.35, gaps: ['beat'] },
-  closedHat: { chance: 0.25, gaps: ['beat'] },
-  shaker: { chance: 0.35, gaps: ['beat', 'tail'] },
-  rim: { chance: 0.4, gaps: ['notes', 'beat'] },
-  conga: { chance: 0.4, gaps: ['notes', 'beat'] },
-  cowbell: { chance: 0.4, gaps: ['notes', 'beat'] }
+  shaker: { chance: 0.35, gaps: ['beat', 'tail'] }
 };
 /** The effects each layer takes turns with, and how far they are turned up (see compose/effect-moves.js). */
 const EFFECT_MOVES = {
@@ -172,6 +165,9 @@ const FILTER_MOVES = {
   breakSnare: { highpass: 700 },
   breakHat: { cutoff: 2500, highpass: 5000 },
   rim: { highpass: 2000 },
+  // The hats carry most of the brightness, which real techno moves from bar to bar.
+  openHat: { cutoff: 4000 },
+  closedHat: { cutoff: 4000 },
   stab: { cutoff: 700, highpass: 1500, wobble: 0.8 },
   pad: { wobble: 0.75, highpass: 900 },
   rollingBass: { cutoff: 500, highpass: 500 },
@@ -311,6 +307,16 @@ const REESE_OPENNESS = {
 /** The last hit of every fourth bar drops to the chord's seventh, pulling back up to the root. */
 const REESE_PHRASE_BARS = 4;
 
+/**
+ * The kicks end on a higher note than their presets do: in real techno as much is heard between 60 and 120 Hz as below
+ * that, and small speakers play it.
+ */
+const tunedKick = (name, endFrequency) => ({ ...INSTRUMENT_PRESETS[name], endFrequency });
+/** The basses with their filters further open than in trance, so that they are heard in the middle of the sound too. */
+const openedBass = (instrument, frequency) => ({ ...instrument, filter: { ...instrument.filter, frequency } });
+const OPEN_ROLLING_BASS = openedBass(INSTRUMENT_PRESETS.rollingBass, 650);
+const OPEN_DRIVING_BASS = openedBass(DRIVING_BASS, 750);
+
 const FORM = [
   { name: 'intro', bars: 16 },
   { name: 'groove', bars: 32 },
@@ -362,33 +368,45 @@ const SHARP_SNARE = {
 /** The break's ride-like hats, cut short: eight long ride tails a bar would cost more than the rest of the drums. */
 const BREAK_HAT = { ...INSTRUMENT_PRESETS.ride, decay: 0.14, noiseLevel: 0.4 };
 
+/**
+ * The levels, filters and ducking below follow what was measured in real techno (see tools/learn): less weight below
+ * 60 Hz than this genre used to have, a much fuller middle around 1 to 3 kHz, and a kick that ducks the rest by about 4 dB.
+ */
 /** Every kick ducks the rest of the mix. */
-const KICK_CHANNEL = { sidechainSource: true, highpass: 28 };
+const KICK_CHANNEL = { sidechainSource: true, highpass: 36 };
 /** What the basses that take turns with the acid line share: the rumble below them keeps the low end. */
-const BASS_CHANNEL = { sidechain: 0.6, highpass: 70, minIntensity: 0.4 };
+const BASS_CHANNEL = { sidechain: 0.15, highpass: 70, minIntensity: 0.4, eq: { mid: 11, midFrequency: 1700 } };
 /** The sounds that can play a round's stabs share their place in the mix. */
-const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300 };
+const STAB_CHANNEL = {
+  delay: 0.5,
+  reverb: 0.4,
+  pan: -0.35,
+  sidechain: 0.15,
+  highpass: 300,
+  eq: { mid: 9, midFrequency: 1800 }
+};
 
 const CHANNELS = {
-  kick: { instrument: 'technoKick', volume: -3, ...KICK_CHANNEL },
-  punchKick: { instrument: 'punchKick', volume: -3, ...KICK_CHANNEL },
-  deepKick: { instrument: 'deepKick', volume: -3, ...KICK_CHANNEL },
-  rumble: { instrument: 'subBass', volume: -11, sidechain: 0.9, lowpass: 180, reverb: 0.15 },
-  clap: { instrument: 'clap', volume: -9.5, reverb: 0.15 },
-  closedHat: { instrument: 'closedHat', volume: -13, pan: 0.15 },
-  openHat: { instrument: SIZZLING_HAT, volume: 6, pan: -0.1, reverb: 0.08, inserts: [FLANGER] },
+  kick: { instrument: tunedKick('technoKick', 57), volume: -10.5, ...KICK_CHANNEL },
+  punchKick: { instrument: tunedKick('punchKick', 61), volume: -10.5, ...KICK_CHANNEL },
+  deepKick: { instrument: tunedKick('deepKick', 53), volume: -10.5, ...KICK_CHANNEL },
+  rumble: { instrument: 'subBass', volume: -21, sidechain: 0.6, highpass: 45, lowpass: 180, reverb: 0.15 },
+  clap: { instrument: 'clap', volume: 8, reverb: 0.15 },
+  closedHat: { instrument: 'closedHat', volume: 5, pan: 0.35 },
+  openHat: { instrument: SIZZLING_HAT, volume: 2, pan: -0.25, reverb: 0.08, lowpass: 10000, inserts: [FLANGER] },
   ride: { instrument: 'ride', volume: -19, pan: 0.25, minIntensity: 0.6 },
   shaker: { instrument: 'shaker', volume: -19, pan: -0.35, minIntensity: 0.3 },
-  rim: { instrument: 'rim', volume: -15, pan: 0.35, delay: 0.25, minIntensity: 0.4, inserts: [CRUSHER] },
-  conga: { instrument: 'conga', volume: -20, pan: 0.35, delay: 0.25, minIntensity: 0.4 },
-  cowbell: { instrument: 'cowbell', volume: -12, pan: 0.35, delay: 0.3, minIntensity: 0.4 },
+  rim: { instrument: 'rim', volume: -5, pan: 0.6, delay: 0.25, minIntensity: 0.4, inserts: [CRUSHER] },
+  conga: { instrument: 'conga', volume: -12, pan: 0.6, delay: 0.25, minIntensity: 0.4 },
+  cowbell: { instrument: 'cowbell', volume: -6, pan: 0.6, delay: 0.3, minIntensity: 0.4 },
   tom: { instrument: 'tom', volume: -12.5, pan: -0.3, reverb: 0.2, minIntensity: 0.5 },
   // Thinned out below, so the straight kick keeps the low end to itself.
   breakKick: { instrument: 'breakKick', volume: -7.5, highpass: 110 },
   breakSnare: {
     instrument: SHARP_SNARE,
-    volume: -3.5,
+    volume: -1.5,
     highpass: 160,
+    eq: { mid: 4, midFrequency: 1800 },
     reverb: 0.06,
     inserts: [{ type: 'saturation', drive: 5, mix: 0.5 }, DISTORTION, CRUSHER, FLANGER]
   },
@@ -398,7 +416,7 @@ const CHANNELS = {
     volume: -7,
     delay: 0.18,
     reverb: 0.1,
-    sidechain: 0.5,
+    sidechain: 0.12,
     highpass: 90,
     minIntensity: 0.4,
     inserts: [{ type: 'saturation', drive: 4, mix: 0.5 }, DISTORTION, ACID_CRUSHER, ACID_WOBBLE, PHASER, FLANGER]
@@ -406,23 +424,23 @@ const CHANNELS = {
   // Kept low and out of the kick's and the acid's way: it should be felt more than heard.
   reese: {
     instrument: GROWLING_REESE,
-    volume: -15,
-    sidechain: 0.85,
+    volume: -13,
+    sidechain: 0.15,
     highpass: 110,
-    lowpass: 1400,
+    lowpass: 3000,
     minIntensity: 0.3,
     inserts: [DISTORTION, REESE_WOBBLE]
   },
   stab: {
     instrument: 'stab',
-    volume: -14,
+    volume: -4,
     ...STAB_CHANNEL,
     inserts: [DISTORTION, CRUSHER, STAB_WOBBLE]
   },
-  keysStab: { instrument: 'electricPiano', volume: -16, ...STAB_CHANNEL },
+  keysStab: { instrument: 'electricPiano', volume: -6, ...STAB_CHANNEL },
   arp: { instrument: 'arpSynth', volume: -9, pan: -0.1, delay: 0.4, reverb: 0.35, highpass: 120 },
-  rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
-  drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
+  rollingBass: { instrument: OPEN_ROLLING_BASS, volume: -5, ...BASS_CHANNEL, inserts: [DISTORTION, FLANGER] },
+  drivingBass: { instrument: OPEN_DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL, inserts: [DISTORTION, PHASER] },
   pad: {
     instrument: 'warmPad',
     volume: -6,
@@ -430,10 +448,10 @@ const CHANNELS = {
     highpass: 150,
     inserts: [{ type: 'chorus', mix: 0.4 }, PAD_WOBBLE, PHASER]
   },
-  sawArp: { ...SAW_ARP_CHANNEL, volume: -8, sidechain: 0.6, minIntensity: 0.6 },
+  sawArp: { ...SAW_ARP_CHANNEL, volume: -5, sidechain: 0.15, minIntensity: 0.6 },
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
   snare: { instrument: SHARP_SNARE, volume: -7, reverb: 0.2 },
-  crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
+  crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.25 },
   riser: { instrument: 'riser', volume: -4, reverb: 0.3 },
   pulseRiser: { instrument: 'pulseRiser', volume: -3, reverb: 0.3 },
   reverseCymbal: { instrument: 'reverseCymbal', volume: -7, reverb: 0.3 },
@@ -455,6 +473,8 @@ const LEAD_SECTIONS = ['acid', 'breakdown', 'peak', 'groove2'];
 const TECHNO_BASS_STYLES = BASS_STYLES.filter(({ channels }) => !channels.includes('metalBass'));
 
 const STAB_CHANNELS = ['stab', 'keysStab'];
+/** How likely each stab rhythm is, by where the middle of real techno is heard. */
+const STAB_WEIGHTS = STAB_RHYTHMS.map(rhythm => likelihoodOf(rhythm, RHYTHMS, 'mid'));
 /** Stabs and their arpeggios take turns in phrases of this length. */
 const STAB_PHRASE_BARS = 2;
 const ARP_CHANCE = 0.3;
@@ -482,7 +502,8 @@ export function generateTechno(options = {}) {
     channels: CHANNELS,
     reverb: 'plate',
     longReverb: 'cavern',
-    delay: { beats: 0.75, feedback: 0.5 }
+    delay: { beats: 0.75, feedback: 0.5 },
+    swing: random => drawSwing(random, RHYTHMS)
   });
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   // Dub stabs and pads are seventh chords.
@@ -490,7 +511,10 @@ export function generateTechno(options = {}) {
 
   const bassRandom = roundRandom('bassline');
   const bassline = options.bassline ?? bassRandom.pick(BASSLINES);
-  const bassStyle = bassRandom.pick(TECHNO_BASS_STYLES);
+  const bassStyle = {
+    ...bassRandom.pick(TECHNO_BASS_STYLES),
+    rhythms: drawBassRhythms(roundRandom('bass rhythm'), RHYTHMS, { leaveOut: KICK_STEPS })
+  };
   const stabChannel = roundRandom('stab sound').pick(STAB_CHANNELS);
 
   addDrums(builder, sections, random.fork('drums'), {
@@ -590,9 +614,13 @@ function createAcidVoices(random) {
 /** kicks are the channels of the kick, the first until the peak and the second after it. */
 function addDrums(builder, sections, random, { kicks: [earlyKick, lateKick], percussion }) {
   const kickRandom = random.fork('kick');
-  const closedHatRandom = random.fork('closed hats');
-  // Percussion loops of 3 and 5 sixteenths cross the 4/4 grid, so the groove keeps shifting against the kick.
-  const rimPattern = random.pick(['x..x..x..x..x..x', 'x....x....x....x', '..x..x..x..x..x.']);
+  const hats = {
+    genreRhythms: RHYTHMS,
+    nextBar: createLearnedRhythm(random.fork('hats'), RHYTHMS, 'high'),
+    closed: 'closedHat',
+    open: 'openHat'
+  };
+  const percussionRhythm = createLearnedRhythm(random.fork('percussion'), RHYTHMS, 'mid');
   const tomPattern = random.pick(['......x.......x.', '...x.......x..x.', '..........x..x..']);
   for (const section of sections) {
     if (section.name === 'ambient') {
@@ -605,21 +633,26 @@ function addDrums(builder, sections, random, { kicks: [earlyKick, lateKick], per
     }
     if (section.name === 'intro') {
       const hatBars = bars / 2;
-      builder.pattern('closedHat', beatOf(section.endBar - hatBars), 'g.x.g.x.g.x.g.x.', { bars: hatBars });
-      builder.pattern('openHat', beatOf(section.endBar - hatBars), OPEN_HATS, { bars: hatBars, velocity: 0.75 });
+      const secondHalf = { startBar: section.endBar - hatBars, bars: hatBars };
+      addLearnedHats(builder, { ...hats, section: secondHalf, velocity: INTRO_HAT_VELOCITY });
       continue;
     }
     if (section.name === 'breakdown') {
       builder.pattern('shaker', start, 'gogogogogogogogo', { bars: 8 });
       continue;
     }
-    addClosedHats(builder, section, closedHatRandom);
-    builder.pattern('openHat', start, OPEN_HATS, { bars });
+    addLearnedHats(builder, { ...hats, section });
     builder.pattern('shaker', start, 'go.ogo.ogo.ogo.o', { bars });
     const clapBars = section.name === 'outro' ? 8 : bars;
     builder.pattern('clap', start, '....x.......x...', { bars: clapBars });
     if (section.name !== 'outro') {
-      builder.pattern(percussion, start, rimPattern, { bars });
+      addLearnedPercussion(builder, {
+        section,
+        genreRhythms: RHYTHMS,
+        nextBar: percussionRhythm,
+        channel: percussion,
+        leaveOut: KICK_STEPS
+      });
     }
     if (section.name === 'acid' || section.name === 'peak') {
       builder.pattern('tom', start, tomPattern, { bars, note: 43 });
@@ -627,23 +660,6 @@ function addDrums(builder, sections, random, { kicks: [earlyKick, lateKick], per
     if (section.name === 'peak') {
       builder.pattern('ride', start, 'x.o.x.o.x.o.x.o.', { bars });
     }
-  }
-}
-
-/** Closed hats that change speed every two bars, from one a beat to 32nd notes. */
-function addClosedHats(builder, section, random) {
-  let speeds = null;
-  for (let bar = section.startBar; bar < section.endBar; bar++) {
-    if ((bar - section.startBar) % CLOSED_HAT_PHRASE_BARS === 0) {
-      const previous = speeds;
-      speeds = random.pick(CLOSED_HAT_BARS.filter(candidate => candidate !== previous));
-    }
-    speeds.forEach((speed, beatInBar) => {
-      for (const { step, velocity } of parsePattern(CLOSED_HAT_BEATS[speed])) {
-        const beat = beatOf(bar) + beatInBar + step * THIRTY_SECOND_BEATS;
-        builder.note('closedHat', beat, 60, THIRTY_SECOND_BEATS, velocity);
-      }
-    });
   }
 }
 
@@ -720,7 +736,7 @@ function addReese(builder, { sections, timeline, gateAt }) {
 }
 
 function addStabsAndPads(builder, sections, timeline, { channel, random, gateAt, leadPlaysAt }) {
-  const rhythm = random.pick(STAB_RHYTHMS);
+  const rhythm = STAB_RHYTHMS[random.weighted(STAB_WEIGHTS)];
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
