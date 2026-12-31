@@ -19,6 +19,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -62,6 +63,8 @@ MIN_GRID_FIT = 0.12
 
 # What the bars of each kind of beat are lined up with: the steps with a kick, and those with a snare or a clap.
 BEATS = {"four": ([0, 4, 8, 12], [4, 12]), "two-step": ([0, 10], [4, 12])}
+# Every way to fill the four steps of a beat.
+CELLS = {"".join("x" if hit else "." for hit in cell): cell for cell in product((False, True), repeat=STEPS_PER_BEAT)}
 # A step is a hit when it is at least this strong next to the strong steps of the same clip.
 HIT_SHARE = 0.4
 STRONG_PERCENTILE = 95
@@ -146,6 +149,23 @@ def first_step(bars, beat):
     return max(range(STEPS), key=fit)
 
 
+def beat_cells(hits):
+    """
+    What the beats of a bar consist of. A cell is one beat written as four steps, such as "x.x."; the measures tell how
+    often each occurs on each beat of the bar, how often a beat is the same as it was a bar earlier (kept), and how often
+    it is the same as the beat before it in the bar (alike).
+    """
+    beats = hits.reshape(len(hits), STEPS // STEPS_PER_BEAT, STEPS_PER_BEAT)
+    measures = {
+        f"{beat}.{name}": (beats[:, beat] == cell).all(axis=1).mean()
+        for beat in range(beats.shape[1])
+        for name, cell in CELLS.items()
+    }
+    measures["kept"] = (beats[1:] == beats[:-1]).all(axis=2).mean()
+    measures["alike"] = (beats[:, 1:] == beats[:, :-1]).all(axis=2).mean()
+    return measures
+
+
 def offbeat_delay(onsets, start_frame, step_frames):
     """How late the steps between the eighths are, in 16ths: 0 is straight, a third is a triplet."""
     delays = np.arange(*SWING_SEARCH, SWING_GRID)
@@ -217,6 +237,7 @@ def analyse(path, bpm_range, beat):
         for step in range(STEPS):
             result[f"hits.{band}.{step}"] = hits[:, step].mean()
             result[f"accent.{band}.{step}"] = strengths[step]
+        result.update({f"cells.{band}.{name}": share for name, share in beat_cells(hits).items()})
         result[f"hitsPerBar.{band}"] = hits.sum(axis=1).mean()
         # How many of the 16 steps change from one bar to the next.
         result[f"stepsChangedPerBar.{band}"] = (hits[1:] != hits[:-1]).sum(axis=1).mean()
@@ -260,13 +281,16 @@ def summarise(results):
             if any(name in clip for clip in clips)
         ]
         low, middle, high = np.percentile(values, [25, 50, 75])
-        # Two halves of the artists tell whether the median can be trusted.
-        halves = [np.median(values[::2]), np.median(values[1::2] or values)]
+        # Two halves of the artists tell whether a measure can be trusted, and one half can check what the other teaches.
+        halves = [values[::2], values[1::2] or values]
         summary[name] = {
             "median": round(float(middle), 3),
             "quartiles": [round(float(low), 3), round(float(high), 3)],
             "mean": round(float(np.mean(values)), 3),
-            "halves": [round(float(half), 3) for half in halves],
+            "deciles": [round(float(value), 3) for value in np.percentile(values, range(5, 100, 10))],
+            "halfMedians": [round(float(np.median(half)), 3) for half in halves],
+            "halfMeans": [round(float(np.mean(half)), 4) for half in halves],
+            "artistsWithIt": int(np.count_nonzero(values)),
         }
     return summary, len(by_artist)
 
