@@ -42,3 +42,17 @@ before, so anything taught in a shared module has to be asked for with an option
   the rhythms, tempos, levels and forms of Trance (v2) and Psychedelic trance (v2), from about 80 tracks each by 59 and 76
   artists. `audio/cut_tracks.py` cuts the clips, `audio/analyse.py` and `audio/write_rhythms.py` learn the rhythms, and
   `audio/analyse_form.py` measures how whole tracks are built. Only means over many artists are kept.
+- **FMA, the dataset of the Free Music Archive** (Defferrard et al., https://github.com/mdeff/fma; tracks under their artists'
+  Creative Commons licences): the rhythms, balance and ducking of Techno (v2), from 80 clips by 66 artists, Rally house (v2),
+  from 92 clips of house by 58, and Drum and bass (v2) and its liquid sibling, from 75 clips by 58.
+- **Examined and left out:** WaivOps EDM-HSE, whose labels do not tell when the drums hit, WaivOps NRG-CP, whose usable
+  progressions are close to the ones that Lyrebird has, and MTG-Jamendo, which is only for research and academic use.
+
+## Learning from audio
+
+It takes ffmpeg and a Python environment outside the repository with numpy, scipy and librosa.
+
+1. Fetch clips with `audio/fetch_fma.py` and measure them with `audio/analyse.py`. Both have `--help`.
+2. Render Lyrebird's own songs: `node tools/learn/audio/render_songs.js technoV2 FOLDER 12`, and measure them in the same way.
+3. Compare: `python tools/learn/audio/write_rhythms.py techno=real.json --check techno=own.json`.
+4. Write the table with all its genres at once: `write_rhythms.py techno=... house=... drumAndBass=...`, and run Prettier.

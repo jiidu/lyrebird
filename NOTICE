@@ -41,3 +41,8 @@ International License: https://creativecommons.org/licenses/by/4.0/
 src/learned/trance-rhythms.js contains mean values measured from tracks published under Creative Commons licences on
 Ektoplazm (https://ektoplazm.com) and in the netlabel collections of the Internet Archive (https://archive.org). It
 contains no part of any track.
+
+src/learned/electronic-rhythms.js contains aggregate measurements over clips of the FMA dataset (Defferrard, Benzi,
+Vandergheynst and Bresson: "FMA: A Dataset For Music Analysis", ISMIR 2017; https://github.com/mdeff/fma), whose metadata
+is licensed under CC BY 4.0 and whose tracks are under their artists' own Creative Commons licences. It contains no part
+of any track.

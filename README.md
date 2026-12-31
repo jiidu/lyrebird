@@ -74,7 +74,8 @@ The algorithms that the demo page plays have names. **lyre-1** is the endless on
 **lyre-3** for `liquidDrumAndBass`, **lyre-4** for `hardstyle`, **lyre-5** for `trance`, **lyre-6** for
 `rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The taught versions go on from
 there: **lyre-10** is `jazzV2`, **lyre-11** `hipHopV2`, **lyre-12** `hardstyleV2`,
-**lyre-13** `tranceV2` and **lyre-14** `psytranceV2`. The menu keeps lyre-1, lyre-3, lyre-4 and the taught versions under
+**lyre-13** `tranceV2`, **lyre-14** `psytranceV2`, **lyre-15** `technoV2`, **lyre-16** `drumAndBassV2`,
+**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-1, lyre-3, lyre-4 and the taught versions under
 "Work in progress" until they sound better.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
@@ -107,7 +108,8 @@ may play the same code a little differently, because the algorithms keep changin
   In `hipHopV2` a drummer taught by human ones plays, straight or swinging, and no two bars are quite the same.
   `hardstyleV2` is arranged and balanced as recorded hardstyle is, with a kick that rests between parts.
   `tranceV2` and `psytranceV2` draw their hats, percussion, bass and sequence from what is heard on each 16th of real tracks,
-  and their whole songs last six to eight minutes.
+  and their whole songs last six to eight minutes. `technoV2`, `drumAndBassV2`, `liquidDrumAndBassV2` and `rallyHouseV2` take
+  their rhythms, the balance of their spectrum and their ducking from measurements of real tracks.
 - **Endless music**: the short form composes itself anew every time it comes around, and a song code brings any round back.
 - **Song structure and music theory**: builds, breakdowns and peaks, chords that move smoothly from one to the next, and
   every part in the same key and chord.

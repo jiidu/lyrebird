@@ -5,6 +5,20 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.89
+
+- Every genre has a second version, marked with (v2) and kept under "Work in progress". They have been taught by real music,
+  with measurements and machine learning, while the songs are still composed by the same kind of algorithm as before. The
+  original genres and their song codes play exactly as they did.
+  - Jazz (v2): the soloists, the walking bass and the drums play as recorded players do, with runs, rests and passing notes.
+  - Hip hop (v2): a drummer taught by human ones, straight or swinging, with ghost notes, open hats and fills.
+  - Trance (v2) and Psychedelic trance (v2): hats, percussion, bass and sequences follow about 160 real tracks, and whole
+    songs are longer.
+  - Techno (v2), Drum and bass (v2), Liquid drum and bass (v2) and Rally house (v2): learned rhythms, a fuller middle, a
+    lighter sub and gentler ducking.
+  - Hardstyle (v2): 150 bpm at most, a quiet opening in the long form, a kick that rests between parts, and a clearer sound.
+- The README tells what has been learned, and from what.
+
 ## 0.2.88
 
 - Writing a comment on a song no longer makes the music stutter. The page did too much work at every key.

@@ -1,10 +1,11 @@
 """
 Writes what analyse.py measured in real music into src/learned/electronic-rhythms.js, or into a file of its own beside it:
 
-    python write_rhythms.py techno=techno.json house=house.json drumAndBass=dnb.json [--check techno=lyrebird-techno.json]
+    python write_rhythms.py techno=techno.json house=house.json drumAndBass=dnb.json
+    python write_rhythms.py techno=techno.json --check techno=lyrebird-techno.json
 
 --check tells how well one half of the artists predicts the beats of the other half, next to how well the songs of
-Lyrebird that are given do. The table is worth using only when it predicts them better.
+Lyrebird that are given do, and writes nothing. The table is worth using only when it predicts them better.
 
 Clips from somewhere else than the Free Music Archive go into another file, which names its own source:
 
@@ -116,6 +117,8 @@ def main():
     reports = named_files(options.genres)
     for name, own in named_files(options.check).items():
         check(name, reports[name]["measures"], own["measures"])
+    if options.check:
+        return
     tables = {name: table_of(report["measures"]) for name, report in reports.items()}
     counts = ", ".join(f"{name}: {report['kept']} clips by {report['artists']} artists" for name, report in reports.items())
     source = "\n * ".join(textwrap.wrap(f"Source: {options.source}", COMMENT_WIDTH))

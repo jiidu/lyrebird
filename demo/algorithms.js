@@ -96,5 +96,33 @@ export const ALGORITHMS = [
     genre: 'psytranceV2',
     isUnfinished: true,
     options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-15',
+    label: 'Techno (v2)',
+    genre: 'technoV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-16',
+    label: 'Drum and bass (v2)',
+    genre: 'drumAndBassV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-17',
+    label: 'Liquid drum and bass (v2)',
+    genre: 'liquidDrumAndBassV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
+  },
+  {
+    name: 'lyre-18',
+    label: 'Rally house (v2)',
+    genre: 'rallyHouseV2',
+    isUnfinished: true,
+    options: { seed: 6, form: 'short' }
   }
 ];
