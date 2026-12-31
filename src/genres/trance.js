@@ -180,7 +180,7 @@ const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 
  */
 const PRESENCE = { mid: 9, midFrequency: 1900 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
-const BASS_CHANNEL = { sidechain: 0.4, highpass: 45, minIntensity: 0.4 };
+const BASS_CHANNEL = { sidechain: 0.2, highpass: 45, minIntensity: 0.4 };
 /** Everything above the bass pumps with the kick. */
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.5, highpass: 120, eq: PRESENCE, inserts: [PHASER] };
 const STAB_CHANNEL = {
@@ -196,9 +196,9 @@ const PERCUSSION_CHANNEL = { pan: -0.3, delay: 0.2, reverb: 0.15, minIntensity: 
 const CHANNELS = {
   kick: { instrument: LEARNED_CLUB_KICK, volume: -8, ...KICK_CHANNEL },
   softKick: { instrument: SOFT_KICK, volume: -10, ...KICK_CHANNEL },
-  rollingBass: { instrument: 'rollingBass', volume: -0.5, ...BASS_CHANNEL },
-  drivingBass: { instrument: DRIVING_BASS, volume: -5, ...BASS_CHANNEL },
-  metalBass: { instrument: 'fmBass', volume: -1.5, ...BASS_CHANNEL },
+  rollingBass: { instrument: 'rollingBass', volume: 1.5, ...BASS_CHANNEL },
+  drivingBass: { instrument: DRIVING_BASS, volume: -3.5, ...BASS_CHANNEL },
+  metalBass: { instrument: 'fmBass', volume: 0.5, ...BASS_CHANNEL },
   clap: { instrument: 'clap', volume: 0.5, reverb: 0.25 },
   openHat: { instrument: SIZZLING_HAT, volume: -1, pan: -0.1, reverb: 0.08, lowpass: 11000 },
   closedHat: { instrument: 'closedHat', volume: 4, pan: 0.15, lowpass: 12000, minIntensity: 0.3 },
