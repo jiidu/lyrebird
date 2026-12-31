@@ -9,8 +9,9 @@ development. Lyrebird itself never runs them, and it never needs the data.
   `random`. No model generates music, at build time or in the browser.
 - **Only what many share.** A pattern is kept only when it occurs in the music of several performers, and no table remembers
   enough notes in a row to give back a melody.
-- **Machine-made music may teach too**, as long as its licence allows it. It is kept apart from recordings of people: the source
-  is named as generated, and where the two disagree, the music that people made weighs more.
+- **Machine-made music may teach too, if it is good.** Its licence has to allow it, and it is checked before use: varied, free of
+  errors and true to its style. It is kept apart from recordings of people: the source is named as generated, and where the two
+  disagree, the music that people made weighs more.
 - **The data stays out of the repository**, in `~/lyrebird-datasets` or the folder in `LYREBIRD_DATASETS`.
 - **Measured on music it has not seen.** Part of the performers are left out of the teaching, and a learned table has to
   predict them better than the rule that it replaces.
