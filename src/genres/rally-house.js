@@ -26,7 +26,7 @@ const SEMITONES_PER_OCTAVE = 12;
 /** The shuffle of a drum machine: enough to bounce, not enough to limp. */
 const SWING = 0.35;
 
-const FORM = [
+export const FORM = [
   { name: 'intro', bars: 16 },
   { name: 'groove', bars: 32 },
   { name: 'breakdown', bars: 16 },
@@ -35,7 +35,7 @@ const FORM = [
   { name: 'outro', bars: 16 }
 ];
 /** About a minute, for the demo. The rounds of an endless song take these in turn. */
-const SHORT_FORMS = [
+export const SHORT_FORMS = [
   [
     { name: 'groove', bars: 8 },
     { name: 'breakdown', bars: 8 },
@@ -64,20 +64,20 @@ const SHORT_FORMS = [
     { name: 'groove 2', bars: 4 }
   ]
 ];
-const GROOVES = ['groove', 'groove 2'];
+export const GROOVES = ['groove', 'groove 2'];
 
 /** The round draws one of each of these. */
-const KICK_CHANNELS = ['kick', 'softKick'];
-const STAB_CHANNELS = ['pianoStab', 'keysStab', 'synthStab', 'organStab'];
-const PERCUSSION_CHANNELS = ['conga', 'rim', 'tambourine'];
-const LEAD_CHANNELS = ['keysLead', 'sawLead'];
+export const KICK_CHANNELS = ['kick', 'softKick'];
+export const STAB_CHANNELS = ['pianoStab', 'keysStab', 'synthStab', 'organStab'];
+export const PERCUSSION_CHANNELS = ['conga', 'rim', 'tambourine'];
+export const LEAD_CHANNELS = ['keysLead', 'sawLead'];
 
 const OPEN_HATS = '..X...X...X...X.';
 const CLOSED_HATS = ['x.ox.xo.x.ox.xo.', 'xo.xxo.xxo.xxo.x', 'x.oxx.o.x.oxx.ox'];
-const SHAKER = 'gxgogxgogxgogxgo';
+export const SHAKER = 'gxgogxgogxgogxgo';
 const PERCUSSION = ['..x..x....x..x..', 'x..x..x...x..x..', '...x..x....x..x.'];
-const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
-const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 1 };
+export const BREAK_CHANNELS = { kick: 'breakKick', snare: 'breakSnare', hat: 'breakHat' };
+export const BREAK_OPTIONS = { variation: BREAKBEATS.amenEdit, variationEvery: 4, pitch: 1 };
 
 /** Two-bar basslines for bass-phrases.js. They leave most kicks alone and push against the beat after them. */
 const BASS_RHYTHMS = [
@@ -86,7 +86,7 @@ const BASS_RHYTHMS = [
   '..X...Xx..X...X.  ..X...Xx..X..xX.'
 ];
 /** Mostly the root, with the octave that makes a house bass bounce. */
-const BASS_TONES = ['root', 'root', 'root', 'octave', 'seventhBelow'];
+export const BASS_TONES = ['root', 'root', 'root', 'octave', 'seventhBelow'];
 const BASS_STYLES = ['houseBass', 'organBass'].map(channel => ({
   channels: [channel],
   rhythms: BASS_RHYTHMS,
@@ -96,9 +96,9 @@ const BASS_STYLES = ['houseBass', 'organBass'].map(channel => ({
 }));
 
 /** One bar of stabs, all of them syncopated: the rhythm that the ear follows through the song. */
-const HOUSE_STABS = ['X..x..x...x..x..', '..X..x....X..x..', 'x..X...x..X.....', '..X..X.x......x.'];
+export const HOUSE_STABS = ['X..x..x...x..x..', '..X..x....X..x..', 'x..X...x..X.....', '..X..X.x......x.'];
 /** The chords open over a section as if a filter was turned by hand, in Hz: [start, end]. */
-const STAB_CUTOFFS = {
+export const STAB_CUTOFFS = {
   groove: [900, 5000],
   breakdown: [600, 3500],
   drive: [5000, 9000],
@@ -110,8 +110,8 @@ const HIGHEST_STAB = 74;
 const PAD_VELOCITY = 0.75;
 
 /** From D#3 up, among the stabs rather than above them, and wide enough that no step needs to be a leap. */
-const LEAD_PLACEMENT = { range: { low: 51, high: 67 } };
-const LEAD_CHANCE = 0.8;
+export const LEAD_PLACEMENT = { range: { low: 51, high: 67 } };
+export const LEAD_CHANCE = 0.8;
 
 const RHYTHM_GAPS = {
   closedHat: { chance: 0.2, gaps: ['beat'] },
@@ -130,9 +130,9 @@ const EFFECT_MOVES = {
   keysLead: { delay: 0.7, longReverb: 0.6 },
   sawLead: { delay: 0.6, longReverb: 0.5 }
 };
-const EFFECT_MOVE_CHANCE = 0.35;
+export const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
-const ENVELOPE_MOVES = {
+export const ENVELOPE_MOVES = {
   pianoStab: { attack: [0.004, 0.04], release: [0.35, 0.7] },
   keysStab: { attack: [0.002, 0.04], release: [0.5, 0.8] },
   synthStab: { attack: [0.003, 0.05], release: [0.25, 0.8] },
@@ -141,7 +141,7 @@ const ENVELOPE_MOVES = {
 const LONGEST_RISER_BARS = 4;
 const LONGEST_ROLL_BARS = 2;
 /** House changes parts with a small gesture, so half of these have no roll. */
-const BUILD_UPS = [
+export const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.halting, riser: null },
   { drum: 'tom', roll: ROLLS.tumbling, riser: 'reverseCymbal' },
   { drum: null, riser: 'reverseCymbal' },
@@ -149,7 +149,7 @@ const BUILD_UPS = [
 ];
 
 /** The hollow bass of a 1990s workstation: an organ's lowest pipes with a knock at the start. */
-const ORGAN_BASS = {
+export const ORGAN_BASS = {
   engine: 'synth',
   oscillators: [{ wave: 'sine' }, { wave: 'sine', octave: 1, gain: 0.55 }, { wave: 'square', octave: -1, gain: 0.25 }],
   filter: { frequency: 900, q: 1, envelope: 1.5, decay: 0.08, sustain: 0.3, keyTrack: 0.4 },
@@ -157,9 +157,12 @@ const ORGAN_BASS = {
   body: { drive: 2.2 },
   gain: 0.4
 };
-const ORGAN_STAB = { ...INSTRUMENT_PRESETS.organ, amp: { attack: 0.002, decay: 0.25, sustain: 0.4, release: 0.12 } };
+export const ORGAN_STAB = {
+  ...INSTRUMENT_PRESETS.organ,
+  amp: { attack: 0.002, decay: 0.25, sustain: 0.4, release: 0.12 }
+};
 
-const PHASER = { type: 'phaser', rate: 0.3, stages: 4, frequency: 1200, depth: 900, mix: 0 };
+export const PHASER = { type: 'phaser', rate: 0.3, stages: 4, frequency: 1200, depth: 900, mix: 0 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.5, highpass: 35 };
 const STAB_CHANNEL = { delay: 0.35, reverb: 0.35, sidechain: 0.45, highpass: 220, inserts: [PHASER] };
@@ -274,7 +277,7 @@ export function generateRallyHouse(options = {}) {
   return finish(isShort ? undefined : 'groove');
 }
 
-const beatOf = bar => bar * BEATS_PER_BAR;
+export const beatOf = bar => bar * BEATS_PER_BAR;
 
 /** The intro and the outro are for mixing and leave out the clap; the break runs only in the drive. */
 function addDrums(builder, sections, { kick, percussion, random }) {
@@ -298,7 +301,7 @@ function addDrums(builder, sections, { kick, percussion, random }) {
 }
 
 /** Held under the whole song, the breakdown and the mixing parts included: they keep it in one piece. */
-function addPads(builder, sections, timeline) {
+export function addPads(builder, sections, timeline) {
   const voiced = voiceTimeline(timeline, { low: 48, high: 66, voices: 4 });
   for (const section of sections) {
     for (const { beat, duration, notes } of chordsIn(voiced, section)) {
@@ -307,7 +310,7 @@ function addPads(builder, sections, timeline) {
   }
 }
 
-function addChordStabs(builder, sections, timeline, { key, channel, rhythm }) {
+export function addChordStabs(builder, sections, timeline, { key, channel, rhythm }) {
   const voiced = voiceTimeline(timeline, { low: 55, high: 67, voices: 4 });
   const chordNotesAt = beat => {
     const { chord, notes } = voiced.findLast(entry => entry.beat <= beat);
@@ -329,7 +332,7 @@ function withNinth(notes, chord, { tonicPc, intervals }) {
   return isInKey && ninth <= HIGHEST_STAB ? [...notes, ninth] : notes;
 }
 
-function addTransitions(builder, sections, nextBuildUp) {
+export function addTransitions(builder, sections, nextBuildUp) {
   for (const section of sectionsNamed(sections, 'breakdown', 'groove')) {
     addBuildUp(builder, nextBuildUp(), beatOf(section.endBar), {
       rollBeats: beatOf(Math.min(section.bars / 4, LONGEST_ROLL_BARS)),

@@ -43,11 +43,11 @@ const STEPS_PER_BEAT = 4;
 const BARS_PER_CHORD = 4;
 
 /** The round draws one of each of these. */
-const KICK_CHANNELS = ['kick', 'softKick'];
-const ARP_CHANNELS = ['arp', 'pluckArp'];
+export const KICK_CHANNELS = ['kick', 'softKick'];
+export const ARP_CHANNELS = ['arp', 'pluckArp'];
 /** Plays the melody as an arpeggio: the long notes of the saw and the square were dull. */
-const LEAD_CHANNEL = 'sawArp';
-const STAB_CHANNELS = ['stab', 'keysStab'];
+export const LEAD_CHANNEL = 'sawArp';
+export const STAB_CHANNELS = ['stab', 'keysStab'];
 /** The basses of techno without the notes that land on the beat, which belongs to the kick in trance. */
 const TRANCE_BASS_STYLES = BASS_STYLES.map(style => ({ ...style, rhythms: style.rhythms.map(clearTheBeats) }));
 /** The low-pass of the arpeggio over a section, in Hz: [start, end]. */
@@ -60,10 +60,10 @@ const ARP_CUTOFFS = {
   outro: [800, 300]
 };
 /** The trance gate: a held chord that is only let through on these steps. */
-const GATE_RHYTHMS = ['x.xx.xx.x.xx.xx.', 'xx.xx.xx.xx.x.x.', 'x..x..x.x..x..x.'];
+export const GATE_RHYTHMS = ['x.xx.xx.x.xx.xx.', 'xx.xx.xx.xx.x.x.', 'x..x..x.x..x..x.'];
 const GATE_SHARE = 0.8;
 
-const EFFECT_MOVES = {
+export const EFFECT_MOVES = {
   arp: { delay: 0.6, phaser: 0.6 },
   pluckArp: { delay: 0.6, phaser: 0.6 },
   gatedChords: { phaser: 0.6, longReverb: 0.4 },
@@ -72,9 +72,9 @@ const EFFECT_MOVES = {
   keysStab: { delay: 0.8, longReverb: 0.6 },
   sawArp: SAW_ARP_MOVES
 };
-const EFFECT_MOVE_CHANCE = 0.35;
+export const EFFECT_MOVE_CHANCE = 0.35;
 /** Attack and release in seconds. The attacks stay short, so that the rhythm is still heard. */
-const ENVELOPE_MOVES = {
+export const ENVELOPE_MOVES = {
   arp: { attack: [0.003, 0.03], release: [0.12, 0.6] },
   pluckArp: { attack: [0.003, 0.03], release: [0.25, 0.8] },
   gatedChords: { attack: [0.004, 0.05], release: [0.04, 0.3] },
@@ -82,7 +82,7 @@ const ENVELOPE_MOVES = {
   keysStab: { release: [0.5, 1.2] },
   sawArp: { release: [0.08, 0.4] }
 };
-const BUILD_UPS = [
+export const BUILD_UPS = [
   { drum: 'snare', roll: ROLLS.rising, riser: 'riser' },
   { drum: 'snare', roll: ROLLS.halting, riser: 'reverseCymbal' },
   { drum: 'clap', roll: ROLLS.rising, riser: 'riser' },
@@ -94,15 +94,15 @@ const BUILD_UPS = [
  * The gated chords: they open and close at once, so that the gate is heard. Four notes sound at a time, so three saws
  * in each are wide enough and light to play.
  */
-const GATED_SAWS = {
+export const GATED_SAWS = {
   ...INSTRUMENT_PRESETS.supersawPad,
   oscillators: [{ wave: 'sawtooth', unison: 3, spread: 24, width: 1 }],
   filter: { frequency: 900, q: 0.6, envelope: 0.4, decay: 0.2, sustain: 0.7, keyTrack: 0.3 },
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
 };
 
-const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
-const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
+export const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
+export const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
 /** Everything above the bass pumps with the kick. */
 const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
@@ -213,7 +213,7 @@ export function generateTrance(options = {}) {
   return finish(isShort ? undefined : 'groove');
 }
 
-const beatOf = bar => bar * BEATS_PER_BAR;
+export const beatOf = bar => bar * BEATS_PER_BAR;
 
 function clearTheBeats(rhythm) {
   return [...rhythm.replaceAll(' ', '')].map((symbol, step) => (step % STEPS_PER_BEAT === 0 ? '.' : symbol)).join('');
@@ -236,7 +236,7 @@ function addDrums(builder, sections, kickChannel) {
   }
 }
 
-function addGrooveStabs(builder, sections, timeline, { channel, rhythm, gateAt }) {
+export function addGrooveStabs(builder, sections, timeline, { channel, rhythm, gateAt }) {
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
   for (const { startBar, bars } of sections) {
@@ -244,7 +244,7 @@ function addGrooveStabs(builder, sections, timeline, { channel, rhythm, gateAt }
   }
 }
 
-function addGatedChords(builder, sections, timeline, rhythm) {
+export function addGatedChords(builder, sections, timeline, rhythm) {
   const voiced = voiceTimeline(timeline, { low: 48, high: 65, voices: 4 });
   const steps = parsePattern(rhythm);
   for (const { startBar, endBar } of sections) {

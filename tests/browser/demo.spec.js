@@ -1,5 +1,6 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
+import { GENRES } from '../../src/genres/index.js';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -212,11 +213,7 @@ test('the bundled global build exposes the engine to classic scripts', async ({ 
     typeof window.Lyrebird.generateSong,
     Object.keys(window.Lyrebird.GENRES).join()
   ]);
-  expect(names).toEqual([
-    'function',
-    'function',
-    'techno,drumAndBass,liquidDrumAndBass,hardstyle,trance,rallyHouse,psytrance,hipHop,jazz'
-  ]);
+  expect(names).toEqual(['function', 'function', Object.keys(GENRES).join()]);
 });
 
 for (const url of ['/demo/index.html', BUILT_PAGE_FILE_URL]) {
@@ -308,7 +305,16 @@ test('the genre menu switches the music that plays, and a song code switches the
   await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText([
     'Techno',
     'Liquid drum and bass',
-    'Hardstyle'
+    'Hardstyle',
+    'Jazz (v2)',
+    'Hip hop (v2)',
+    'Hardstyle (v2)',
+    'Trance (v2)',
+    'Psychedelic trance (v2)',
+    'Techno (v2)',
+    'Drum and bass (v2)',
+    'Liquid drum and bass (v2)',
+    'Rally house (v2)'
   ]);
   await expect(status).toContainText('Now playing');
 

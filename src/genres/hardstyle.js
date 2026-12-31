@@ -34,6 +34,9 @@ const FORM = [
   { name: 'raw', bars: 32 },
   { name: 'outro', bars: 16 }
 ];
+const KICKED_SECTIONS = ['reverse bass', 'climax', 'raw', 'outro'];
+/** In a short part the kick does not rest for longer than this share of it. */
+const LONGEST_REST_SHARE = 1 / 4;
 /** About a minute, for the demo. The rounds of an endless song take these in turn. */
 const SHORT_FORMS = [
   [
@@ -70,7 +73,7 @@ const SHORT_FORMS = [
 /** The kicks that a round can draw for its climax and for its raw part. */
 const CLIMAX_KICKS = ['kick', 'roundKick'];
 const RAW_KICKS = ['crunchKick', 'sawKick'];
-/** Kicks on each beat of a bar. No beat is ever skipped: rolls only add to them. */
+/** Kicks on each beat of a bar. While the kick plays no beat is skipped: rolls only add to them. */
 const STEADY_BAR = [1, 1, 1, 1];
 const SHORT_ROLLS = [
   [1, 1, 1, 2],
@@ -269,7 +272,7 @@ const SCREECH_CHANNEL = {
 };
 const SOFT_CHANNEL = { delay: 0.35, reverb: 0.45, sidechain: 0.35, highpass: 150 };
 
-const CHANNELS = {
+export const CHANNELS = {
   kick: { instrument: 'hardKick', volume: -4, ...KICK_CHANNEL },
   roundKick: { instrument: 'roundHardKick', volume: -4, ...KICK_CHANNEL },
   crunchKick: { instrument: 'crunchHardKick', volume: -3, ...KICK_CHANNEL },
@@ -302,19 +305,39 @@ const CHANNELS = {
 
 /** Takes the common options, form: 'short' for a one-minute version, and round, as the other genres do. */
 export function generateHardstyle(options = {}) {
+  return composeHardstyle(options, {
+    title: 'Hardstyle',
+    tempos: [150, 152, 154, 155, 156],
+    form: FORM,
+    channels: CHANNELS
+  });
+}
+
+/**
+ * The song with an arrangement and a balance that hardstyle-v2.js sets in its own way.
+ * @param {object} options
+ * @param {object} style
+ * @param {string} style.title
+ * @param {number[]} style.tempos
+ * @param {Array<{name:string, bars:number}>} style.form The long form.
+ * @param {object} style.channels
+ * @param {number} [style.barsBeforeKick] How long the intro hints at the melody before its kick comes in.
+ * @param {number} [style.kickRestBars] How long the kick rests where one part with it leads to another, at most.
+ */
+export function composeHardstyle(options, { title, tempos, form, channels, barsBeforeKick = 0, kickRestBars = 0 }) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
   const { random, key, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
     genre: 'hardstyle',
-    title: 'Hardstyle',
+    title,
     keys: ['F', 'F#', 'G', 'A', 'E', 'D'],
     mode: 'minor',
-    tempos: [150, 152, 154, 155, 156],
-    form: isShort ? formByTurns(SHORT_FORMS, round) : FORM,
+    tempos,
+    form: isShort ? formByTurns(SHORT_FORMS, round) : form,
     progressions: PROGRESSIONS.hardstyle,
     round,
     barsPerChord: BARS_PER_CHORD,
-    channels: CHANNELS,
+    channels,
     reverb: 'plate',
     longReverb: 'cavern',
     delay: { beats: 0.75, feedback: 0.35 }
@@ -332,17 +355,27 @@ export function generateHardstyle(options = {}) {
   const kickRandom = roundRandom('kicks');
   const kicks = { climax: kickRandom.pick(CLIMAX_KICKS), raw: kickRandom.pick(RAW_KICKS) };
 
+  const kickedPart = section => withoutRest(section, sections, kickRestBars);
+  const playHint = section => {
+    const player = createFigurePlayer(builder, chords, { [softChannel]: softFigure });
+    addMelody(player, section, chords, { hook, channel: softChannel, level: HINT_LEVEL, placement: LEAD_PLACEMENT });
+  };
+
   for (const section of sectionsNamed(sections, 'intro', 'outro')) {
-    addHardKicks(builder, section, timeline, { channel: kicks.raw, random: kickRandom });
+    const kickBar = section.startBar + (section.name === 'intro' ? barsBeforeKick : 0);
+    if (kickBar > section.startBar) {
+      playHint(barsBetween(section.startBar, kickBar));
+    }
+    addHardKicks(builder, barsBetween(kickBar, section.endBar), timeline, { channel: kicks.raw, random: kickRandom });
     addHats(builder, section);
   }
   for (const section of sectionsNamed(sections, 'reverse bass')) {
     addReverseBass(builder, section, chords, {
+      kicked: kickedPart(section),
       cutoffs: isOpening(section) ? OPENING_BASS_CUTOFFS : REVERSE_BASS_CUTOFFS,
       random: roundRandom('reverse bass')
     });
-    const player = createFigurePlayer(builder, chords, { [softChannel]: softFigure });
-    addMelody(player, section, chords, { hook, channel: softChannel, level: HINT_LEVEL, placement: LEAD_PLACEMENT });
+    playHint(section);
   }
   for (const section of sectionsNamed(sections, 'breakdown')) {
     const player = createFigurePlayer(builder, chords, { [softChannel]: softFigure, [leadChannel]: leadFigure });
@@ -356,19 +389,19 @@ export function generateHardstyle(options = {}) {
     });
   }
   for (const section of sectionsNamed(sections, 'climax')) {
-    addHardKicks(builder, section, timeline, { channel: kicks.climax, random: kickRandom });
+    addHardKicks(builder, kickedPart(section), timeline, { channel: kicks.climax, random: kickRandom });
     const player = createFigurePlayer(builder, chords, { [leadChannel]: leadFigure });
     addMelody(player, section, chords, { hook: leadHook, channel: leadChannel, placement: LEAD_PLACEMENT });
     builder.pattern('ride', beatOf(section.startBar), 'x...x...x...x...', { bars: section.bars });
   }
   for (const section of sectionsNamed(sections, 'raw')) {
-    addHardKicks(builder, section, timeline, {
+    addHardKicks(builder, kickedPart(section), timeline, {
       channel: kicks.raw,
       random: kickRandom,
       shortRollBars: isOpening(section) ? OPENING_ROLL_BARS : SHORT_ROLL_BARS
     });
     addHats(builder, section);
-    addClaps(builder, section);
+    addClaps(builder, kickedPart(section));
     addScreeches(builder, section, chords, {
       hook: shortHook,
       channels: roundRandom('screeches').shuffle(SCREECH_CHANNELS)
@@ -386,6 +419,15 @@ export function generateHardstyle(options = {}) {
 }
 
 const beatOf = bar => bar * BEATS_PER_BAR;
+
+const barsBetween = (startBar, endBar) => ({ startBar, endBar, bars: endBar - startBar });
+
+/** The bars of a section in which the kick plays: it rests at the end when the next section has a kick as well. */
+function withoutRest(section, sections, restBars) {
+  const next = sections[sections.indexOf(section) + 1];
+  const rest = KICKED_SECTIONS.includes(next?.name) ? Math.min(restBars, section.bars * LONGEST_REST_SHARE) : 0;
+  return barsBetween(section.startBar, section.endBar - rest);
+}
 
 /** A kick on every beat, tuned to the chord, with a short roll every so many bars and a longer one every eighth. */
 function addHardKicks(builder, section, timeline, { channel, random, shortRollBars = SHORT_ROLL_BARS }) {
@@ -417,10 +459,11 @@ function addClaps(builder, section) {
   builder.pattern('clap', beatOf(section.startBar), '....x.......x...', { bars: section.bars });
 }
 
-function addReverseBass(builder, section, timeline, { cutoffs, random }) {
-  const start = beatOf(section.startBar);
-  builder.pattern('shortKick', start, 'X...X...X...X...', { bars: section.bars });
-  addClaps(builder, section);
+/** The hats go on through the whole section, the rest only while the kick plays. */
+function addReverseBass(builder, section, timeline, { kicked, cutoffs, random }) {
+  const start = beatOf(kicked.startBar);
+  builder.pattern('shortKick', start, 'X...X...X...X...', { bars: kicked.bars });
+  addClaps(builder, kicked);
   addHats(builder, section);
   const rhythm = random.pick(REVERSE_BASS_RHYTHMS);
   const hits = [...rhythm.replaceAll(' ', '')].flatMap((symbol, step) =>
@@ -429,8 +472,8 @@ function addReverseBass(builder, section, timeline, { cutoffs, random }) {
   const [closed, open] = cutoffs;
   builder.automate('reverseBass', start, 'cutoff', closed);
   // The jump to the first cutoff takes a moment, and the sweep starts after it.
-  builder.automate('reverseBass', start + STEP_BEATS, 'cutoff', open, beatOf(section.bars) - STEP_BEATS);
-  for (let bar = section.startBar; bar < section.endBar; bar += REVERSE_BASS_BARS) {
+  builder.automate('reverseBass', start + STEP_BEATS, 'cutoff', open, beatOf(kicked.bars) - STEP_BEATS);
+  for (let bar = kicked.startBar; bar < kicked.endBar; bar += REVERSE_BASS_BARS) {
     hits.forEach(({ step, steps }, index) => {
       const beat = beatOf(bar) + step * STEP_BEATS;
       const isTurn = index === hits.length - 1;
