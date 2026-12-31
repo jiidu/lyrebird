@@ -14,25 +14,28 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { format, resolveConfig } from 'prettier';
-import { OCTAVE, RHYTHM_CELLS, motionOf } from '../../src/compose/solo-features.js';
+import { OCTAVE, REST, cellContext, motionOf, paceOf, strengthOf } from '../../src/compose/solo-features.js';
 
 const DATABASE = join(process.env.LYREBIRD_DATASETS ?? join(homedir(), 'lyrebird-datasets'), 'weimar', 'wjazzd.db');
 const OUTPUT = new URL('../../src/learned/jazz-solos.js', import.meta.url);
 
-/** The solos whose feel and speed are those of the genre, in beats per minute. */
+/** The solos whose feel and speed are near those of the genre, in beats per minute. */
 const TEMPOS = { slowest: 110, fastest: 210 };
-/** Listeners wanted simple solos, so the rhythm is learned from the calmer half of them. */
-const CALM_SHARE = 0.5;
+/**
+ * Slow solos have more notes in a beat than fast ones, so the rhythm of a solo counts the more, the closer its tempo is
+ * to those of the genre: this one, in the middle of them, on a normal curve this wide.
+ */
+const GENRE_TEMPO = 146;
+const TEMPO_SPREAD = 14;
 /** What fewer performers than this do is a habit of theirs and not of the style. */
 const FEWEST_PERFORMERS = 5;
+/** A beat with a rarer rhythm than this counts as the most similar common one. */
+const RAREST_CELL_SHARE = 0.003;
 /** Every fifth performer is left out of the teaching to test it. */
 const TEST_EVERY = 5;
 const BEATS_PER_BAR = 4;
-/**
- * Where a note belongs within its beat: before the first limit to the beat itself, after the last to the next
- * beat. The middle one is halfway between a triplet and a swung eighth. */
-const PLACE_LIMITS = { beat: 0.17, middle: 0.47, offbeat: 0.87 };
-const LONGEST_PHRASE = 16;
+/** Anything longer counts as this, in beats. */
+const LONGEST_PHRASE = 32;
 const LONGEST_REST = 8;
 const WIDEST_INTERVAL = 9;
 /** Added to every count when a table is tested, so that nothing is impossible. */
@@ -61,20 +64,18 @@ function parseChord(symbol) {
 function readSolos(database) {
   const infos = database
     .prepare(
-      `SELECT melid, performer FROM solo_info
+      `SELECT melid, performer, avgtempo AS tempo FROM solo_info
        WHERE rhythmfeel = 'SWING' AND signature = '4/4' AND avgtempo BETWEEN ? AND ? ORDER BY melid`
     )
     .all(TEMPOS.slowest, TEMPOS.fastest);
-  return infos.map(({ melid, performer }) => {
-    const beats = readBeats(database, melid);
-    const notes = readNotes(database, melid, beats);
+  return infos.map(({ melid, performer, tempo }) => {
+    const notes = readNotes(database, melid, readBeats(database, melid));
     const phrases = database
       .prepare(`SELECT start, end FROM sections WHERE melid = ? AND type = 'PHRASE' ORDER BY start`)
       .all(melid)
-      .map(({ start, end }) => notes.slice(start, end + 1).filter(note => note.place !== null))
+      .map(({ start, end }) => notes.slice(start, end + 1).filter(note => Number.isFinite(note.phase)))
       .filter(phrase => phrase.length > 0);
-    const placed = notes.filter(note => note.place !== null);
-    return { performer, phrases, density: placed.length / (placed.at(-1).beat - placed[0].beat + 1) };
+    return { performer, phrases, weight: Math.exp(-(((tempo - GENRE_TEMPO) / TEMPO_SPREAD) ** 2) / 2) };
   });
 }
 
@@ -92,41 +93,73 @@ function readBeats(database, melid) {
 
 function readNotes(database, melid, beats) {
   const rows = database
-    .prepare('SELECT onset, duration, pitch, bar, beat FROM melody WHERE melid = ? ORDER BY onset')
+    .prepare('SELECT onset, duration, pitch, bar, beat, division, tatum FROM melody WHERE melid = ? ORDER BY onset')
     .all(melid);
   return rows.map((row, index) => {
     const number = row.bar * BEATS_PER_BAR + row.beat - 1;
     const beat = beats.get(number);
-    const phase = beat ? (row.onset - beat.onset) / beat.seconds : NaN;
-    const untilNext = (rows[index + 1]?.onset ?? NaN) - row.onset;
-    const isNextBeat = phase >= PLACE_LIMITS.offbeat;
     return {
       pitch: Math.round(row.pitch),
-      phase: isNextBeat ? phase - 1 : phase,
-      place: Number.isFinite(phase) ? placeOf(phase) : null,
-      beat: isNextBeat ? number + 1 : number,
-      chord: beats.get(isNextBeat ? number + 1 : number)?.chord ?? null,
-      heldShare: row.duration / untilNext
+      beat: number,
+      division: row.division,
+      tatum: row.tatum,
+      phase: beat ? (row.onset - beat.onset) / beat.seconds : NaN,
+      chord: beat?.chord ?? null,
+      heldShare: row.duration / ((rows[index + 1]?.onset ?? NaN) - row.onset)
     };
   });
 }
 
-function placeOf(phase) {
-  if (phase < PLACE_LIMITS.beat || phase >= PLACE_LIMITS.offbeat) {
-    return 'beat';
+/** The notes of a phrase, those of each beat together. */
+const beatsOf = phrase => Object.values(Object.groupBy(phrase, ({ beat }) => beat));
+
+/** The name of a beat's rhythm: into how many parts the beat is divided, and which of them have a note. */
+const nameOf = notes => `${notes[0].division}:${[...new Set(notes.map(({ tatum }) => tatum))].join('')}`;
+
+/** The common rhythms of a beat, each with the medians of where its notes really fall, as shares of the beat. */
+function learnCells(solos) {
+  const found = {};
+  for (const { phrases, performer } of solos) {
+    for (const notes of phrases.flatMap(beatsOf)) {
+      const cell = (found[nameOf(notes)] ??= { beats: [], performers: new Set() });
+      cell.beats.push(notes);
+      cell.performers.add(performer);
+    }
   }
-  return phase < PLACE_LIMITS.middle ? 'middle' : 'offbeat';
+  const total = Object.values(found).reduce((sum, { beats }) => sum + beats.length, 0);
+  const common = Object.entries(found).filter(
+    ([, { beats, performers }]) => performers.size >= FEWEST_PERFORMERS && beats.length / total >= RAREST_CELL_SHARE
+  );
+  return Object.fromEntries(
+    common.map(([name, { beats }]) => {
+      const tatums = [...name.split(':')[1]].map(Number);
+      const phaseOf = tatum => median(beats.map(notes => notes.find(note => note.tatum === tatum).phase));
+      // A note that rushes ahead of its beat would run into the one before it.
+      return [name, tatums.map(tatum => Math.max(round(phaseOf(tatum)), 0))];
+    })
+  );
 }
 
-/** The beats of a phrase as names of RHYTHM_CELLS. Notes faster than a triplet become one. */
-function cellsOf(phrase) {
+/** The beats of a phrase as names of cells. */
+function cellsOf(phrase, cells) {
+  const beats = Object.groupBy(phrase, ({ beat }) => beat);
   const first = phrase[0].beat;
-  const places = Array.from({ length: phrase.at(-1).beat - first + 1 }, () => new Set());
-  phrase.forEach(({ beat, place }) => places[beat - first]?.add(place));
-  return places.map(found =>
-    Object.keys(RHYTHM_CELLS).find(
-      name => RHYTHM_CELLS[name].length === found.size && RHYTHM_CELLS[name].every(place => found.has(place))
-    )
+  return Array.from({ length: phrase.at(-1).beat - first + 1 }, (_, index) => {
+    const notes = beats[first + index];
+    return notes ? closestCell(notes, cells) : REST;
+  });
+}
+
+function closestCell(notes, cells) {
+  const name = nameOf(notes);
+  if (cells[name]) {
+    return name;
+  }
+  const difference = phases =>
+    Math.abs(phases.length - notes.length) +
+    phases.reduce((sum, phase, index) => sum + Math.abs(phase - (notes[index]?.phase ?? 1)), 0) / phases.length;
+  return Object.keys(cells).reduce((best, other) =>
+    difference(cells[other]) < difference(cells[best]) ? other : best
   );
 }
 
@@ -135,9 +168,9 @@ function createTable() {
   const contexts = {};
   return {
     contexts,
-    add(context, outcome, performer) {
+    add(context, outcome, performer, weight = 1) {
       const entry = ((contexts[context] ??= {})[outcome] ??= { count: 0, performers: new Set() });
-      entry.count++;
+      entry.count += weight;
       entry.performers.add(performer);
     },
     /** The share of each outcome per mille, without the habits of a few. */
@@ -159,9 +192,6 @@ function sharesOf(outcomes) {
   );
 }
 
-const isStrong = beat => beat % 2 === 0;
-const cellContext = (previous, beat) => `${previous} ${isStrong(beat) ? 'strong' : 'weak'}`;
-
 /** Every move from one note of a phrase to the next one, where both the interval and the chord are ours. */
 function movesOf({ phrases, performer }) {
   return phrases.flatMap(phrase =>
@@ -171,7 +201,7 @@ function movesOf({ phrases, performer }) {
         return [];
       }
       const before = index > 0 ? motionOf(phrase[index].pitch - phrase[index - 1].pitch) : 'start';
-      const place = note.place === 'beat' ? 'beat' : 'between';
+      const place = note.tatum === 1 ? 'beat' : 'between';
       return [{ interval, before, place, from: phrase[index].pitch, chord: note.chord, performer }];
     })
   );
@@ -180,33 +210,32 @@ function movesOf({ phrases, performer }) {
 const degreeOf = (pitch, { rootPc }) => (((pitch - rootPc) % OCTAVE) + OCTAVE) % OCTAVE;
 const degreeContext = ({ place, chord }) => `${chord.kind} ${place}`;
 
-function learn(solos) {
+function learn(solos, cells) {
   const tables = {
     phraseBeats: createTable(),
     restBeats: createTable(),
     firstCells: createTable(),
-    cells: createTable(),
+    nextCells: createTable(),
     lastCells: createTable(),
     intervals: createTable(),
     degrees: createTable()
   };
-  for (const { phrases, performer } of calmestOf(solos)) {
+  for (const { phrases, performer, weight } of solos) {
     phrases.forEach((phrase, index) => {
-      const cells = cellsOf(phrase);
+      const names = cellsOf(phrase, cells);
       const start = phrase[0].beat;
-      tables.phraseBeats.add('all', Math.min(cells.length, LONGEST_PHRASE), performer);
+      tables.phraseBeats.add('all', Math.min(names.length, LONGEST_PHRASE), performer, weight);
       if (index > 0) {
         const rest = start - phrases[index - 1].at(-1).beat - 1;
-        tables.restBeats.add('all', Math.min(Math.max(rest, 0), LONGEST_REST), performer);
+        tables.restBeats.add('all', Math.min(Math.max(rest, 0), LONGEST_REST), performer, weight);
       }
-      cells.forEach((cell, place) => {
-        if (place === 0) {
-          tables.firstCells.add(isStrong(start) ? 'strong' : 'weak', cell, performer);
-        } else {
-          const table = place === cells.length - 1 ? tables.lastCells : tables.cells;
-          table.add(place === cells.length - 1 ? 'all' : cellContext(cells[place - 1], start + place), cell, performer);
-        }
+      tables.firstCells.add(strengthOf(start), names[0], performer, weight);
+      names.slice(1, -1).forEach((name, place) => {
+        tables.nextCells.add(cellContext(names[place], start + place + 1), name, performer, weight);
       });
+      if (names.length > 1) {
+        tables.lastCells.add(paceOf(names.at(-2)), names.at(-1), performer, weight);
+      }
     });
   }
   for (const move of solos.flatMap(movesOf)) {
@@ -216,34 +245,10 @@ function learn(solos) {
   return tables;
 }
 
-function calmestOf(solos) {
-  const densities = solos.map(({ density }) => density).sort((one, other) => one - other);
-  const limit = densities[Math.floor(CALM_SHARE * densities.length)];
-  return solos.filter(({ density }) => density <= limit);
-}
-
-/**
- * The feel of the players as medians: where notes fall within a beat and how much of the time until the next one they last.
- * Swing is measured from beats of exactly two notes, since the fast runs have a feel of their own.
- */
-function learnTouch(solos) {
-  const phrases = solos.flatMap(solo => solo.phrases);
-  const phaseIn = (cell, place) => {
-    const beats = phrases.flatMap(beatsOf).filter(notes => notes.map(note => note.place).join() === cell.join());
-    return round(median(beats.map(notes => notes.find(note => note.place === place).phase)));
-  };
-  const inner = phrases.flatMap(phrase => phrase.slice(0, -1));
-  return {
-    beat: phaseIn(RHYTHM_CELLS.eighths, 'beat'),
-    middle: phaseIn(RHYTHM_CELLS.triplet, 'middle'),
-    offbeat: phaseIn(RHYTHM_CELLS.eighths, 'offbeat'),
-    legato: round(median(inner.map(({ heldShare }) => heldShare)))
-  };
-}
-
-/** The notes of a phrase, those of each beat together. */
-function beatsOf(phrase) {
-  return Object.values(Object.groupBy(phrase, ({ beat }) => beat));
+/** How much of the time until the next one a note within a phrase lasts. */
+function learnLegato(solos) {
+  const inner = solos.flatMap(({ phrases }) => phrases.flatMap(phrase => phrase.slice(0, -1)));
+  return round(median(inner.map(({ heldShare }) => heldShare)));
 }
 
 function median(values) {
@@ -309,69 +314,74 @@ function test(solos) {
   const unseen = new Set(performers.filter((_, index) => index % TEST_EVERY === 0));
   const taught = solos.filter(({ performer }) => !unseen.has(performer));
   const tested = solos.filter(({ performer }) => unseen.has(performer));
-  const tables = learn(taught);
-  const moves = tested.flatMap(movesOf);
-  const taughtMoves = taught.flatMap(movesOf);
-  // The old rule gets the share of surprises that suits it best, so that the comparison is fair to it.
-  const surprise = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7].reduce((best, share) =>
-    bitsOf(taughtMoves.map(move => oldMoveChance(move, share))) <
-    bitsOf(taughtMoves.map(move => oldMoveChance(move, best)))
-      ? share
-      : best
-  );
+  const cells = learnCells(taught);
+  const tables = learn(taught, cells);
+  console.log(`taught by ${performers.length - unseen.size} performers, tested on ${[...unseen].join(', ')}`);
+  testMoves(tables, taught.flatMap(movesOf), tested.flatMap(movesOf));
+  testRhythm(tables, stepsOf(taught, cells), stepsOf(tested, cells), Object.keys(cells).length + 1);
+}
+
+/** The old rule gets the share of surprises that suits it best, so that the comparison is fair to it. */
+const SURPRISES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+
+function testMoves(tables, taught, tested) {
   const plain = createTable();
-  taughtMoves.forEach(({ interval, performer }) => plain.add('all', interval, performer));
+  taught.forEach(({ interval, performer }) => plain.add('all', interval, performer));
+  const surprise = SURPRISES.map(share => ({
+    share,
+    bits: bitsOf(taught.map(move => oldMoveChance(move, share)))
+  })).reduce((best, other) => (other.bits < best.bits ? other : best)).share;
+  report(`bits per note over ${tested.length} moves`, {
+    'even chance': Math.log2(INTERVALS.length),
+    'old rule': bitsOf(tested.map(move => oldMoveChance(move, surprise))),
+    'intervals': bitsOf(tested.map(({ interval }) => probability(plain, 'all', interval, INTERVALS.length))),
+    'learned': bitsOf(tested.map(move => learnedMoveChance(tables, move)))
+  });
+}
 
-  const plainCells = createTable();
-  const steps = group =>
-    group.flatMap(({ phrases, performer }) =>
-      phrases.flatMap(phrase => {
-        const cells = cellsOf(phrase);
-        return cells.slice(1, -1).map((cell, index) => ({
-          cell,
-          context: cellContext(cells[index], phrase[0].beat + index + 1),
-          performer
-        }));
-      })
-    );
-  const cellCount = Object.keys(RHYTHM_CELLS).length;
-  steps(calmestOf(taught)).forEach(({ cell, performer }) => plainCells.add('all', cell, performer));
-  const testedSteps = steps(calmestOf(tested));
+/** Every beat within a phrase, with what the tables know before it. */
+function stepsOf(solos, cells) {
+  return solos.flatMap(({ phrases, performer, weight }) =>
+    phrases.flatMap(phrase => {
+      const names = cellsOf(phrase, cells);
+      return names.slice(1, -1).map((cell, index) => ({
+        cell,
+        context: cellContext(names[index], phrase[0].beat + index + 1),
+        performer,
+        weight
+      }));
+    })
+  );
+}
 
-  console.log(
-    `taught by ${performers.length - unseen.size} performers, tested on ${unseen.size}: ${[...unseen].join(', ')}`
-  );
-  console.log(`bits per note over ${moves.length} moves`);
-  console.log('  even chance  ', Math.log2(INTERVALS.length).toFixed(3));
-  console.log(
-    `  old rule     `,
-    bitsOf(moves.map(move => oldMoveChance(move, surprise))).toFixed(3),
-    `(${surprise} surprise)`
-  );
-  const plainChances = moves.map(({ interval }) => probability(plain, 'all', interval, INTERVALS.length));
-  console.log('  intervals    ', bitsOf(plainChances).toFixed(3));
-  console.log('  learned      ', bitsOf(moves.map(move => learnedMoveChance(tables, move))).toFixed(3));
-  console.log(`bits per beat of rhythm over ${testedSteps.length} beats`);
-  console.log('  even chance  ', Math.log2(cellCount).toFixed(3));
-  console.log(
-    '  no context   ',
-    bitsOf(testedSteps.map(({ cell }) => probability(plainCells, 'all', cell, cellCount))).toFixed(3)
-  );
-  const learnedCells = testedSteps.map(({ cell, context }) => probability(tables.cells, context, cell, cellCount));
-  console.log('  learned      ', bitsOf(learnedCells).toFixed(3));
+function testRhythm(tables, taught, tested, choices) {
+  const plain = createTable();
+  taught.forEach(({ cell, performer, weight }) => plain.add('all', cell, performer, weight));
+  report(`bits per beat of rhythm over ${tested.length} beats`, {
+    'even chance': Math.log2(choices),
+    'no context': bitsOf(tested.map(({ cell }) => probability(plain, 'all', cell, choices))),
+    'learned': bitsOf(tested.map(({ cell, context }) => probability(tables.nextCells, context, cell, choices)))
+  });
+}
+
+function report(title, results) {
+  console.log(title);
+  Object.entries(results).forEach(([name, bits]) => console.log(`  ${name.padEnd(12)}${bits.toFixed(3)}`));
 }
 
 async function write(solos) {
-  const tables = learn(solos);
+  const cells = learnCells(solos);
+  const tables = learn(solos, cells);
   const learned = {
+    cells,
+    legato: learnLegato(solos),
     phraseBeats: tables.phraseBeats.shares().all,
     restBeats: tables.restBeats.shares().all,
     firstCells: tables.firstCells.shares(),
-    cells: tables.cells.shares(),
-    lastCells: tables.lastCells.shares().all,
+    nextCells: tables.nextCells.shares(),
+    lastCells: tables.lastCells.shares(),
     intervals: tables.intervals.shares(),
-    degrees: tables.degrees.shares(),
-    touch: learnTouch(solos)
+    degrees: tables.degrees.shares()
   };
   const performers = new Set(solos.map(({ performer }) => performer)).size;
   const source = `/*
@@ -386,7 +396,7 @@ export const JAZZ_SOLOS = ${JSON.stringify(learned)};
 `;
   const text = await format(source, { ...(await resolveConfig(OUTPUT)), parser: 'babel' });
   await writeFile(OUTPUT, text);
-  console.log(`wrote ${OUTPUT.pathname}, ${text.length} bytes`, learned.touch);
+  console.log(`wrote ${OUTPUT.pathname}, ${text.length} bytes`);
 }
 
 const solos = readSolos(new DatabaseSync(DATABASE, { readOnly: true }));

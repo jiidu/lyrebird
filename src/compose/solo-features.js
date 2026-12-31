@@ -2,17 +2,31 @@
 
 export const OCTAVE = 12;
 
-/** What can happen during one beat, as the places where notes begin. */
-export const RHYTHM_CELLS = {
-  rest: [],
-  beat: ['beat'],
-  offbeat: ['offbeat'],
-  eighths: ['beat', 'offbeat'],
-  triplet: ['beat', 'middle', 'offbeat'],
-  pickup: ['middle', 'offbeat'],
-  middle: ['middle'],
-  dotted: ['beat', 'middle']
-};
+/** The rhythm of a beat in which no note begins. The others are named after their division and the parts that have one. */
+export const REST = 'rest';
+
+export const strengthOf = beat => (beat % 2 === 0 ? 'strong' : 'weak');
+
+const PACES = { 1: 'slow', 2: 'eighths', 3: 'triplets', 4: 'sixteenths' };
+/** This many notes in a beat of sixteenths make it a run; fewer are eighths that swing hard. */
+const FEWEST_IN_RUN = 3;
+
+/**
+ * How busy a beat is, and whether its last part is silent. Which rhythm follows depends on little more than this, and
+ * remembering less means that the tables cannot repeat what somebody played.
+ */
+export function paceOf(cell) {
+  if (cell === REST) {
+    return REST;
+  }
+  const [division, parts] = cell.split(':');
+  const isRun = division !== '4' || parts.length >= FEWEST_IN_RUN;
+  const pace = isRun ? (PACES[division] ?? 'fast') : PACES[2];
+  return `${pace}${parts.endsWith(division) ? '' : ' open'}`;
+}
+
+/** What the rhythm of a beat depends on: the beat before it and its own place in the bar. */
+export const cellContext = (previous, beat) => `${paceOf(previous)} ${strengthOf(beat)}`;
 
 const WIDEST_STEP = 2;
 

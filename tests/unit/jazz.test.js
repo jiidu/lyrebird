@@ -31,12 +31,12 @@ const isInSolo = (song, { channel, beat }) =>
   SOLOISTS.includes(channel) &&
   soloSectionsOf(song).some(({ start, end }) => beat >= start - LOOSENESS && beat < end - LOOSENESS);
 
-test('every note falls on a beat or on its swung second eighth, and a soloist lags behind the beat as real ones do', () => {
-  const { beat: late, middle, offbeat } = JAZZ_SOLOS.touch;
+test('every note falls on a beat or on its swung second eighth, except in a solo, which has the timing of real ones', () => {
+  const heardPlaces = Object.values(JAZZ_SOLOS.cells).flat();
   for (const song of songs) {
     for (const event of song.events) {
       const { beat, channel } = event;
-      const places = isInSolo(song, event) ? [late, middle, offbeat] : [0, 2 / 3, 1];
+      const places = isInSolo(song, event) ? [...heardPlaces, 1] : [0, 2 / 3, 1];
       const nearest = Math.min(...places.map(place => Math.abs((beat % 1) - place)));
       assert.ok(nearest < LOOSENESS + (channel === 'guitarComp' ? STRUM : 0), `${channel} at ${beat}`);
     }
@@ -70,7 +70,7 @@ test('one or two soloists take turns, one note at a time, and somebody else play
     assert.equal(comping.length, 1);
     assert.ok(!soloists.includes(comping[0].replace('Comp', 'Solo')));
     const line = song.events.filter(({ channel }) => soloists.includes(channel));
-    assert.ok(line.every(({ midi }) => midi >= 55 && midi <= 74));
+    assert.ok(line.every(event => event.midi >= 55 && event.midi <= (isInSolo(song, event) ? 77 : 74)));
     for (const section of sectionsOf(song)) {
       const notes = eventsIn(song, soloists, section);
       assert.equal(new Set(notes.map(({ channel }) => channel)).size, 1, section.name);
@@ -98,19 +98,39 @@ test('most songs have a trumpet or a saxophone, and both are heard', () => {
   );
 });
 
-test('a solo flows, but it is calmer than a real one and breathes', () => {
-  const REAL_NOTES_PER_BAR = 6;
-  const PHRASE_GAP_BEATS = 1.2;
-  let [noteCount, bars] = [0, 0];
+test('a solo is about as busy as a real one: it has runs and rests, and no notes that nobody could play', () => {
+  /** Real soloists play 6 notes a bar at 110–210 bpm and 7 at the tempos of the genre. */
+  const REAL_NOTES_PER_BAR = { fewest: 5, most: 7.5 };
+  const FASTEST_NOTE_SECONDS = 0.06;
+  const REST_BEATS = 1.2;
+  const RUN_BEATS = 0.3;
+  let [noteCount, bars, rests, runs] = [0, 0, 0, 0];
   for (const song of songs) {
     for (const section of soloSectionsOf(song)) {
       const notes = eventsIn(song, SOLOISTS, section);
-      const sectionBars = (section.end - section.start) / 4;
+      const gaps = notes.slice(1).map(({ beat }, index) => beat - notes[index].beat);
       noteCount += notes.length;
-      bars += sectionBars;
-      const gaps = notes.slice(1).filter(({ beat }, index) => beat - notes[index].beat > PHRASE_GAP_BEATS);
-      assert.ok(gaps.length >= sectionBars / 4, `${gaps.length} rests in ${sectionBars} bars`);
+      bars += (section.end - section.start) / 4;
+      rests += gaps.filter(gap => gap > REST_BEATS).length;
+      runs += gaps.filter(gap => gap < RUN_BEATS).length;
+      assert.ok(gaps.every(gap => gap + 2 * LOOSENESS >= (FASTEST_NOTE_SECONDS * song.bpm) / 60));
     }
   }
-  assert.ok(noteCount / bars > 3 && noteCount / bars < REAL_NOTES_PER_BAR - 1, `${noteCount / bars} notes a bar`);
+  const density = noteCount / bars;
+  assert.ok(density > REAL_NOTES_PER_BAR.fewest && density < REAL_NOTES_PER_BAR.most, `${density} notes a bar`);
+  assert.ok(rests > bars / 4, `${rests} rests in ${bars} bars`);
+  assert.ok(runs > bars / 2, `${runs} fast notes in ${bars} bars`);
+});
+
+test('the horns slur and end the notes of a run faster than long ones, so that they stay apart', () => {
+  const horns = songs.flatMap(song =>
+    song.events
+      .filter(({ channel }) => HORNS.includes(channel))
+      .map(event => ({ ...event, seconds: (event.duration * 60) / song.bpm }))
+  );
+  const runs = horns.filter(({ seconds }) => seconds < 0.2);
+  assert.ok(runs.length > 0);
+  assert.ok(runs.every(({ attack, release, seconds }) => attack < seconds / 4 && release < seconds));
+  assert.ok(horns.every(({ glide = 0, seconds }) => glide < seconds / 3));
+  assert.ok(horns.filter(({ seconds }) => seconds > 0.3).every(({ release }) => release === undefined));
 });

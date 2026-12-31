@@ -3,36 +3,49 @@
  * drawn beat by beat and the melody note by note, so every line is new; the learned tables only tell what is likely.
  */
 
-import { RHYTHM_CELLS, OCTAVE, chordKind, motionOf } from './solo-features.js';
+import { OCTAVE, REST, cellContext, chordKind, motionOf, paceOf, strengthOf } from './solo-features.js';
 import { mod } from '../core/units.js';
 
-const isStrong = beat => beat % 2 === 0;
 const onlyKeys = (weights, isWanted) => Object.fromEntries(Object.entries(weights).filter(([key]) => isWanted(key)));
 
 /**
- * One phrase as the cells of its beats (see RHYTHM_CELLS).
+ * One phrase as the names of the rhythms of its beats.
  * @param {object} learned Tables such as JAZZ_SOLOS.
- * @param {{startBeat:number, beats:number, allowedCells:string[]}} options
+ * @param {{startBeat:number, beats:number, shortestGap:number}} options shortestGap: the least time between two notes
+ *   that the player can manage, in beats.
  */
-export function improviseRhythm(learned, { startBeat, beats, allowedCells }, random) {
-  const draw = weights => random.weighted(onlyKeys(weights, cell => allowedCells.includes(cell)));
-  const cells = [draw(learned.firstCells[isStrong(startBeat) ? 'strong' : 'weak'])];
+export function improviseRhythm(learned, { startBeat, beats, shortestGap }, random) {
+  const cells = [drawCell(learned, learned.firstCells[strengthOf(startBeat)], { shortestGap }, random)];
   while (cells.length < beats - 1) {
-    const strength = isStrong(startBeat + cells.length) ? 'strong' : 'weak';
-    cells.push(draw(learned.cells[`${cells.at(-1)} ${strength}`]));
+    const weights = learned.nextCells[cellContext(cells.at(-1), startBeat + cells.length)];
+    cells.push(drawCell(learned, weights, { previous: cells.at(-1), shortestGap }, random));
   }
-  return beats > 1 ? [...cells, improviseEnding(learned, allowedCells, random)] : cells;
+  return beats > 1 ? [...cells, improviseEnding(learned, { previous: cells.at(-1), shortestGap }, random)] : cells;
 }
 
-/** The cell of the last beat of a phrase, for example to give a repeated phrase another ending. */
-export function improviseEnding(learned, allowedCells, random) {
-  return random.weighted(onlyKeys(learned.lastCells, cell => cell !== 'rest' && allowedCells.includes(cell)));
+/** The rhythm of the last beat of a phrase, for example to give a repeated phrase another ending. */
+export function improviseEnding(learned, { previous, shortestGap }, random) {
+  return drawCell(learned, learned.lastCells[paceOf(previous)], { previous, shortestGap }, random);
 }
 
-/** The notes of a phrase as beats from its start, each with whether it falls on the beat. */
-export function placeCells(cells, touch) {
+function drawCell(learned, weights, { previous = REST, shortestGap }, random) {
+  const before = phasesOf(learned, previous).map(phase => phase - 1);
+  const isPlayable = cell => {
+    const phases = [...before, ...phasesOf(learned, cell)];
+    return phases.slice(1).every((phase, index) => phase - phases[index] >= shortestGap);
+  };
+  return random.weighted(onlyKeys(weights, isPlayable));
+}
+
+const phasesOf = (learned, cell) => (cell === REST ? [] : learned.cells[cell]);
+
+/** The notes of a phrase as beats from its start, each with whether it belongs to the beat itself. */
+export function placeCells(learned, cells) {
   return cells.flatMap((cell, beat) =>
-    RHYTHM_CELLS[cell].map(place => ({ offset: beat + touch[place], isOnBeat: place === 'beat' }))
+    phasesOf(learned, cell).map((phase, index) => ({
+      offset: beat + phase,
+      isOnBeat: index === 0 && cell.split(':')[1].startsWith('1')
+    }))
   );
 }
 

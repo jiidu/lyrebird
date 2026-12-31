@@ -3,9 +3,8 @@
  *   head → solo → breakdown → solo → head
  * A double bass walks in quarter notes, a ride cymbal and brushes swing over it, and a piano or a guitar answers with
  * short chords. Two soloists, one of them usually on a trumpet or a saxophone, take turns from one part to the next. The
- * head states a simple theme. The solo improvises short phrases on the same chords, as real soloists were measured to play
- * them, and says most of them twice with another ending, so that it has a thread to follow. In the breakdown the drums
- * rest and the bass plays in two.
+ * head states a simple theme. The solo improvises on the same chords with the rhythms, runs, rests and moves that real
+ * soloists were measured to play. In the breakdown the drums rest and the bass plays in two.
  */
 
 import { PROGRESSIONS, chordAt, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -22,6 +21,7 @@ import { chordsIn, formByTurns, rootInRange, sectionsNamed, startGenreSong } fro
 
 const BEATS_PER_BAR = 4;
 const SEMITONES_PER_OCTAVE = 12;
+const SECONDS_PER_MINUTE = 60;
 const BARS_PER_CHORD = 1;
 /** Where the second eighth of a beat falls: a triplet late, which is what swings. */
 const OFFBEAT = 2 / 3;
@@ -100,6 +100,11 @@ const PICKUP_VELOCITY = 0.6;
 /** Notes closer than this are on the same breath, and the second one is slurred from the first. */
 const SLUR_GAP_BEATS = 0.05;
 const SLUR_SECONDS = 0.045;
+/** In a run the slur, the attack and the release take these shares of a note, or the notes would smear into each other. */
+const RUN_NOTE_SECONDS = 0.25;
+const RUN_SHARES = { glide: 0.2, attack: 0.15, release: 0.6 };
+/** The pickup of a long note above this one goes down, and that of a lower one up. */
+const PICKUP_TURN = 67;
 /** Which chords go with which soloist: nobody accompanies on the instrument that they solo on. */
 const SAME_PLAYER = { pianoSolo: 'pianoComp', guitarSolo: 'guitarComp' };
 
@@ -109,22 +114,28 @@ const WALK_SHARE = 0.92;
 /** The last beat of a bar leans towards the next root from a semitone below or above. */
 const APPROACHES = [-1, 1];
 
-/**
- * How long a phrase of the solo may be, in beats. Real ones run on for several bars; listeners asked for simple solos, and
- * these leave room for the comping to answer.
- */
-const SOLO_PHRASE_BEATS = { shortest: 3, longest: 7 };
-const SHORTEST_SOLO_REST = 1;
-/** The rhythms of a beat that a calm soloist plays. The others that were learned come from faster runs. */
-const SOLO_CELLS = ['rest', 'beat', 'offbeat', 'eighths', 'triplet', 'pickup'];
+/** Only one real gap in twenty between two notes is shorter than this, so no tempo makes a soloist play any faster. */
+const FASTEST_NOTE_SECONDS = 0.06;
+/** Now and then a short phrase is said again with another ending, which gives the listener a thread to follow. */
+const ANSWER_CHANCE = 0.35;
+const LONGEST_ANSWERED_BEATS = 8;
 const LONGEST_SOLO_BEATS = 1.5;
 const LONGEST_HORN_ENDING_BEATS = 2.5;
 /** Real soloists lean a little on the first note of a phrase and let the last one go. */
 const SOLO_VELOCITIES = { first: 0.85, inner: 0.77, last: 0.7 };
-/** C4 to A5 would be a bright solo; this one stays in the warm middle, G3 to D5. */
-const SOLO_RANGE = { low: 55, high: 74 };
-/** How high the thirds of a solo may climb: it begins low, tells its story and comes down again. */
-const SOLO_PEAKS = [67, SOLO_RANGE.high, 70];
+/**
+ * Where each soloist plays: about where most of the notes of real ones are, but lower at the top, since listeners found
+ * high solos too bright. The horns are a trumpet in its middle and a tenor saxophone.
+ */
+const SOLO_RANGES = {
+  vibesSolo: { low: 58, high: 77 },
+  pianoSolo: { low: 57, high: 77 },
+  guitarSolo: { low: 55, high: 75 },
+  trumpetSolo: { low: 58, high: 77 },
+  saxSolo: { low: 55, high: 74 }
+};
+/** How far below its top each third of a solo stays: it begins lower, tells its story and comes down again. */
+const SOLO_HEADROOM = [4, 0, 2];
 const HEAD_PLACEMENT = { range: { low: 55, high: 70 } };
 
 const EFFECT_MOVES = {
@@ -394,8 +405,12 @@ function createHornPlayer(builder, timeline) {
   let previous = null;
   const slur = (channel, beat, midi, duration, velocity) => {
     const isSameBreath = previous?.channel === channel && beat >= previous.beat && beat - previous.end < SLUR_GAP_BEATS;
-    const extra = isSameBreath && previous.midi !== midi ? { glideFrom: previous.midi, glide: SLUR_SECONDS } : {};
-    builder.note(channel, beat, midi, duration, velocity, extra);
+    const seconds = (duration * SECONDS_PER_MINUTE) / builder.song.bpm;
+    const slide = { glideFrom: previous?.midi, glide: Math.min(SLUR_SECONDS, seconds * RUN_SHARES.glide) };
+    builder.note(channel, beat, midi, duration, velocity, {
+      ...(isSameBreath && previous.midi !== midi ? slide : {}),
+      ...(seconds < RUN_NOTE_SECONDS ? touchOfRun(seconds) : {})
+    });
     previous = { channel, beat, midi, end: beat + duration };
   };
   player.note = (channel, beat, midi, duration, velocity, { hasPickup = true } = {}) => {
@@ -406,7 +421,7 @@ function createHornPlayer(builder, timeline) {
     const end = beat + duration;
     const pickupBeat = Math.ceil(end) - 1;
     slur(channel, beat, midi, pickupBeat - beat, velocity);
-    let line = { midi, direction: midi > SOLO_PEAKS[0] ? -1 : 1 };
+    let line = { midi, direction: midi > PICKUP_TURN ? -1 : 1 };
     for (const pickup of [pickupBeat, pickupBeat + OFFBEAT].filter(start => start < end)) {
       const notes = notesOf(chordAt(timeline, pickup).pitchClasses, HEAD_PLACEMENT.range);
       line = moveAlong(notes, line.midi, line.direction, 1);
@@ -417,6 +432,9 @@ function createHornPlayer(builder, timeline) {
   };
   return player;
 }
+
+/** How a note of a run begins and ends, in seconds. */
+const touchOfRun = seconds => ({ attack: seconds * RUN_SHARES.attack, release: seconds * RUN_SHARES.release });
 
 function addSwungPattern(builder, channel, startBar, pattern) {
   for (const { step, velocity } of parsePattern(pattern)) {
@@ -520,50 +538,63 @@ function addHeldChords(builder, sections, timeline, channel) {
   }
 }
 
-/**
- * Phrases in pairs: the second has the rhythm of the first with an ending of its own, falls on the same beats of its bar
- * and goes on from where the first ended.
- */
 function addSolo(builder, { startBar, endBar }, timeline, { key, channel, random }) {
   const [start, end] = [beatOf(startBar), beatOf(endBar)];
-  let line = { midi: random.int(SOLO_RANGE.low + 5, SOLO_PEAKS[0] - 2), before: 'start', isPassing: false };
-  const play = (beat, cells) => {
-    const third = Math.floor((SOLO_PEAKS.length * (beat - start)) / (end - start));
-    const range = { ...SOLO_RANGE, high: SOLO_PEAKS[third] };
-    line = addSoloPhrase(builder, { beat, cells, line, range, key, channel, timeline, random });
-  };
+  const { low, high } = SOLO_RANGES[channel];
+  let line = { midi: Math.round((low + high) / 2), before: 'start', isPassing: false };
+  const phrases = planPhrases(start, end, FASTEST_NOTE_SECONDS * (builder.song.bpm / SECONDS_PER_MINUTE), random);
+  phrases.forEach(({ beat, cells }, index) => {
+    const third = Math.floor((SOLO_HEADROOM.length * (beat - start)) / (end - start));
+    const range = { low, high: high - SOLO_HEADROOM[third] };
+    const next = phrases[index + 1];
+    const until = next ? next.beat + placeCells(JAZZ_SOLOS, next.cells)[0].offset : end;
+    line = addSoloPhrase(builder, { beat, cells, until, line, range, key, channel, timeline, random });
+  });
+}
+
+/** The phrases of a solo as where each begins and its rhythm. Their lengths and the rests between them are learned. */
+function planPhrases(start, end, shortestGap, random) {
+  const phrases = [];
   let beat = start;
-  while (end - beat >= SOLO_PHRASE_BEATS.shortest) {
-    const beats = pickBeats(JAZZ_SOLOS.phraseBeats, {
-      shortest: SOLO_PHRASE_BEATS.shortest,
-      longest: Math.min(SOLO_PHRASE_BEATS.longest, end - beat),
-      random
-    });
-    const cells = improviseRhythm(JAZZ_SOLOS, { startBeat: beat, beats, allowedCells: SOLO_CELLS }, random);
-    play(beat, cells);
-    const answer = beat + BEATS_PER_BAR * Math.ceil((beats + SHORTEST_SOLO_REST) / BEATS_PER_BAR);
-    const hasAnswer = answer + beats <= end;
-    if (hasAnswer) {
-      play(answer, [...cells.slice(0, -1), improviseEnding(JAZZ_SOLOS, SOLO_CELLS, random)]);
+  const add = cells => {
+    phrases.push({ beat, cells });
+    const untilNextBeat = cells.length - placeCells(JAZZ_SOLOS, cells).at(-1).offset;
+    // The next phrase may begin on the very next beat, unless this one ends too close to it.
+    const shortestRest = untilNextBeat < shortestGap ? 1 : 0;
+    beat += cells.length + Math.max(Number(random.weighted(JAZZ_SOLOS.restBeats)), shortestRest);
+  };
+  while (beat < end) {
+    const beats = pickLength(JAZZ_SOLOS.phraseBeats, end - beat, random);
+    const cells = improviseRhythm(JAZZ_SOLOS, { startBeat: beat, beats, shortestGap }, random);
+    const startOfFirst = beat;
+    add(cells);
+    if (beats > 1 && beats <= LONGEST_ANSWERED_BEATS && random.chance(ANSWER_CHANCE)) {
+      // The answer leans on the same beats as the phrase that it repeats.
+      beat += (beat - startOfFirst) % 2;
+      if (beat + beats <= end) {
+        const opening = cells.slice(0, -1);
+        add([...opening, improviseEnding(JAZZ_SOLOS, { previous: opening.at(-1), shortestGap }, random)]);
+      }
     }
-    const rest = pickBeats(JAZZ_SOLOS.restBeats, { shortest: SHORTEST_SOLO_REST, longest: BEATS_PER_BAR, random });
-    beat = (hasAnswer ? answer : beat) + beats + rest;
   }
+  return phrases;
 }
 
-/** A length in beats from a learned table, within limits. */
-function pickBeats(table, { shortest, longest, random }) {
-  const allowed = Object.entries(table).filter(([beats]) => beats >= shortest && beats <= longest);
-  return Number(random.weighted(Object.fromEntries(allowed)));
+/** A length in beats from a learned table that is no longer than the time that is left. */
+function pickLength(table, longest, random) {
+  return Number(random.weighted(Object.fromEntries(Object.entries(table).filter(([beats]) => beats <= longest))));
 }
 
-/** @returns {object} Where the line ended (see improviseNote). */
-function addSoloPhrase(builder, { beat: start, cells, line, range, key, channel, timeline, random }) {
+/**
+ * Plays a phrase that has to be over by the beat until.
+ * @returns {object} Where the line ended (see improviseNote).
+ */
+function addSoloPhrase(builder, { beat: start, cells, until, line, range, key, channel, timeline, random }) {
   const isHorn = HORNS.includes(channel);
-  const share = isHorn ? 1 : JAZZ_SOLOS.touch.legato;
+  const share = isHorn ? 1 : JAZZ_SOLOS.legato;
   // The first move of a phrase has none before it to follow.
   let current = { ...line, before: 'start', isPassing: false };
-  const notes = placeCells(cells, JAZZ_SOLOS.touch);
+  const notes = placeCells(JAZZ_SOLOS, cells);
   notes.forEach(({ offset, isOnBeat }, index) => {
     const beat = start + offset;
     const chord = chordAt(timeline, beat);
@@ -573,8 +604,8 @@ function addSoloPhrase(builder, { beat: start, cells, line, range, key, channel,
     current = improviseNote(JAZZ_SOLOS, current, surroundings, random);
     // A horn lets the last note of a phrase ring over the rest: cut short, the phrases were apart from each other.
     const longest = isHorn && isLast ? LONGEST_HORN_ENDING_BEATS : LONGEST_SOLO_BEATS;
-    const nextOffset = isLast ? cells.length + SHORTEST_SOLO_REST : notes[index + 1].offset;
-    const duration = Math.min(nextOffset - offset, longest) * share;
+    const nextBeat = isLast ? until : start + notes[index + 1].offset;
+    const duration = Math.min(nextBeat - beat, longest) * share;
     const velocity = SOLO_VELOCITIES[isLast ? 'last' : index === 0 ? 'first' : 'inner'];
     builder.note(channel, beat, current.midi, duration, velocity, isHorn ? { hasPickup: false } : {});
   });
