@@ -1,12 +1,11 @@
 /*
- * Dark club trance at about 134 bpm in 16- and 32-bar blocks:
- *   intro → groove → breakdown → climax → groove 2 → outro
- * A heavy kick, an open hat halfway to the next one and a driven bass that only plays between the kicks. Over them runs
- * a low sequence in 16ths that circles the root while its filter opens slowly, dub stabs that echo in the grooves, and
- * chords chopped by a gate in the climax. The sequence goes on, quietly, when the beat rests. The basses, stabs and leads are those of the techno songs that sound the most
- * like trance. It is meant to be hypnotic rather than uplifting: the harmony hardly leaves the minor tonic, the sequence
- * has no thirds, and the melody is a few long, low notes that the breakdown introduces without drums and the climax
- * brings back.
+ * Club trance at 126 to 140 bpm, taught by real tracks (see tools/learn):
+ *   opening → intro → groove → breakdown → climax → groove 2 → outro → ending
+ * A steady kick, and a driven bass, hats, percussion and a low sequence whose rhythms are drawn from what is heard on each
+ * 16th of the tracks. The sequence circles the root while its filter opens slowly, dub stabs echo in the grooves, and
+ * chords are chopped by a gate in the climax. The kick is missing from the opening and the ending, where the sequence goes on
+ * over pads. The harmony hardly leaves the minor tonic, the sequence has no thirds, and the melody is a few long, low notes
+ * that the breakdown introduces without drums and the climax brings back.
  */
 
 import { PROGRESSIONS, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
@@ -20,47 +19,117 @@ import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { STAB_RHYTHMS, addStabs } from '../compose/stabs.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { parsePattern } from '../music/notation.js';
+import { drawBassRhythms, drawSwing, likelihoodOf } from '../compose/learned-beats.js';
+import { TRANCE_RHYTHMS } from '../learned/trance-rhythms.js';
 import { sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { BASS_LOW, BASS_STYLES, DRIVING_BASS, NOISE_HISS, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 import {
-  ARPEGGIO_FIGURES,
-  CLUB_KICK,
+  LEARNED_ARPEGGIO_FIGURES,
+  LEARNED_CLUB_KICK,
+  addEdgePads,
+  addLearnedArpeggio,
+  addTranceDrums,
+  createMiddleRhythm,
+  learnedTranceForm,
+  withBeat,
+  withEveryKick
+} from './learned-trance-parts.js';
+import {
   GROOVES,
   HYPNOTIC_WALKS,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
   SAW_ARP_CHANNEL,
   SAW_ARP_MOVES,
-  addArpeggio,
   addTranceMelody,
-  addTransitions,
-  tranceForm
+  addTransitions
 } from './trance-parts.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
-const STEPS_PER_BEAT = 4;
 const BARS_PER_CHORD = 4;
+
+const RHYTHMS = withEveryKick(TRANCE_RHYTHMS.trance);
+/** The 16ths of the kick, which the bass leaves to it. */
+const KICK_STEPS = [0, 4, 8, 12];
+/** As common as in the tracks: half of them are between 127 and 138, and their median is 132. */
+const TEMPOS = [126, 128, 130, 132, 132, 135, 137, 138, 140];
+/** In a quarter of the tracks the hats stay away when the kick comes back. */
+const LATE_HATS_CHANCE = 0.25;
+
+/**
+ * Whole songs, built as the measured tracks are (see tools/learn/audio/analyse_form.py). Tracks from netlabels have
+ * about 200 bars and mostly begin with the kick; those of Ektoplazm have about 270, after 5 to 16 bars without it. Nearly
+ * all end without the kick. One to three breaks take 3 to 15 % of a track; most last 8 or 16 bars, some 32, and the longest
+ * one comes just before the middle.
+ */
+const FORMS = [
+  [
+    { name: 'intro', bars: 32 },
+    { name: 'groove', bars: 48 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 64 },
+    { name: 'groove 2', bars: 24 },
+    { name: 'outro', bars: 16 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'opening', bars: 8 },
+    { name: 'intro', bars: 24 },
+    { name: 'groove', bars: 56 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'groove', bars: 24 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 64 },
+    { name: 'outro', bars: 16 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'intro', bars: 24 },
+    { name: 'groove', bars: 72 },
+    { name: 'breakdown', bars: 32 },
+    { name: 'climax', bars: 72 },
+    { name: 'groove 2', bars: 24 },
+    { name: 'outro', bars: 16 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'opening', bars: 16 },
+    { name: 'intro', bars: 32 },
+    { name: 'groove', bars: 48 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'groove', bars: 32 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 64 },
+    { name: 'groove 2', bars: 16 },
+    { name: 'outro', bars: 24 },
+    { name: 'ending', bars: 8 }
+  ]
+];
 
 /** The round draws one of each of these. */
 const KICK_CHANNELS = ['kick', 'softKick'];
+const PERCUSSION_CHANNELS = ['rim', 'conga', 'tambourine'];
 const ARP_CHANNELS = ['arp', 'pluckArp'];
 /** Plays the melody as an arpeggio: the long notes of the saw and the square were dull. */
 const LEAD_CHANNEL = 'sawArp';
 const STAB_CHANNELS = ['stab', 'keysStab'];
-/** The basses of techno without the notes that land on the beat, which belongs to the kick in trance. */
-const TRANCE_BASS_STYLES = BASS_STYLES.map(style => ({ ...style, rhythms: style.rhythms.map(clearTheBeats) }));
 /** The low-pass of the arpeggio over a section, in Hz: [start, end]. */
 const ARP_CUTOFFS = {
+  opening: [250, 900],
   intro: [250, 500],
-  groove: [400, 2800],
+  groove: [600, 4000],
   breakdown: [300, 1800],
   climax: [2800, 4500],
   'groove 2': [3500, 900],
-  outro: [800, 300]
+  outro: [900, 600],
+  ending: [600, 250]
 };
 /** The trance gate: a held chord that is only let through on these steps. */
 const GATE_RHYTHMS = ['x.xx.xx.x.xx.xx.', 'xx.xx.xx.xx.x.x.', 'x..x..x.x..x..x.'];
+/** How likely each of them is, by where the middle of real trance is heard. */
+const GATE_WEIGHTS = GATE_RHYTHMS.map(rhythm => likelihoodOf(rhythm, RHYTHMS, 'mid'));
+const STAB_WEIGHTS = STAB_RHYTHMS.map(rhythm => likelihoodOf(rhythm, RHYTHMS, 'mid'));
 const GATE_SHARE = 0.8;
 
 const EFFECT_MOVES = {
@@ -101,23 +170,41 @@ const GATED_SAWS = {
   amp: { attack: 0.004, decay: 0.1, sustain: 0.9, release: 0.04 }
 };
 
+/** The deep kick, tuned up to where the kicks of the tracks have their weight. */
+const SOFT_KICK = { ...INSTRUMENT_PRESETS.deepKick, endFrequency: 58, decay: 0.42 };
+
 const PHASER = { type: 'phaser', rate: 0.25, stages: 4, frequency: 1200, depth: 900, mix: 0 };
+/**
+ * The levels, filters and ducking below follow what was measured in real trance (see tools/learn): the weight between 60 and
+ * 120 Hz rather than below, a bass that is heard next to the kick, and more between 1 and 6 kHz.
+ */
+const PRESENCE = { mid: 9, midFrequency: 1900 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
-const BASS_CHANNEL = { sidechain: 0.6, highpass: 32, minIntensity: 0.4 };
+const BASS_CHANNEL = { sidechain: 0.4, highpass: 45, minIntensity: 0.4 };
 /** Everything above the bass pumps with the kick. */
-const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.6, highpass: 120, inserts: [PHASER] };
-const STAB_CHANNEL = { delay: 0.5, reverb: 0.4, pan: -0.2, sidechain: 0.7, highpass: 300, inserts: [PHASER] };
+const ARP_CHANNEL = { delay: 0.3, reverb: 0.2, sidechain: 0.5, highpass: 120, eq: PRESENCE, inserts: [PHASER] };
+const STAB_CHANNEL = {
+  delay: 0.5,
+  reverb: 0.4,
+  pan: -0.2,
+  sidechain: 0.5,
+  highpass: 300,
+  eq: PRESENCE,
+  inserts: [PHASER]
+};
+const PERCUSSION_CHANNEL = { pan: -0.3, delay: 0.2, reverb: 0.15, minIntensity: 0.3 };
 const CHANNELS = {
-  kick: { instrument: CLUB_KICK, volume: -4, ...KICK_CHANNEL },
-  softKick: { instrument: 'deepKick', volume: -6, ...KICK_CHANNEL },
-  rollingBass: { instrument: 'rollingBass', volume: -5, ...BASS_CHANNEL },
-  drivingBass: { instrument: DRIVING_BASS, volume: -9.5, ...BASS_CHANNEL },
-  metalBass: { instrument: 'fmBass', volume: -6, ...BASS_CHANNEL },
-  clap: { instrument: 'clap', volume: -4, reverb: 0.25 },
-  openHat: { instrument: SIZZLING_HAT, volume: 4, pan: -0.1, reverb: 0.08 },
-  closedHat: { instrument: 'closedHat', volume: -6, pan: 0.15, minIntensity: 0.3 },
-  shaker: { instrument: 'shaker', volume: -13, pan: -0.3, minIntensity: 0.3 },
-  ride: { instrument: 'ride', volume: -8, pan: 0.2, minIntensity: 0.5 },
+  kick: { instrument: LEARNED_CLUB_KICK, volume: -8, ...KICK_CHANNEL },
+  softKick: { instrument: SOFT_KICK, volume: -10, ...KICK_CHANNEL },
+  rollingBass: { instrument: 'rollingBass', volume: -0.5, ...BASS_CHANNEL },
+  drivingBass: { instrument: DRIVING_BASS, volume: -5, ...BASS_CHANNEL },
+  metalBass: { instrument: 'fmBass', volume: -1.5, ...BASS_CHANNEL },
+  clap: { instrument: 'clap', volume: 0.5, reverb: 0.25 },
+  openHat: { instrument: SIZZLING_HAT, volume: -1, pan: -0.1, reverb: 0.08, lowpass: 11000 },
+  closedHat: { instrument: 'closedHat', volume: 4, pan: 0.15, lowpass: 12000, minIntensity: 0.3 },
+  rim: { instrument: 'rim', volume: -11, ...PERCUSSION_CHANNEL },
+  conga: { instrument: 'conga', volume: -12, ...PERCUSSION_CHANNEL },
+  tambourine: { instrument: 'tambourine', volume: -8, ...PERCUSSION_CHANNEL },
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.3 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
   arp: { instrument: 'arpSynth', volume: -9, pan: -0.1, ...ARP_CHANNEL },
@@ -126,14 +213,15 @@ const CHANNELS = {
     instrument: GATED_SAWS,
     volume: -5,
     reverb: 0.3,
-    sidechain: 0.6,
+    sidechain: 0.5,
     highpass: 220,
+    eq: PRESENCE,
     minIntensity: 0.4,
     inserts: [PHASER]
   },
   stab: { instrument: 'stab', volume: -12, ...STAB_CHANNEL },
   keysStab: { instrument: 'electricPiano', volume: -13, ...STAB_CHANNEL },
-  sawArp: SAW_ARP_CHANNEL,
+  sawArp: { ...SAW_ARP_CHANNEL, eq: PRESENCE },
   pad: { instrument: 'warmPad', volume: -6, reverb: 0.6, highpass: 150, inserts: [{ type: 'chorus', mix: 0.4 }] },
   pluck: PLUCK_CHANNEL,
   hiss: { instrument: NOISE_HISS, volume: -5, delay: 0.75, reverb: 0.3, longReverb: 0.8 },
@@ -152,8 +240,9 @@ export function generateTrance(options = {}) {
     title: 'Trance',
     keys: ['F#', 'A', 'G', 'E', 'F', 'D'],
     mode: ['minor', 'minor', 'phrygian'],
-    tempos: [132, 134, 134, 136],
-    form: tranceForm(options),
+    tempos: TEMPOS,
+    swing: random => drawSwing(random, RHYTHMS),
+    form: learnedTranceForm(options, FORMS),
     progressions: PROGRESSIONS.trance,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -167,10 +256,20 @@ export function generateTrance(options = {}) {
   const seventhTimeline = diatonicSevenths(timeline, key);
   const hook = createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true });
 
-  const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
-  addDrums(builder, partsWithBeat, pickSound(KICK_CHANNELS));
-  const bassStyle = roundRandom('bass').pick(TRANCE_BASS_STYLES);
-  for (const section of partsWithBeat) {
+  const middleRhythm = createMiddleRhythm(roundRandom('middle rhythm'), RHYTHMS, totalBars);
+  addTranceDrums(builder, sections, {
+    genreRhythms: RHYTHMS,
+    middleRhythm,
+    kick: pickSound(KICK_CHANNELS),
+    percussion: pickSound(PERCUSSION_CHANNELS),
+    lateHatsChance: LATE_HATS_CHANCE,
+    random: roundRandom('drums')
+  });
+  const bassStyle = {
+    ...roundRandom('bass').pick(BASS_STYLES),
+    rhythms: drawBassRhythms(roundRandom('bass rhythm'), RHYTHMS, { leaveOut: KICK_STEPS })
+  };
+  for (const section of withBeat(sections)) {
     addBassPhrases(builder, {
       section,
       timeline: seventhTimeline,
@@ -181,25 +280,29 @@ export function generateTrance(options = {}) {
       style: bassStyle
     });
   }
-  addArpeggio(builder, sections, seventhTimeline, {
+  addEdgePads(builder, sections, seventhTimeline);
+  addLearnedArpeggio(builder, sections, seventhTimeline, {
     channel: pickSound(ARP_CHANNELS),
     walks: HYPNOTIC_WALKS,
     cutoffs: ARP_CUTOFFS,
+    genreRhythms: RHYTHMS,
+    middleRhythm,
     random: roundRandom('arpeggio')
   });
   addGrooveStabs(builder, sectionsNamed(sections, ...GROOVES), seventhTimeline, {
     channel: pickSound(STAB_CHANNELS),
-    rhythm: roundRandom('stabs').pick(STAB_RHYTHMS),
+    rhythm: STAB_RHYTHMS[roundRandom('stabs').weighted(STAB_WEIGHTS)],
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
-  addGatedChords(builder, sectionsNamed(sections, 'climax'), seventhTimeline, roundRandom('gate').pick(GATE_RHYTHMS));
+  const gateRhythm = GATE_RHYTHMS[roundRandom('gate').weighted(GATE_WEIGHTS)];
+  addGatedChords(builder, sectionsNamed(sections, 'climax'), seventhTimeline, gateRhythm);
   for (const section of sectionsNamed(sections, 'breakdown')) {
     builder.note('hiss', beatOf(section.startBar), 60, 1.5, 0.9);
   }
   addTranceMelody(builder, sections, seventhTimeline, {
     hook,
     leadChannel: LEAD_CHANNEL,
-    leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
+    leadFigure: roundRandom('lead figure').pick(LEARNED_ARPEGGIO_FIGURES),
     pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
   });
   addEffectMoves(builder, {
@@ -214,27 +317,6 @@ export function generateTrance(options = {}) {
 }
 
 const beatOf = bar => bar * BEATS_PER_BAR;
-
-function clearTheBeats(rhythm) {
-  return [...rhythm.replaceAll(' ', '')].map((symbol, step) => (step % STEPS_PER_BEAT === 0 ? '.' : symbol)).join('');
-}
-
-/** The intro and the outro are for mixing and leave out the clap; only the climax has the ride. */
-function addDrums(builder, sections, kickChannel) {
-  for (const { name, startBar, bars } of sections) {
-    const start = beatOf(startBar);
-    builder.pattern(kickChannel, start, 'X...X...X...X...', { bars });
-    builder.pattern('openHat', start, '..x...x...x...x.', { bars });
-    builder.pattern('shaker', start, 'gogogogogogogogo', { bars });
-    if (name !== 'intro' && name !== 'outro') {
-      builder.pattern('clap', start, '....x.......x...', { bars });
-      builder.pattern('closedHat', start, 'g..og..og..og..o', { bars });
-    }
-    if (name === 'climax') {
-      builder.pattern('ride', start, 'x...x...x...x...', { bars });
-    }
-  }
-}
 
 function addGrooveStabs(builder, sections, timeline, { channel, rhythm, gateAt }) {
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });

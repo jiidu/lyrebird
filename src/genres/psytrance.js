@@ -1,10 +1,11 @@
 /*
- * Psychedelic trance at about 140 bpm, in the same parts as trance:
- *   intro → groove → breakdown → climax → groove 2 → outro
- * Under it all, three short bass notes on the root fill the gap after every kick. The harmony is a drone in the Phrygian
- * mode, whose second note is only a semitone above the tonic and gives the music its eastern colour. What moves is the
- * sound: a sequence drifts through a phaser and against the bars, and zaps and bubbles fly past and dissolve in the echo.
- * The melody is as low and calm as in trance. There is no acid line: listeners found that it does not fit here.
+ * Psychedelic trance at 138 to 150 bpm, taught by real tracks (see tools/learn), in the same parts as trance:
+ *   opening → intro → groove → breakdown → climax → groove 2 → outro → ending
+ * Under it all, short bass notes on the root roll between the kicks, in rhythms drawn from those tracks. The harmony is a
+ * drone in the Phrygian mode, whose second note is only a semitone above the tonic and gives the music its eastern colour.
+ * What moves is the sound: a sequence drifts through a phaser and against the bars, and zaps and bubbles fly past and
+ * dissolve in the echo. The melody is as low and calm as in trance. There is no acid line: listeners found that it does
+ * not fit here.
  */
 
 import { PROGRESSIONS, diatonicSevenths } from '../compose/harmony.js';
@@ -14,28 +15,97 @@ import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { RINGING_FIGURES } from '../compose/figures.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
-import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { drawBassRhythms, drawSwing } from '../compose/learned-beats.js';
+import { TRANCE_RHYTHMS } from '../learned/trance-rhythms.js';
+import { chordsIn, rootInRange, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { BASS_LOW, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
 import {
-  ARPEGGIO_FIGURES,
+  LEARNED_ARPEGGIO_FIGURES,
+  LEARNED_CLUB_KICK,
+  addEdgePads,
+  addLearnedArpeggio,
+  addTranceDrums,
+  createMiddleRhythm,
+  learnedTranceForm,
+  withBeat,
+  withEveryKick
+} from './learned-trance-parts.js';
+import {
   ARP_PLACES,
-  CLUB_KICK,
-  GROOVES,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
   SAW_ARP_CHANNEL,
   SAW_ARP_MOVES,
-  addArpeggio,
   addTranceMelody,
-  addTransitions,
-  tranceForm
+  addTransitions
 } from './trance-parts.js';
 
 const BEATS_PER_BAR = 4;
 const STEP_BEATS = 0.25;
 const BARS_PER_CHORD = 4;
+
+const RHYTHMS = withEveryKick(TRANCE_RHYTHMS.psytrance);
+/** The 16ths of the kick, which the bass leaves to it. */
+const KICK_STEPS = [0, 4, 8, 12];
+/** As common as in the tracks: half of them are between 140 and 149, and their median is 145. */
+const TEMPOS = [138, 140, 142, 145, 145, 146, 148, 150];
+/** In more than a third of the tracks the hats stay away when the kick comes back. */
+const LATE_HATS_CHANCE = 0.4;
+const PERCUSSION_CHANNELS = ['rim', 'conga', 'tambourine'];
+
+/**
+ * Whole songs, built as the measured tracks are (see tools/learn/audio/analyse_form.py). Half of the tracks have between 258 and 298
+ * bars. They begin with 8 to 18 bars without a kick and end with about 8. One to three breaks take 3 to 11 % of a track;
+ * most last 8 or 16 bars, some 32, and the longest one comes just after the middle.
+ */
+const FORMS = [
+  [
+    { name: 'opening', bars: 16 },
+    { name: 'intro', bars: 32 },
+    { name: 'groove', bars: 48 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'groove', bars: 32 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 64 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'climax', bars: 32 },
+    { name: 'outro', bars: 16 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'opening', bars: 8 },
+    { name: 'intro', bars: 32 },
+    { name: 'groove', bars: 80 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 64 },
+    { name: 'groove 2', bars: 40 },
+    { name: 'outro', bars: 24 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'opening', bars: 16 },
+    { name: 'intro', bars: 32 },
+    { name: 'groove', bars: 56 },
+    { name: 'breakdown', bars: 32 },
+    { name: 'climax', bars: 64 },
+    { name: 'groove 2', bars: 32 },
+    { name: 'outro', bars: 24 },
+    { name: 'ending', bars: 8 }
+  ],
+  [
+    { name: 'opening', bars: 16 },
+    { name: 'intro', bars: 16 },
+    { name: 'groove', bars: 64 },
+    { name: 'breakdown', bars: 8 },
+    { name: 'groove', bars: 32 },
+    { name: 'breakdown', bars: 16 },
+    { name: 'climax', bars: 80 },
+    { name: 'outro', bars: 24 },
+    { name: 'ending', bars: 8 }
+  ]
+];
 
 /** The round draws one of these. */
 const ARP_CHANNELS = ['arp', 'bellArp'];
@@ -43,18 +113,7 @@ const ARP_CHANNELS = ['arp', 'bellArp'];
 const LEAD_CHANNEL = 'sawArp';
 
 /** Short notes on the root alone, and never on the beat: the kick and the bass together are one rolling sound. */
-const ROLLING_BASS = {
-  channels: ['bass'],
-  rhythms: ['.xxX.xxX.xxX.xxX  .xxX.xxX.xxX.xxX', '.xxX.xxX.xxX.xxX  .xxX.xxX.xxX.XxX'],
-  longestNote: 0.8,
-  tones: ['root'],
-  slideChance: 0
-};
-const GALLOPING_BASS = {
-  ...ROLLING_BASS,
-  rhythms: ['..xX..xX..xX..xX  ..xX..xX..xX..xX', '..xX..xX..xX..xX  ..xX..xX..xX.xxX']
-};
-const BASS_STYLES = [ROLLING_BASS, ROLLING_BASS, GALLOPING_BASS];
+const PSY_BASSLINE = { channels: ['bass'], longestNote: 0.8, tones: ['root'], slideChance: 0 };
 
 const { ROOT, FIFTH, SEVENTH, OCTAVE } = ARP_PLACES;
 /** None of these fills a bar, so the sequence keeps turning against the beat. */
@@ -66,12 +125,14 @@ const ARP_WALKS = [
 ];
 /** The low-pass of the sequence over a section, in Hz: [start, end]. */
 const ARP_CUTOFFS = {
+  opening: [250, 900],
   intro: [250, 700],
   groove: [500, 3200],
   breakdown: [350, 2000],
   climax: [1500, 3500],
   'groove 2': [3500, 900],
-  outro: [900, 300]
+  outro: [900, 600],
+  ending: [600, 250]
 };
 
 const FLYING_CHANNELS = ['zap', 'bubble'];
@@ -141,12 +202,18 @@ const flyingSound = ({ semitones, seconds }) => ({
   gain: 0.2
 });
 
+/**
+ * The levels, filters and ducking below follow what was measured in real psytrance (see tools/learn): the weight between 60
+ * and 120 Hz rather than below, more between 1 and 6 kHz, and a kick that ducks the rest by about 6 dB.
+ */
+const PRESENCE = { mid: 9, midFrequency: 1900 };
 const KICK_CHANNEL = { sidechainSource: true, highpass: 30 };
 const ARP_CHANNEL = {
   delay: 0.4,
   reverb: 0.25,
-  sidechain: 0.55,
+  sidechain: 0.35,
   highpass: 160,
+  eq: PRESENCE,
   inserts: [{ type: 'phaser', rate: 0.13, stages: 6, frequency: 1300, depth: 1100, mix: 0.45 }]
 };
 const FLYING_CHANNEL = {
@@ -157,29 +224,32 @@ const FLYING_CHANNEL = {
   inserts: [{ type: 'autopan', rate: 0.37, depth: 0.8 }]
 };
 
+const PERCUSSION_CHANNEL = { pan: -0.3, delay: 0.25, reverb: 0.15, minIntensity: 0.3 };
+
 const CHANNELS = {
-  kick: { instrument: CLUB_KICK, volume: -5, ...KICK_CHANNEL },
-  bass: { instrument: PSY_BASS, volume: -2.5, sidechain: 0.4, highpass: 32 },
-  clap: { instrument: 'clap', volume: 0, reverb: 0.2 },
-  openHat: { instrument: SIZZLING_HAT, volume: 3, pan: -0.1, reverb: 0.08 },
-  closedHat: { instrument: 'closedHat', volume: -3, pan: 0.15, minIntensity: 0.3 },
-  shaker: { instrument: 'shaker', volume: -13, pan: -0.3, minIntensity: 0.3 },
-  ride: { instrument: 'ride', volume: -9, pan: 0.2, minIntensity: 0.5 },
+  kick: { instrument: LEARNED_CLUB_KICK, volume: -8.5, ...KICK_CHANNEL },
+  bass: { instrument: PSY_BASS, volume: -1.5, sidechain: 0.25, highpass: 45 },
+  clap: { instrument: 'clap', volume: 0.5, reverb: 0.2 },
+  openHat: { instrument: SIZZLING_HAT, volume: -2, pan: -0.1, reverb: 0.08, lowpass: 11000 },
+  closedHat: { instrument: 'closedHat', volume: 8, pan: 0.3, lowpass: 12000, minIntensity: 0.3 },
+  rim: { instrument: 'rim', volume: -4, ...PERCUSSION_CHANNEL },
+  conga: { instrument: 'conga', volume: -5, ...PERCUSSION_CHANNEL },
+  tambourine: { instrument: 'tambourine', volume: -2, ...PERCUSSION_CHANNEL },
   snare: { instrument: 'breakSnare', volume: -8, reverb: 0.3 },
   crash: { instrument: 'crash', volume: -7, reverb: 0.3, sidechain: 0.4 },
-  arp: { instrument: 'arpSynth', volume: -2.5, pan: -0.15, ...ARP_CHANNEL },
-  bellArp: { instrument: METAL_ARP, volume: -5.5, pan: -0.15, ...ARP_CHANNEL },
+  arp: { instrument: 'arpSynth', volume: -0.5, pan: -0.15, ...ARP_CHANNEL },
+  bellArp: { instrument: METAL_ARP, volume: -3.5, pan: -0.15, ...ARP_CHANNEL },
   zap: { instrument: flyingSound({ semitones: 26, seconds: 0.16 }), volume: -4, ...FLYING_CHANNEL },
   bubble: { instrument: flyingSound({ semitones: -22, seconds: 0.12 }), volume: -4, ...FLYING_CHANNEL },
   drone: {
     instrument: 'warmPad',
     volume: -6,
     reverb: 0.4,
-    sidechain: 0.6,
+    sidechain: 0.4,
     highpass: 130,
     inserts: [{ type: 'phaser', rate: 0.07, stages: 6, frequency: 900, depth: 780, mix: 0.5 }]
   },
-  sawArp: { ...SAW_ARP_CHANNEL, volume: -6.5 },
+  sawArp: { ...SAW_ARP_CHANNEL, volume: -5, sidechain: 0.35, eq: PRESENCE },
   pad: {
     instrument: 'warmPad',
     volume: -5,
@@ -202,8 +272,9 @@ export function generatePsytrance(options = {}) {
     title: 'Psychedelic trance',
     keys: ['F', 'F#', 'G', 'E', 'D', 'A'],
     mode: 'phrygian',
-    tempos: [138, 140, 142, 144],
-    form: tranceForm(options),
+    tempos: TEMPOS,
+    swing: random => drawSwing(random, RHYTHMS),
+    form: learnedTranceForm(options, FORMS),
     progressions: PROGRESSIONS.psytrance,
     round,
     barsPerChord: BARS_PER_CHORD,
@@ -215,10 +286,21 @@ export function generatePsytrance(options = {}) {
   const roundRandom = part => random.fork(round === 0 ? part : `${part} round ${round}`);
   const pickSound = channels => roundRandom(`sound of ${channels[0]}`).pick(channels);
   const chords = diatonicSevenths(timeline, key);
-  const partsWithBeat = sections.filter(({ name }) => name !== 'breakdown');
+  const partsWithBeat = withBeat(sections);
 
-  addDrums(builder, partsWithBeat);
-  const bassStyle = roundRandom('bass').pick(BASS_STYLES);
+  const middleRhythm = createMiddleRhythm(roundRandom('middle rhythm'), RHYTHMS, totalBars);
+  addTranceDrums(builder, sections, {
+    genreRhythms: RHYTHMS,
+    middleRhythm,
+    kick: 'kick',
+    percussion: pickSound(PERCUSSION_CHANNELS),
+    lateHatsChance: LATE_HATS_CHANCE,
+    random: roundRandom('drums')
+  });
+  const bassStyle = {
+    ...PSY_BASSLINE,
+    rhythms: drawBassRhythms(roundRandom('bass rhythm'), RHYTHMS, { leaveOut: KICK_STEPS })
+  };
   for (const section of partsWithBeat) {
     addBassPhrases(builder, {
       section,
@@ -231,17 +313,20 @@ export function generatePsytrance(options = {}) {
     });
   }
   addDrone(builder, partsWithBeat, chords);
-  addArpeggio(builder, sections, chords, {
+  addEdgePads(builder, sections, chords);
+  addLearnedArpeggio(builder, sections, chords, {
     channel: pickSound(ARP_CHANNELS),
     walks: ARP_WALKS,
     cutoffs: ARP_CUTOFFS,
+    genreRhythms: RHYTHMS,
+    middleRhythm,
     random: roundRandom('arpeggio')
   });
   addFlyingSounds(builder, totalBars, { key, random: roundRandom('flying sounds') });
   addTranceMelody(builder, sections, chords, {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     leadChannel: LEAD_CHANNEL,
-    leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
+    leadFigure: roundRandom('lead figure').pick(LEARNED_ARPEGGIO_FIGURES),
     pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
   });
   addEffectMoves(builder, {
@@ -256,23 +341,6 @@ export function generatePsytrance(options = {}) {
 }
 
 const beatOf = bar => bar * BEATS_PER_BAR;
-
-/** The intro and the outro are for mixing and leave out the clap; only the climax has the ride. */
-function addDrums(builder, sections) {
-  for (const { name, startBar, bars } of sections) {
-    const start = beatOf(startBar);
-    builder.pattern('kick', start, 'X...X...X...X...', { bars });
-    builder.pattern('openHat', start, '..x...x...x...x.', { bars });
-    builder.pattern('shaker', start, 'gxgogxgogxgogxgo', { bars });
-    if (name !== 'intro' && name !== 'outro') {
-      builder.pattern('clap', start, '....x.......x...', { bars });
-      builder.pattern('closedHat', start, 'g.xog.xog.xog.xo', { bars });
-    }
-    if (name === 'climax') {
-      builder.pattern('ride', start, 'x...x...x...x...', { bars });
-    }
-  }
-}
 
 /** The root and the fifth of each chord, held through every part that the pads of the breakdown leave empty. */
 function addDrone(builder, sections, timeline) {

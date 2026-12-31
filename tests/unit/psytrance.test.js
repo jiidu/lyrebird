@@ -11,17 +11,36 @@ const songs = [1, 2, 3, 6].flatMap(seed => [
 
 const eventsOf = (song, channel) => song.events.filter(event => event.channel === channel);
 
-test('psytrance is faster than trance', () => {
-  assert.ok(songs.every(({ bpm }) => bpm >= 138 && bpm <= 146));
+test('psytrance is as fast as real psytrance', () => {
+  assert.ok(songs.every(({ bpm }) => bpm >= 138 && bpm <= 150));
 });
 
-test('the bass fills every gap between the kicks, stays off the beat and keeps to the roots', () => {
+test('the bass rolls between the kicks, stays off the beat and keeps to the roots', () => {
   for (const song of songs) {
     const bass = eventsOf(song, 'bass');
-    const kicks = new Set(eventsOf(song, 'kick').map(({ beat }) => beat));
-    assert.ok(bass.every(({ beat }) => !Number.isInteger(beat) && kicks.has(Math.floor(beat))));
-    assert.deepEqual(new Set(bass.map(({ beat }) => Math.floor(beat))), kicks);
+    assert.ok(bass.every(({ beat }) => !Number.isInteger(beat)));
+    const perBeat = bass.length / eventsOf(song, 'kick').length;
+    assert.ok(perBeat >= 0.7 && perBeat <= 3.3, `${perBeat} notes a beat`);
     assert.ok(new Set(bass.map(({ midi }) => midi)).size <= 3, 'only the roots of the chords');
+  }
+});
+
+test('most basslines have two or three notes after a kick, as in real psytrance', () => {
+  const beats = Array.from({ length: 80 }, (_, seed) => {
+    const song = generateSong('psytrance', { seed, form: 'short' });
+    return eventsOf(song, 'bass').length / eventsOf(song, 'kick').length;
+  });
+  assert.ok(beats.filter(notes => notes >= 1.8).length > beats.length * 0.6);
+});
+
+test('a whole song opens and ends without the kick', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const song = generateSong('psytrance', { seed });
+    assert.equal(song.markers[0].name, 'opening');
+    const ending = song.markers.at(-1);
+    assert.equal(ending.name, 'ending');
+    const kicks = eventsOf(song, 'kick').map(({ beat }) => beat);
+    assert.ok(Math.min(...kicks) >= 32 && Math.max(...kicks) < ending.beat);
   }
 });
 

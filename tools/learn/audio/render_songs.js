@@ -23,7 +23,8 @@ const FIRST_SEED = 1000;
 const PAGES = 3;
 /** Not the port of the browser tests, which may be running from another copy of the project. */
 const PORT = Number(process.env.PORT ?? 8391);
-const ADDRESS = `http://localhost:${PORT}/demo/index.html`;
+/** A page without the demo: its visualizer would take most of the processor from the rendering. */
+const ADDRESS = `http://localhost:${PORT}/package.json`;
 const SERVER_TRIES = 50;
 const TRY_MILLISECONDS = 100;
 

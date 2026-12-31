@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
+import { TRANCE_RHYTHMS } from '../../src/learned/trance-rhythms.js';
 
 const KICKS = ['kick', 'softKick'];
 const BASSES = ['rollingBass', 'drivingBass', 'metalBass'];
@@ -21,22 +22,62 @@ function eventsByPart(song, channels) {
   return parts;
 }
 
-test('the tempo is that of a dark club', () => {
-  assert.ok(songs.every(({ bpm }) => bpm >= 130 && bpm <= 138));
+/** The learned swing delays a 16th by less than this many beats. */
+const SWING = 0.021;
+const BEATLESS = ['opening', 'breakdown', 'ending'];
+
+test('the tempo is one that is common in trance', () => {
+  assert.ok(songs.every(({ bpm }) => bpm >= 126 && bpm <= 140));
 });
 
-test('the kick is on every beat and nowhere else, and the bass only plays between the kicks', () => {
+test('the kick is only on beats and rarely misses one, and the bass only plays between the kicks', () => {
+  /** At most three in 16 bars, and the last phrase of a section may be shorter. */
+  const mostMissing = 0.08;
   for (const song of songs) {
     const kicks = song.events.filter(({ channel }) => KICKS.includes(channel));
     assert.ok(kicks.every(({ beat }) => Number.isInteger(beat)));
-    const breakdownBeats = song.markers.reduce((sum, { name, beat }, index) => {
+    const beatsWithKick = song.markers.reduce((sum, { name, beat }, index) => {
       const end = song.markers[index + 1]?.beat ?? song.lengthBeats;
-      return name === 'breakdown' ? sum + end - beat : sum;
+      return BEATLESS.includes(name) ? sum : sum + end - beat;
     }, 0);
-    assert.equal(kicks.length, song.lengthBeats - breakdownBeats);
+    assert.ok(kicks.length <= beatsWithKick && kicks.length >= beatsWithKick * (1 - mostMissing));
     const basses = song.events.filter(({ channel }) => BASSES.includes(channel));
     assert.ok(basses.length > 0 && basses.every(({ beat }) => !Number.isInteger(beat)));
   }
+});
+
+test('whole songs are built as real tracks are: long, with short breaks, and an end without the kick', () => {
+  const breakShares = [];
+  for (let seed = 0; seed < 20; seed++) {
+    const { markers, lengthBeats } = generateSong('trance', { seed });
+    const bars = lengthBeats / 4;
+    assert.ok(bars >= 160 && bars <= 280, `${bars} bars`);
+    assert.equal(markers.at(-1).name, 'ending');
+    const lengths = markers.map(({ beat }, index) => ((markers[index + 1]?.beat ?? lengthBeats) - beat) / 4);
+    assert.ok(
+      lengths.every(length => length % 8 === 0),
+      'sections of eight bars'
+    );
+    const breaks = lengths.filter((_, index) => markers[index].name === 'breakdown');
+    breakShares.push(breaks.reduce((sum, length) => sum + length, 0) / bars);
+  }
+  assert.ok(breakShares.every(share => share > 0.02 && share < 0.15));
+});
+
+test('the hats are heard as often as in real trance', () => {
+  const measured = TRANCE_RHYTHMS.trance.hits.high.reduce((sum, share) => sum + share, 0);
+  const seeds = Array.from({ length: 60 }, (_, seed) => seed);
+  const perBar = seeds.map(seed => {
+    const song = generateSong('trance', { seed, form: 'short' });
+    const groove = song.markers.find(({ name }) => name === 'groove').beat;
+    const end = song.markers.find(({ beat }) => beat > groove).beat;
+    const hats = song.events.filter(
+      ({ channel, beat }) => ['openHat', 'closedHat'].includes(channel) && beat >= groove && beat < end
+    );
+    return hats.length / ((end - groove) / 4);
+  });
+  const mean = perBar.reduce((sum, count) => sum + count, 0) / perBar.length;
+  assert.ok(Math.abs(mean - measured) < 1, `${mean.toFixed(1)} hats a bar, ${measured.toFixed(1)} measured`);
 });
 
 test('the drums and the bass rest in the breakdown, the sequence goes on, and the climax has them all with the lead', () => {
@@ -99,7 +140,7 @@ test('the pluck of the breakdown plays its melody in many rhythms, one note at a
     const notes = song.events.filter(({ channel }) => channel === 'pluck').sort((one, other) => one.beat - other.beat);
     assert.ok(notes.length >= 6);
     assert.ok(notes.every(({ midi }) => midi >= 41 && midi <= 72));
-    notes.slice(1).forEach(({ beat }, index) => assert.ok(notes[index].beat + notes[index].duration <= beat));
+    notes.slice(1).forEach(({ beat }, index) => assert.ok(notes[index].beat + notes[index].duration <= beat + SWING));
     rhythms.add(notes.map(({ beat }) => beat - start).join());
   }
   assert.ok(rhythms.size > hookRhythms, `${rhythms.size} rhythms`);
