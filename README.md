@@ -1,6 +1,6 @@
-# Lyrebird: a procedural music generator and Web Audio engine for games
+# Lyrebird: a procedural music generator and Web Audio engine
 
-**A free, open source music algorithm for browser games.** Lyrebird is a JavaScript library by JP Hakoluoto that composes electronic
+**A free, open source music algorithm.** Lyrebird is a JavaScript library by JP Hakoluoto that composes electronic
 music, trance, psytrance and rally house with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
 recordings, no samples and no runtime dependencies. One file to include.
