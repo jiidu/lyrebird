@@ -15,7 +15,9 @@ development. Lyrebird itself never runs them, and it never needs the data.
 - **The data stays out of the repository**, in `~/lyrebird-datasets` or the folder in `LYREBIRD_DATASETS`.
 - **Measured on music it has not seen.** Part of the performers are left out of the teaching, and a learned table has to
   predict them better than the rule that it replaces.
-- **Listeners decide.** Ratings of the demo page weigh more than statistics when the two disagree.
+- **What real music teaches is followed in full.** It is not thinned out or simplified on a guess about what listeners want, not
+  even where an older rule did so. Only limits that prevent mistakes stay, such as the range of an instrument. Ratings given to
+  the taught version may still change it.
 - Every file in `src/learned/` is written by a script, names its source and licence at the top, and stays small.
 
 ## Sources
