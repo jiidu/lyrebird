@@ -21,13 +21,18 @@ The first goal was to bring the music of the good old days of rally games into a
 breakbeats, rolling acid bass and atmospheric pads. The project started from the author's own rally game, Sisu Rally,
 which needed exactly that kind of music.
 
-The point is not to add more AI slop to the world. There is no AI model in Lyrebird and nothing in it is trained on other
-people's music. It is a music algorithm in the old sense: music theory, rules and seeded chance, written down as code
-that anyone can read and change. The aim is music that is interesting to listen to.
+The point is not to add more AI slop to the world. **AI does not make the music that you hear: an algorithm does, and the
+algorithm has been taught with AI and real music.** Before a release, machine learning and measurements go through recordings
+and transcriptions of real players, and look for what a style is made of: how a drummer places the notes, where a bass line
+steps next, how long a phrase breathes. What they find is written into Lyrebird as small tables of probabilities next to its
+music theory and rules, as code that anyone can read and change. No recording and no melody of anyone else's is in it. Seeded
+chance and those rules then compose every song anew. The aim is music that is interesting to listen to.
 
-It also means that **no song needs an AI model to generate it**. Every new song is composed by a small script on the
-listener's own device, without a request to a data centre. That saves energy and other natural resources, and nobody has
-to clear a forest for a data centre just to have new music in a game.
+What has been learned, from which data and under which licence is told in [tools/learn](tools/learn/README.md).
+
+It also means that **no song needs an AI model to generate it**, even though AI has helped to teach the algorithm. Every new
+song is composed by a small script on the listener's own device, without a request to a data centre. That saves energy and
+other natural resources, and nobody has to clear a forest for a data centre just to have new music in a game.
 
 ## Background
 
