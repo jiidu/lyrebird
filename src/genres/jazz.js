@@ -13,9 +13,12 @@ import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { addMelody } from '../compose/anthem.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { improviseEnding, improviseNote, improviseRhythm, placeCells } from '../compose/improvise.js';
-import { JAZZ_SOLOS } from '../learned/jazz-solos.js';
+import { kindOfChord, nextWalkingNote } from '../compose/walking-bass.js';
 import { mod } from '../core/units.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
+import { WALKING_WEIGHTS } from '../learned/jazz-bass.js';
+import { JAZZ_DRUMMING } from '../learned/jazz-drums.js';
+import { JAZZ_SOLOS } from '../learned/jazz-solos.js';
 import { parsePattern } from '../music/notation.js';
 import { chordsIn, formByTurns, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 
@@ -60,14 +63,13 @@ const SHORT_FORMS = [
 ];
 
 /** Patterns of this genre have one character per swung eighth, eight in a bar. */
-const RIDES = ['X.xoX.xo', 'X.xoX.x.', 'X.x.X.xo'];
-const HAT_FOOT = '..x...x.';
 /** Brushes that sweep the snare on every beat and lean on the backbeat. */
 const BRUSHES = 'o.x.o.x.';
-/** Now and then the drummer answers the soloist. */
-const SNARE_COMMENTS = ['...g....', '.....g.g', '.g...g..', '........', '.......o'];
-/** So soft that it is felt rather than heard. */
-const FEATHERED_KICK = 'g.g.g.g.';
+/**
+ * How hard the parts are hit that drummers have taught (see learned/jazz-drums.js), on average. The snare answers the
+ * soloist and the kick joins in now and then: mostly softly, at times with an accent.
+ */
+const LEARNED_DRUMS = { ride: 0.8, hatFoot: 0.75, snare: 0.34, kick: 0.34 };
 
 /** Two bars of chords each: they fall between the notes of the melody rather than under them. */
 const COMPING = [
@@ -111,8 +113,6 @@ const SAME_PLAYER = { pianoSolo: 'pianoComp', guitarSolo: 'guitarComp' };
 /** E1 to B2: the lowest string of a double bass and up. */
 const BASS_RANGE = { low: 28, high: 47 };
 const WALK_SHARE = 0.92;
-/** The last beat of a bar leans towards the next root from a semitone below or above. */
-const APPROACHES = [-1, 1];
 
 /** Only one real gap in twenty between two notes is shorter than this, so no tempo makes a soloist play any faster. */
 const FASTEST_NOTE_SECONDS = 0.06;
@@ -443,51 +443,79 @@ function addSwungPattern(builder, channel, startBar, pattern) {
 }
 
 function addDrums(builder, sections, random) {
-  for (const { startBar, endBar } of sections) {
+  for (const section of sections) {
+    const { startBar, endBar } = section;
     builder.note('crash', beatOf(startBar), 49, 4, 0.6);
+    for (const [part, level] of Object.entries(LEARNED_DRUMS)) {
+      addLearnedDrum(builder, section, { part, level, random });
+    }
     for (let bar = startBar; bar < endBar; bar++) {
-      addSwungPattern(builder, 'ride', bar, random.pick(RIDES));
-      addSwungPattern(builder, 'hatFoot', bar, HAT_FOOT);
       addSwungPattern(builder, 'brushes', bar, BRUSHES);
-      addSwungPattern(builder, 'snare', bar, random.pick(SNARE_COMMENTS));
-      addSwungPattern(builder, 'kick', bar, FEATHERED_KICK);
     }
   }
+}
+
+/** Plays a part beat by beat, each by what it did on the beat before, as the drummers did who taught it. */
+function addLearnedDrum(builder, { startBar, endBar }, { part, level, random }) {
+  const { beats } = JAZZ_DRUMMING[part];
+  let played = 'none';
+  for (let beat = beatOf(startBar); beat < beatOf(endBar); beat++) {
+    const beatInBar = beat % BEATS_PER_BAR;
+    played = random.weighted(beats[beatInBar][played] ?? beats[beatInBar].any);
+    for (const place of played === 'none' ? [] : played.split('+')) {
+      addDrummersHit(builder, beat, { part, place, level, random });
+    }
+  }
+}
+
+/** One hit with the timing and the strength of a drummer. place is on the beat, or on one of the two triplets after it. */
+function addDrummersHit(builder, beat, { part, place, level, random }) {
+  const { accents, strengths, timing } = JAZZ_DRUMMING[part];
+  const { at, loose } = timing[place];
+  const velocity = level * accents[place][beat % BEATS_PER_BAR] * random.pick(strengths);
+  builder.note(part, Math.max(0, beat + at + random.pick(loose)), 60, 0.25, Math.min(1, velocity));
 }
 
 /** One line through the whole song: each bar goes on from where the one before it ended. */
 function addBass(builder, sections, timeline, random) {
-  let previous = (BASS_RANGE.low + BASS_RANGE.high) / 2;
+  let line = [Math.round((BASS_RANGE.low + BASS_RANGE.high) / 2)];
   for (const { name, startBar, endBar } of sections) {
-    const barOfBass = name === 'breakdown' ? bassInTwo : walkingBar;
     for (let bar = startBar; bar < endBar; bar++) {
       const start = beatOf(bar);
-      const notes = barOfBass(timeline, start, previous, random);
+      const notes =
+        name === 'breakdown' ? bassInTwo(timeline, start, line.at(-1)) : walkingBar(timeline, start, line, random);
       const beats = BEATS_PER_BAR / notes.length;
       notes.forEach((midi, index) =>
         builder.note('bass', start + index * beats, midi, beats * WALK_SHARE, index % 2 === 0 ? 0.85 : 0.75)
       );
-      previous = notes.at(-1);
+      line = notes;
     }
   }
 }
 
-/** Begins on the root of the chord, goes through two other notes of it and leans towards the next root. */
-function walkingBar(timeline, start, previous, random) {
+/**
+ * Four quarter notes, each likely after the one before it. A new chord begins on one of its own notes, mostly the root: the
+ * strange ones that the recordings have there are mistakes of their transcription. The rest of the bar may pass through any.
+ */
+function walkingBar(timeline, start, lineBefore, random) {
   const chord = chordAt(timeline, start);
-  const root = nearestInRange(chord.rootPc, previous, BASS_RANGE);
-  const [, third, fifth, seventh] = chord.intervals.map(interval =>
-    nearestInRange(chord.rootPc + interval, root, BASS_RANGE)
-  );
-  const middle = random.pick([
-    [third, fifth],
-    [fifth, third],
-    [seventh, fifth],
-    [fifth, seventh]
-  ]);
-  const nextRoot = nearestInRange(chordAt(timeline, start + BEATS_PER_BAR).rootPc, middle[1], BASS_RANGE);
-  const approach = nextRoot + (nextRoot === BASS_RANGE.low ? 1 : random.pick(APPROACHES));
-  return [root, ...middle, approach];
+  const isNewChord = start === 0 || chordAt(timeline, start - 1).rootPc !== chord.rootPc;
+  const everyNote = Array.from({ length: SEMITONES_PER_OCTAVE }, (_, pitchClass) => pitchClass);
+  const line = [...lineBefore];
+  for (let beat = 0; beat < BEATS_PER_BAR; beat++) {
+    const pitchClasses = beat === 0 && isNewChord ? chord.pitchClasses : everyNote;
+    const previous = line.at(-1);
+    const place = {
+      previous,
+      lastStep: previous - (line.at(-2) ?? previous),
+      beat,
+      chord: { rootPc: chord.rootPc, kind: kindOfChord(chord.intervals) },
+      nextRootPc: chordAt(timeline, start + BEATS_PER_BAR).rootPc,
+      isNewChord
+    };
+    line.push(nextWalkingNote(random, WALKING_WEIGHTS, place, notesOf(pitchClasses, BASS_RANGE)));
+  }
+  return line.slice(-BEATS_PER_BAR);
 }
 
 /** Half notes: the root and the fifth. */
