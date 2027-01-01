@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 const BYTES_PER_KILOBYTE = 1024;
 
 const packageInfo = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-const banner = `/* Lyrebird ${packageInfo.version} by JP Hakoluoto – sound engine for browser games. License: GPL-3.0, see NOTICE. */`;
+const banner = `/* Lyrebird ${packageInfo.version} by JP Hakoluoto – procedural music generator and sound engine for the browser. License: GPL-3.0, see NOTICE. */`;
 const shared = { bundle: true, target: 'es2020', banner: { js: banner }, logLevel: 'info' };
 
 await build({ ...shared, entryPoints: ['src/index.js'], format: 'esm', outfile: 'dist/lyrebird.js' });

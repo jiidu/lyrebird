@@ -1,5 +1,5 @@
 /*
- * Game sound effects, synthesized on the fly. Each effect is a list of layers; a layer is a short
+ * Sound effects, synthesized on the fly. Each effect is a list of layers; a layer is a short
  * synthesized sound described by data (see DEFAULT_LAYER), so new effects need no new code.
  * Every play varies pitch slightly, so repeated sounds (footsteps, coins) do not become grating.
  */

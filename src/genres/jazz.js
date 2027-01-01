@@ -92,8 +92,11 @@ const FRONT_LINES = [
 /** They tie their notes together on one breath; gaps made them sound detached from the band. */
 export const HORNS = ['trumpetSolo', 'saxSolo'];
 const LONGEST_TIED_BEATS = 3;
-/** A note of the theme that a horn holds for this long ends in a pickup that leads on: held alone it was dull. */
-const PICKUP_FROM_BEATS = 2;
+/**
+ * A note of the theme that a horn holds for this long ends in a pickup that leads on: held alone it was dull. Only the
+ * last note of a phrase is this long. In the middle of one the pickup played what the theme went on with, to and fro.
+ */
+const PICKUP_FROM_BEATS = LONGEST_TIED_BEATS;
 const PICKUP_VELOCITY = 0.6;
 /** Notes closer than this are on the same breath, and the second one is slurred from the first. */
 const SLUR_GAP_BEATS = 0.05;

@@ -39,12 +39,15 @@ function drawCell(learned, weights, { previous = REST, shortestGap }, random) {
 
 const phasesOf = (learned, cell) => (cell === REST ? [] : learned.cells[cell]);
 
+/** Whether a rhythm of a beat has a note on the beat itself, going by its name (see solo-features.js). */
+export const startsOnBeat = cell => cell.split(':')[1].startsWith('1');
+
 /** The notes of a phrase as beats from its start, each with whether it belongs to the beat itself. */
 export function placeCells(learned, cells) {
   return cells.flatMap((cell, beat) =>
     phasesOf(learned, cell).map((phase, index) => ({
       offset: beat + phase,
-      isOnBeat: index === 0 && cell.split(':')[1].startsWith('1')
+      isOnBeat: phase === 0 || (index === 0 && startsOnBeat(cell))
     }))
   );
 }

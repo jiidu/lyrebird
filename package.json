@@ -1,7 +1,7 @@
 {
   "name": "lyrebird",
-  "version": "0.2.90",
-  "description": "Procedural music generator and Web Audio engine for browser games: composes and synthesizes electronic music and sound effects live, without samples",
+  "version": "0.2.91",
+  "description": "Procedural music generator and Web Audio engine for the browser: composes and synthesizes electronic music and sound effects live, without samples",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
@@ -18,6 +18,7 @@
     "build": "node tools/build.js",
     "bump": "npm version patch --no-git-tag-version",
     "version": "node tools/sync-version.js",
+    "ratings": "node tools/count-ratings.js",
     "serve": "node tools/serve.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

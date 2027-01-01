@@ -4,12 +4,13 @@
  * unfinished ones wait for a better sound: the menu keeps them in a group of their own, and the page does not open with them.
  */
 
+import { RATING_COUNTS } from './rating-counts.js';
+
 export const ALGORITHMS = [
   {
     name: 'lyre-1',
     label: 'Techno',
     genre: 'techno',
-    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
@@ -87,7 +88,6 @@ export const ALGORITHMS = [
     name: 'lyre-13',
     label: 'Trance (v2)',
     genre: 'tranceV2',
-    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
@@ -122,7 +122,17 @@ export const ALGORITHMS = [
     name: 'lyre-18',
     label: 'Rally house (v2)',
     genre: 'rallyHouseV2',
-    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   }
 ];
+
+const UNRATED = { good: 0, bad: 0 };
+
+/** The algorithms from the most liked to the least: by their good ratings, and of equals the one with fewer bad ones first. */
+export function byLikes(algorithms, counts = RATING_COUNTS) {
+  const countsOf = ({ name }) => counts[name] ?? UNRATED;
+  return algorithms.toSorted((one, other) => {
+    const [ratings, otherRatings] = [countsOf(one), countsOf(other)];
+    return otherRatings.good - ratings.good || ratings.bad - otherRatings.bad;
+  });
+}

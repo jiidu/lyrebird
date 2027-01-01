@@ -1,6 +1,6 @@
 /*
- * Real-time music playback for games: play, stop, crossfade between songs, adaptive intensity and
- * beat/bar/marker callbacks for syncing game events to the music.
+ * Real-time music playback: play, stop, crossfade between songs, adaptive intensity and
+ * beat/bar/marker callbacks for syncing other events to the music.
  *
  * Scheduling follows the "tale of two clocks" pattern: a JavaScript timer wakes up often and schedules
  * every note due within the next fraction of a second on the sample-accurate audio clock. Background tabs
@@ -39,7 +39,7 @@ export class MusicPlayer {
     this.listeners = { beat: new Set(), bar: new Set(), marker: new Set(), round: new Set(), end: new Set() };
     this.lastNotifiedBeat = -1;
     this.playToken = 0;
-    /** Total time spent scheduling notes on the page's own thread: the music's cost to a game's frame. */
+    /** Total time spent scheduling notes on the page's own thread: the music's cost to a frame of the page. */
     this.schedulingMilliseconds = 0;
     if (typeof document !== 'undefined') {
       // Catch up immediately when a tab becomes visible again instead of waiting for the next tick.

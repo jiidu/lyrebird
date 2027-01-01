@@ -6,11 +6,11 @@
  */
 
 import { chordAt } from '../compose/harmony.js';
-import { improviseEnding, improviseNote, improviseRhythm, placeCells } from '../compose/improvise.js';
+import { improviseEnding, improviseNote, improviseRhythm, placeCells, startsOnBeat } from '../compose/improvise.js';
 import { kindOfChord, nextWalkingNote } from '../compose/walking-bass.js';
 import { WALKING_WEIGHTS } from '../learned/jazz-bass.js';
 import { JAZZ_DRUMMING } from '../learned/jazz-drums.js';
-import { JAZZ_SOLOS } from '../learned/jazz-solos.js';
+import { JAZZ_SOLOS as HEARD_SOLOS } from '../learned/jazz-solos.js';
 import {
   BASS_RANGE,
   BRUSHES,
@@ -45,6 +45,14 @@ const PLACES = { on: 0, mid: 1 / 3, off: OFFBEAT };
 const PLACES_OF = { ride: ['on', 'off'], snare: Object.keys(PLACES), kick: Object.keys(PLACES) };
 /** How much of the looseness of single hits is left, since here each part strays by itself. */
 const LOOSE_SHARE = 0.3;
+/**
+ * How many equal parts a soloist may divide a beat into: triplets, which the band swings in, or more for a run that does
+ * not fit into them. The averages of the recordings lie between these, and sounded like a soloist who had lost the beat.
+ */
+const BEAT_DIVISIONS = [3, 4, 6];
+/** So many notes in a beat leave no part of it silent. */
+const NOTES_OF_WHOLE_BEAT = 4;
+const JAZZ_SOLOS = { ...HEARD_SOLOS, cells: inTime(HEARD_SOLOS.cells) };
 /** In a run the slur, the attack and the release take these shares of a note, or the notes would smear into each other. */
 const RUN_NOTE_SECONDS = 0.25;
 const RUN_SHARES = { glide: 0.2, attack: 0.15, release: 0.6 };
@@ -68,6 +76,24 @@ const SOLO_RANGES = {
 };
 /** How far below its top each third of a solo stays: it begins lower, tells its story and comes down again. */
 const SOLO_HEADROOM = [4, 0, 2];
+
+/** Moves the notes of each rhythm of a beat to the closest places of the coarsest division that has room for them. */
+function inTime(cells) {
+  return Object.fromEntries(Object.entries(cells).map(([cell, phases]) => [cell, placesInTime(cell, phases)]));
+}
+
+function placesInTime(cell, phases) {
+  // Only a rhythm with a note on the beat takes that place, or a run through the whole beat, which was played late.
+  const firstPart = startsOnBeat(cell) || phases.length >= NOTES_OF_WHOLE_BEAT ? 0 : 1;
+  const division = BEAT_DIVISIONS.find(parts => parts - firstPart >= phases.length);
+  let part = firstPart;
+  return phases.map((phase, index) => {
+    const latest = division - (phases.length - index);
+    const place = Math.min(latest, Math.max(part, Math.round(phase * division)));
+    part = place + 1;
+    return place / division;
+  });
+}
 
 /** Takes the same options as generateJazz. */
 export function generateJazzV2(options = {}) {

@@ -5,6 +5,16 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.91
+
+- The genre menu is in the order of your ratings: the genres with the most liked songs come first.
+- Techno, Trance (v2) and Rally house (v2) have left "Work in progress", since many of their rated songs were liked. The
+  page may now open with them.
+- Lyrebird is no longer described as a music generator for games: they are only one of its uses.
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Jazz (v2): the soloists swing in the same rhythm as the band. Their timing wandered from beat to beat.
+  - Jazz, also its (v2): the trumpet and the saxophone no longer go to and fro between the same two notes in the theme.
+
 ## 0.2.90
 
 - The button for your ratings tells how many of them have not been sent yet. Until they are sent, they are only in your
