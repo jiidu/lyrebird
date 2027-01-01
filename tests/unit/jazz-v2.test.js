@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
-import { JAZZ_SOLOS } from '../../src/learned/jazz-solos.js';
 
 const HORNS = ['trumpetSolo', 'saxSolo'];
 const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', ...HORNS];
@@ -34,12 +33,13 @@ const isInSolo = (song, { channel, beat }) =>
   SOLOISTS.includes(channel) &&
   soloSectionsOf(song).some(({ start, end }) => beat >= start - LOOSENESS && beat < end - LOOSENESS);
 
-test('every note falls on a beat or on its swung second eighth, but the drums and the solos have the timing of real ones', () => {
-  const heardPlaces = Object.values(JAZZ_SOLOS.cells).flat();
+test('every note falls on a beat or on its swung second eighth, but the solos also have runs', () => {
+  /** Triplets, sixteenths and sextuplets. */
+  const soloPlaces = [3, 4, 6].flatMap(parts => Array.from({ length: parts + 1 }, (_, part) => part / parts));
   for (const song of songs) {
     for (const event of song.events.filter(({ channel }) => !DRUMMED.includes(channel))) {
       const { beat, channel } = event;
-      const places = isInSolo(song, event) ? [...heardPlaces, 1] : [0, 2 / 3, 1];
+      const places = isInSolo(song, event) ? soloPlaces : [0, 2 / 3, 1];
       const nearest = Math.min(...places.map(place => Math.abs((beat % 1) - place)));
       assert.ok(nearest < LOOSENESS + (channel === 'guitarComp' ? STRUM : 0), `${channel} at ${beat}`);
     }
@@ -175,5 +175,20 @@ test('the ride, the hi-hat and the brushes hit together, not a moment apart like
       const gap = beat - beats[index];
       assert.ok((gap * 60) / song.bpm < TOGETHER_SECONDS || gap > APART_BEATS, `${gap} beats apart at ${beat}`);
     });
+  }
+});
+
+test('a soloist swings with the band, and divides a beat in another way only for a run', () => {
+  const swungPlaces = [0, 1 / 3, 2 / 3, 1];
+  for (const song of songs) {
+    for (const section of soloSectionsOf(song)) {
+      const beats = Object.groupBy(eventsIn(song, SOLOISTS, section), ({ beat }) => Math.floor(beat + LOOSENESS));
+      for (const notes of Object.values(beats).filter(({ length }) => length < 3)) {
+        for (const { beat } of notes) {
+          const stray = Math.min(...swungPlaces.map(place => Math.abs((beat % 1) - place)));
+          assert.ok(stray < LOOSENESS, `a note at ${beat}`);
+        }
+      }
+    }
   }
 });
