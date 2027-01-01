@@ -6,6 +6,7 @@
 import { chordsIn } from './arrangement.js';
 import { voiceTimeline } from './harmony.js';
 import { addHook } from './lead.js';
+import { holdPads } from './pad-motions.js';
 
 const BEATS_PER_BAR = 4;
 const PAD_VELOCITY = 0.7;
@@ -28,17 +29,27 @@ export function addMelody(builder, { startBar, endBar }, timeline, { hook, chann
 
 /**
  * @param {{hook:object, leadHook?:object, padChannel:string, softChannel:string, leadChannel:string, approachCutoffs?:number[],
- *   placement?:object}} parts leadHook: the hook as the lead plays it, if that differs. placement: see addMelody.
+ *   placement?:object, padMotion?:Function}} parts leadHook: the hook as the lead plays it, if that differs. placement:
+ *   see addMelody. padMotion: one of PAD_MOTIONS; without it the chords are held.
  */
 export function addAnthemBreakdown(
   builder,
   section,
   timeline,
-  { hook, leadHook = hook, padChannel, softChannel, leadChannel, approachCutoffs = DEFAULT_APPROACH_CUTOFFS, placement }
+  {
+    hook,
+    leadHook = hook,
+    padChannel,
+    softChannel,
+    leadChannel,
+    approachCutoffs = DEFAULT_APPROACH_CUTOFFS,
+    placement,
+    padMotion = holdPads
+  }
 ) {
   const voiced = voiceTimeline(timeline, { low: 50, high: 69, voices: 4 });
-  for (const { beat, duration, notes } of chordsIn(voiced, section)) {
-    builder.chord(padChannel, beat, notes, duration, PAD_VELOCITY);
+  for (const { beat, duration, midi } of chordsIn(voiced, section).flatMap(padMotion)) {
+    builder.note(padChannel, beat, midi, duration, PAD_VELOCITY);
   }
   const { startBar, endBar } = section;
   const middleBar = (startBar + endBar) / 2;

@@ -12,7 +12,6 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
-import { RINGING_FIGURES } from '../compose/figures.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
@@ -30,6 +29,7 @@ import {
   addArpeggio,
   addTranceMelody,
   addTransitions,
+  drawBreakdownStyle,
   tranceForm
 } from './trance-parts.js';
 
@@ -231,7 +231,8 @@ export function generatePsytrance(options = {}) {
     });
   }
   addDrone(builder, partsWithBeat, chords);
-  addArpeggio(builder, sections, chords, {
+  const breakdownStyle = drawBreakdownStyle(roundRandom('breakdown style'));
+  addArpeggio(builder, breakdownStyle.arpSections(sections), chords, {
     channel: pickSound(ARP_CHANNELS),
     walks: ARP_WALKS,
     cutoffs: ARP_CUTOFFS,
@@ -242,7 +243,7 @@ export function generatePsytrance(options = {}) {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     leadChannel: LEAD_CHANNEL,
     leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
-    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
+    breakdownStyle
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,

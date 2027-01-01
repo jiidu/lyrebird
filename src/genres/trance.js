@@ -12,7 +12,6 @@
 import { PROGRESSIONS, diatonicSevenths, notesAt, voiceTimeline } from '../compose/harmony.js';
 import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addBassPhrases } from '../compose/bass-phrases.js';
-import { RINGING_FIGURES } from '../compose/figures.js';
 import { createKnobMotion } from '../compose/gate.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
@@ -34,6 +33,7 @@ import {
   addArpeggio,
   addTranceMelody,
   addTransitions,
+  drawBreakdownStyle,
   tranceForm
 } from './trance-parts.js';
 
@@ -181,7 +181,8 @@ export function generateTrance(options = {}) {
       style: bassStyle
     });
   }
-  addArpeggio(builder, sections, seventhTimeline, {
+  const breakdownStyle = drawBreakdownStyle(roundRandom('breakdown style'));
+  addArpeggio(builder, breakdownStyle.arpSections(sections), seventhTimeline, {
     channel: pickSound(ARP_CHANNELS),
     walks: HYPNOTIC_WALKS,
     cutoffs: ARP_CUTOFFS,
@@ -200,7 +201,7 @@ export function generateTrance(options = {}) {
     hook,
     leadChannel: LEAD_CHANNEL,
     leadFigure: roundRandom('lead figure').pick(ARPEGGIO_FIGURES),
-    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
+    breakdownStyle
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,
