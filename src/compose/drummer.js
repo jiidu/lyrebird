@@ -25,20 +25,29 @@ const isBar = bar =>
 
 /**
  * @param {object} random
- * @param {object} lessons What has been learned of a style of music, such as HIP_HOP_DRUMS.
+ * @param {object} lessons What has been learned of a style of music, such as HIP_HOP_DRUMS. Its backbone, if it has one,
+ *   is { kick, snare, hat }: the steps that these voices hit in every bar, outside the fills.
  * @returns {{groove: object[], barAt: (bar:number) => object}} The two bars of the groove, and a new version of it for a
  *   bar counted from the start of a section.
  */
 export function createDrummer(random, lessons) {
   const { rates } = lessons.styles[random.weighted(lessons.styles.map(({ weight }) => weight))];
-  const first = drawBar(random, voice => playAnew(random, rates[voice]));
-  const second = drawBar(random, voice => vary(random, first[voice], rates[voice], lessons.alike[voice]));
+  const { backbone } = lessons;
+  const first = withBackbone(
+    drawBar(random, voice => playAnew(random, rates[voice])),
+    backbone
+  );
+  const second = withBackbone(
+    drawBar(random, voice => vary(random, first[voice], rates[voice], lessons.alike[voice])),
+    backbone
+  );
   const groove = [first, second];
 
   function barAt(index) {
     const usual = groove[index % groove.length];
     const { chances } = lessons.fills;
-    const played = eachVoice(voice => vary(random, usual[voice], rates[voice], lessons.hold[voice]));
+    const varied = eachVoice(voice => vary(random, usual[voice], rates[voice], lessons.hold[voice]));
+    const played = withBackbone(varied, backbone);
     const bar = random.chance(chances[index % chances.length]) ? withFill(random, played, lessons.fills) : played;
     return withTouch(random, onePerHand(bar), lessons);
   }
@@ -54,6 +63,24 @@ function drawBar(random, play) {
     bar = eachVoice(play);
   }
   return bar;
+}
+
+/**
+ * The hits that a listener counts the bar by. The snare has no others: the ones that were drawn elsewhere become ghost
+ * notes, since a loud one hides where the beat is.
+ */
+function withBackbone(bar, backbone) {
+  if (!backbone) {
+    return bar;
+  }
+  const isBackbeat = step => backbone.snare.includes(step);
+  return {
+    ...bar,
+    kick: bar.kick.map((isHit, step) => isHit || backbone.kick.includes(step)),
+    snare: bar.snare.map((_, step) => isBackbeat(step)),
+    ghost: bar.ghost.map((isHit, step) => isHit || (bar.snare[step] && !isBackbeat(step))),
+    hat: bar.hat.map((isHit, step) => isHit || backbone.hat.includes(step))
+  };
 }
 
 const playAnew = (random, rates) => rates.map(rate => random.chance(rate));
