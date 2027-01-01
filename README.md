@@ -32,7 +32,7 @@ What has been learned, from which data and under which licence is told in [tools
 
 It also means that **no song needs an AI model to generate it**, even though AI has helped to teach the algorithm. Every new
 song is composed by a small script on the listener's own device, without a request to a data centre. That saves energy and
-other natural resources, and nobody has to clear a forest for a data centre just to have new music in a game.
+other natural resources, and nobody has to clear a forest for a data centre just to have new music.
 
 ## Background
 
@@ -54,8 +54,9 @@ algorithms to compose with. For now it is a music engine and a demo page. What i
 
 ## Who it is for
 
-- **Game developers** who want background music and sound effects for an HTML5 or JavaScript game without audio files
+- **Listeners** who want new music that never runs out
 - **Musicians and tinkerers** interested in generative music, algorithmic composition, acid techno or trackers
+- **Developers** who want background music and sound effects for a website, an app or a game without audio files
 - **Web developers** looking for a Web Audio API synthesizer, drum machine, sequencer or effects to learn from
 
 ## How it composes
@@ -75,8 +76,9 @@ The algorithms that the demo page plays have names. **lyre-1** is the endless on
 `rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The taught versions go on from
 there: **lyre-10** is `jazzV2`, **lyre-11** `hipHopV2`, **lyre-12** `hardstyleV2`,
 **lyre-13** `tranceV2`, **lyre-14** `psytranceV2`, **lyre-15** `technoV2`, **lyre-16** `drumAndBassV2`,
-**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-1, lyre-3, lyre-4 and the taught versions under
-"Work in progress" until they sound better.
+**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-3, lyre-4 and most of the taught versions
+under "Work in progress" until they sound better. In both groups the genres with the most good ratings come first;
+`npm run ratings` counts the ratings again from the GitHub issues.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
 types it in, or opens the page with `?song=lyre-1.6.3` in the address, hears the same round. In code it is
@@ -118,7 +120,7 @@ may play the same code a little differently, because the algorithms keep changin
 - **A real mixer**: per-channel EQ, filters, sidechain ducking, chorus, vibrato, phaser, flanger, LFO filter, saturation,
   distortion, bit crushing, tremolo, autopan, reverb (room, chamber, plate, hall, cavern, cathedral, ambient) and
   tempo-synced ping-pong delay, into a glue compressor and limiter.
-- **Game-friendly playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
+- **Interactive playback**: adaptive intensity, crossfades, callbacks for beats, bars, sections and new rounds, and a
   sample-accurate scheduler that keeps playing in background tabs.
 
 The project is at the stage of building the algorithm and listening to how it sounds. There are nine genres at the
@@ -160,7 +162,7 @@ The library is one file. Build it with `npm install` and `npm run build`, or dow
 ```
 
 **With npm** (from the git repository): `npm install github:jiidu/lyrebird`, then `import { Lyrebird } from 'lyrebird'`.
-The package exports the unbundled sources in `src/`, so a bundler can tree-shake what the game does not use.
+The package exports the unbundled sources in `src/`, so a bundler can tree-shake what the project does not use.
 
 ## Music
 
@@ -249,7 +251,7 @@ Ideas, code and media are all welcome! I make my projects in the hope that other
 Lyrebird by JP Hakoluoto is licensed under the GNU General Public License version 3 (`LICENSE`), with an additional
 attribution term under its section 7(b) (`NOTICE`): every copy and every work based on Lyrebird must keep the
 attribution "Lyrebird by JP Hakoluoto", in `NOTICE`, in the banner of the built files and in the credits or legal
-notices of a game that shows them.
+notices of a program that shows them.
 
-GPLv3 is a copyleft license: a game that includes Lyrebird and is distributed must be released under the GPLv3 as
+GPLv3 is a copyleft license: a program that includes Lyrebird and is distributed must be released under the GPLv3 as
 well, with its source available.
