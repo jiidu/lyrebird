@@ -1,5 +1,5 @@
 /*
- * Lyrebird: the engine object a game creates once. It owns the audio context, the master bus, the
+ * Lyrebird: the engine object a page creates once. It owns the audio context, the master bus, the
  * music player and the sound effect player.
  *
  *   const sound = new Lyrebird();
@@ -140,7 +140,7 @@ export class Lyrebird {
   }
 
   /**
-   * Plays a single note on an instrument, e.g. for a playable piano in a game or musical feedback.
+   * Plays a single note on an instrument, e.g. for a playable piano or musical feedback.
    * @param {string|object} instrument Preset name or preset object.
    * @param {string|number} note 'C4' or a MIDI number.
    * @param {{duration?:number, velocity?:number, time?:number}} [options] duration in seconds.

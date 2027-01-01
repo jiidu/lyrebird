@@ -178,7 +178,7 @@ export function createChannel(context, config, buses) {
       duck.gain.setTargetAtTime(1, time + 0.02, releaseSeconds / 4);
     },
 
-    /** Fades the channel in or out as the game's music intensity crosses its minIntensity. */
+    /** Fades the channel in or out as the music's intensity crosses its minIntensity. */
     setIntensity(level, time, rampSeconds) {
       const target = level >= settings.minIntensity ? 1 : 0;
       intensity.gain.setTargetAtTime(target, time, Math.max(SMOOTHING_SECONDS, rampSeconds / 4));

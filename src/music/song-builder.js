@@ -129,7 +129,7 @@ export class SongBuilder {
     return channelSetting(this.song.channels[channel], param);
   }
 
-  /** Names a point in the song (a section start), reported to the game as playback passes it. */
+  /** Names a point in the song (a section start), reported to the page as playback passes it. */
   marker(beat, name) {
     this.song.markers.push({ beat, name });
     return this;
