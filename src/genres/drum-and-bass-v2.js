@@ -34,6 +34,7 @@ import {
   CRUSHER,
   DARK_BASS,
   DARK_PAD,
+  DARK_STAB,
   DARK_STAB_RHYTHMS,
   DROPS,
   EFFECT_MOVE_CHANCE,
@@ -229,13 +230,12 @@ const CHANNELS = {
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
   darkStab: {
-    instrument: 'stab',
-    volume: -1,
+    instrument: DARK_STAB,
+    volume: 2,
     delay: 0.6,
     reverb: 0.4,
     sidechain: 0.2,
-    highpass: 250,
-    eq: { mid: 6, midFrequency: 1800 }
+    highpass: 180
   },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
   keysLead: { instrument: BARKING_KEYS, volume: -6, ...LEAD_CHANNEL, inserts: [KEYS_SATURATION] },

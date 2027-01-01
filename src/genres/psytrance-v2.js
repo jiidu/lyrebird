@@ -13,7 +13,6 @@ import { addBassPhrases } from '../compose/bass-phrases.js';
 import { createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
-import { RINGING_FIGURES } from '../compose/figures.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
 import { drawBassRhythms, drawSwing } from '../compose/learned-beats.js';
 import { TRANCE_RHYTHMS } from '../learned/trance-rhythms.js';
@@ -30,7 +29,7 @@ import {
   withBeat,
   withEveryKick
 } from './learned-trance-parts.js';
-import { PLUCK_CHANNEL, SAW_ARP_CHANNEL, addTranceMelody, addTransitions } from './trance-parts.js';
+import { PLUCK_CHANNEL, SAW_ARP_CHANNEL, addTranceMelody, addTransitions, drawBreakdownStyle } from './trance-parts.js';
 import {
   ARP_CHANNELS,
   ARP_WALKS,
@@ -232,7 +231,8 @@ export function generatePsytranceV2(options = {}) {
   }
   addDrone(builder, partsWithBeat, chords);
   addEdgePads(builder, sections, chords);
-  addLearnedArpeggio(builder, sections, chords, {
+  const breakdownStyle = drawBreakdownStyle(roundRandom('breakdown style'));
+  addLearnedArpeggio(builder, breakdownStyle.arpSections(sections), chords, {
     channel: pickSound(ARP_CHANNELS),
     walks: ARP_WALKS,
     cutoffs: ARP_CUTOFFS,
@@ -245,7 +245,7 @@ export function generatePsytranceV2(options = {}) {
     hook: createHook(roundRandom('hook'), { mood: HOOK_MOODS.hypnotic, isLegato: true }),
     leadChannel: LEAD_CHANNEL,
     leadFigure: roundRandom('lead figure').pick(LEARNED_ARPEGGIO_FIGURES),
-    pluckFigure: roundRandom('pluck figure').pick(RINGING_FIGURES)
+    breakdownStyle
   });
   addEffectMoves(builder, {
     moves: EFFECT_MOVES,

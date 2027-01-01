@@ -13,6 +13,8 @@ import { rootInRange } from './arrangement.js';
 import { chordAt } from './harmony.js';
 
 const [ROOT, FIFTH, SEVENTH] = [0, 2, 3];
+/** Where a channel has several figures, each plays for two bars: the statement of a hook, or its answer. */
+const FIGURE_TURN_BEATS = 8;
 /** For sounds that ring: slow steps are enough, and the notes are not cut short. */
 const RINGING = { reach: 5, share: 1, tuneLevel: 0.75, betweenLevel: 0.7 };
 /** Listeners found held and merely repeated notes dull, so every figure moves. */
@@ -32,12 +34,13 @@ export const RINGING_FIGURES = [
  * the builder as it is.
  * @param {object} builder
  * @param {Array<object>} timeline Seventh chords.
- * @param {Object<string, object|null>} figures By channel.
+ * @param {Object<string, object|object[]|null>} figures By channel: one figure, or several that take turns.
  */
 export function createFigurePlayer(builder, timeline, figures) {
   const player = Object.create(builder);
   player.note = (channel, beat, midi, duration, velocity, extra) => {
-    const figure = figures[channel];
+    const choices = [figures[channel] ?? []].flat();
+    const figure = choices[Math.floor(beat / FIGURE_TURN_BEATS) % choices.length];
     if (figure) {
       addFigure(builder, timeline, figure, { channel, beat, midi, duration, velocity });
     } else {

@@ -1,6 +1,6 @@
 /*
  * Jazz (v2): the combo and the tunes of jazz.js with players who have been taught by real ones (see tools/learn). The bass
- * walks as recorded bassists do, the drummer has the density, the accents and the timing of real drummers, and the solos
+ * walks as recorded bassists do, the drummer has the density and the accents of real drummers, and the solos
  * have the rhythms, runs, rests and moves that real soloists were measured to play. The same seed has the same key, tempo,
  * chords and theme in both.
  */
@@ -14,9 +14,11 @@ import { JAZZ_SOLOS } from '../learned/jazz-solos.js';
 import {
   BASS_RANGE,
   BRUSHES,
+  HAT_FOOT,
   HORNS,
   LONGEST_HORN_ENDING_BEATS,
   LONGEST_SOLO_BEATS,
+  OFFBEAT,
   WALK_SHARE,
   addSwungPattern,
   bassInTwo,
@@ -33,7 +35,16 @@ const SECONDS_PER_MINUTE = 60;
  * How hard the parts are hit that drummers have taught (see learned/jazz-drums.js), on average. The snare answers the
  * soloist and the kick joins in now and then: mostly softly, at times with an accent.
  */
-const LEARNED_DRUMS = { ride: 0.8, hatFoot: 0.75, snare: 0.34, kick: 0.34 };
+const LEARNED_DRUMS = { ride: 0.8, snare: 0.34, kick: 0.34 };
+/**
+ * Where the hits fall in a beat. All the parts share these places: when each had its own average of the recordings, the
+ * ride and the hi-hat hit a moment apart and sounded like an echo of each other.
+ */
+const PLACES = { on: 0, mid: 1 / 3, off: OFFBEAT };
+/** The ride keeps to the swung eighths, so that its pattern is not blurred. */
+const PLACES_OF = { ride: ['on', 'off'], snare: Object.keys(PLACES), kick: Object.keys(PLACES) };
+/** How much of the looseness of single hits is left, since here each part strays by itself. */
+const LOOSE_SHARE = 0.3;
 /** In a run the slur, the attack and the release take these shares of a note, or the notes would smear into each other. */
 const RUN_NOTE_SECONDS = 0.25;
 const RUN_SHARES = { glide: 0.2, attack: 0.15, release: 0.6 };
@@ -79,6 +90,7 @@ function addDrums(builder, sections, random) {
     }
     for (let bar = startBar; bar < endBar; bar++) {
       addSwungPattern(builder, 'brushes', bar, BRUSHES);
+      addSwungPattern(builder, 'hatFoot', bar, HAT_FOOT);
     }
   }
 }
@@ -90,7 +102,7 @@ function addLearnedDrum(builder, { startBar, endBar }, { part, level, random }) 
   for (let beat = beatOf(startBar); beat < beatOf(endBar); beat++) {
     const beatInBar = beat % BEATS_PER_BAR;
     played = random.weighted(beats[beatInBar][played] ?? beats[beatInBar].any);
-    for (const place of played === 'none' ? [] : played.split('+')) {
+    for (const place of played.split('+').filter(name => PLACES_OF[part].includes(name))) {
       addDrummersHit(builder, beat, { part, place, level, random });
     }
   }
@@ -99,9 +111,9 @@ function addLearnedDrum(builder, { startBar, endBar }, { part, level, random }) 
 /** One hit with the timing and the strength of a drummer. place is on the beat, or on one of the two triplets after it. */
 function addDrummersHit(builder, beat, { part, place, level, random }) {
   const { accents, strengths, timing } = JAZZ_DRUMMING[part];
-  const { at, loose } = timing[place];
+  const stray = random.pick(timing[place].loose) * LOOSE_SHARE;
   const velocity = level * accents[place][beat % BEATS_PER_BAR] * random.pick(strengths);
-  builder.note(part, Math.max(0, beat + at + random.pick(loose)), 60, 0.25, Math.min(1, velocity));
+  builder.note(part, Math.max(0, beat + PLACES[place] + stray), 60, 0.25, Math.min(1, velocity));
 }
 
 /** One line through the whole song: each bar goes on from where the one before it ended. */

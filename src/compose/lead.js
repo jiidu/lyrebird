@@ -141,6 +141,8 @@ export const HOOK_MOODS = {
 const DEFAULT_CENTER = 62;
 /** E4 to F5: above the chords, but never shrill. Listeners turned down the songs whose lead went higher. */
 const DEFAULT_RANGE = { low: 64, high: 77 };
+/** What it costs a smooth melody to repeat a note, as the square of a step: about as much as to move by a third. */
+const REPEAT_COST = 9;
 const NOTE_SHARE = 0.85;
 /** The last note rings on for this many steps. */
 const LAST_NOTE_STEPS = 8;
@@ -216,11 +218,13 @@ function developedAnswer(random, mood, { rhythm, opening, ending }) {
  * @param {number} [options.highest] A hook around the root that goes above this note is played an octave lower.
  * @param {{low:number, high:number}} [options.range] An octave or more to choose the notes from. It takes the place of
  *   center and highest, and keeps the steps small when the chord changes within the hook.
+ * @param {number} [options.otherNoteCost] With a range: lets another note of the chord take the place of a written one
+ *   that is only reached by a leap. It is the square of the steps, in semitones, that the change has to save.
  * @returns {number} The last note, so that the next hook can carry on from there.
  */
 export function addHook(
   builder,
-  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity, range }
+  { hook, channel, startBar, timeline, level = 1, center = DEFAULT_CENTER, highest = Infinity, range, otherNoteCost }
 ) {
   const beats = hook.notes.map(({ offset }) => startBar * BEATS_PER_BAR + offset);
   const tones = hook.notes.map(({ tone }, index) => ({ tone, chord: chordAt(timeline, beats[index]) }));
@@ -231,7 +235,8 @@ export function addHook(
           tones.map(note => pitchAroundRoot(note, center))
         )
       : smoothestMelody(
-          tones.map(({ chord, tone }) => notesInRange(chord.rootPc + chord.intervals[tone], range ?? DEFAULT_RANGE))
+          tones.map(note => choicesFor(note, range ?? DEFAULT_RANGE, otherNoteCost)),
+          otherNoteCost === undefined ? 0 : REPEAT_COST
         );
   hook.notes.forEach(({ duration, velocity }, index) => {
     builder.note(channel, beats[index], pitches[index], duration, velocity * level);
@@ -261,17 +266,30 @@ function notesInRange(pitchClass, { low, high }) {
   return [lowest, lowest + SEMITONES_PER_OCTAVE].filter(midi => midi <= high);
 }
 
+/** The notes that may play a tone of a chord: the tone itself, and at a cost the other notes of the chord. */
+function choicesFor({ chord, tone }, range, otherNoteCost) {
+  const tones = otherNoteCost === undefined ? [tone] : chord.intervals.keys();
+  return [...tones].flatMap(place =>
+    notesInRange(chord.rootPc + chord.intervals[place], range).map(midi => ({
+      midi,
+      cost: place === tone ? 0 : otherNoteCost
+    }))
+  );
+}
+
 /**
  * Picks one of the choices for each note so that the squares of the steps add up to the least: two small steps
  * are easier to follow than one leap.
- * @param {number[][]} choicesPerNote
+ * @param {Array<Array<{midi:number, cost:number}>>} choicesPerNote
+ * @param {number} repeatCost What it costs to play the same note again.
  */
-function smoothestMelody(choicesPerNote) {
-  let melodies = choicesPerNote[0].map(midi => ({ cost: 0, notes: [midi] }));
+function smoothestMelody(choicesPerNote, repeatCost) {
+  const stepCost = (from, to) => (from === to ? repeatCost : (to - from) ** 2);
+  let melodies = choicesPerNote[0].map(({ midi, cost }) => ({ cost, notes: [midi] }));
   for (const choices of choicesPerNote.slice(1)) {
-    melodies = choices.map(midi => {
+    melodies = choices.map(({ midi, cost: ownCost }) => {
       const continued = melodies.map(({ cost, notes }) => ({
-        cost: cost + (midi - notes.at(-1)) ** 2,
+        cost: cost + ownCost + stepCost(notes.at(-1), midi),
         notes: [...notes, midi]
       }));
       return cheapest(continued);

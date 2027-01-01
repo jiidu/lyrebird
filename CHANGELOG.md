@@ -5,6 +5,19 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.90
+
+- The button for your ratings tells how many of them have not been sent yet. Until they are sent, they are only in your
+  browser.
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Trance and Psychedelic trance, also their (v2): the quiet part is no longer the same held chord in every song. Its
+    chords unfold, climb or swell, its melody changes its pattern, and at times the low sequence comes in later.
+  - Hip hop (v2) has a beat that is easy to follow: a kick on 1, the snare on 2 and 4, steady hats and shorter fills.
+  - Jazz (v2): the hi-hat, the ride and the brushes play together instead of sounding like an echo of each other.
+  - Jazz, also its (v2): the theme moves in smaller steps. It leapt oddly on the trumpet.
+  - Techno (v2): the arpeggio answers the chords in the same way every time, so that the riff settles in the ear.
+  - Drum and bass, also its (v2): the chord stabs are darker and lower.
+
 ## 0.2.89
 
 - Every genre has a second version, marked with (v2) and kept under "Work in progress". They have been taught by real music,

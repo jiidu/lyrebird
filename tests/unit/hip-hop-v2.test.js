@@ -93,3 +93,24 @@ test('the riff of the chorus stays the same while the chords change, and ends it
     }
   }
 });
+
+test('every bar can be counted: a kick on 1, the snare on 2 and 4, and hats in eighths until a fill', () => {
+  const PHRASE_BARS = 4;
+  for (const song of songs) {
+    for (const section of sectionsOf(song).filter(({ name }) => name !== 'breakdown')) {
+      const isHitAt = (channels, beat) =>
+        eventsIn(song, channels, section).some(event => Math.abs(event.beat - beat) < LOOSENESS);
+      for (let start = section.start; start < section.end; start += 4) {
+        const bar = (start - section.start) / 4;
+        assert.ok(isHitAt(['kick'], start), `kick at ${start}`);
+        if ((bar + 1) % PHRASE_BARS === 0) {
+          continue;
+        }
+        assert.ok(isHitAt(['snare'], start + 1) && isHitAt(['snare'], start + 3), `snare after ${start}`);
+        for (let eighth = 0; eighth < 8; eighth++) {
+          assert.ok(isHitAt(['closedHat', 'openHat'], start + eighth / 2), `hat at ${start + eighth / 2}`);
+        }
+      }
+    }
+  }
+});

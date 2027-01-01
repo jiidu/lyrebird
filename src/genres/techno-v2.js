@@ -43,7 +43,6 @@ import {
   ACID_SWEEPS,
   ACID_TENSION,
   ACID_WOBBLE,
-  ARP_CHANCE,
   ARP_RATES,
   BASSLINES,
   BREAK_CHANNELS,
@@ -105,6 +104,11 @@ const BARS_PER_CHORD = 4;
 const SEMITONES_PER_OCTAVE = 12;
 const STEP_BEATS = 0.25;
 const DOUBLE_KICK_CHANCE = 0.25;
+/**
+ * The arpeggio answers the stabs at the end of every eight bars, always in the same way. Where it came and went by chance,
+ * and was another one each time, listeners had nothing to get hold of.
+ */
+const RIFF_BARS = 8;
 const RHYTHMS = ELECTRONIC_RHYTHMS.techno;
 /** The 16ths of the kick, where the learned percussion and bass leave the beat to it. */
 const KICK_STEPS = [0, 4, 8, 12];
@@ -334,6 +338,7 @@ export function generateTechnoV2(options = {}) {
   addStabsAndPads(builder, sections, seventhTimeline, {
     channel: stabChannel,
     random: roundRandom('stabs'),
+    createArpRandom: () => roundRandom('stab answer'),
     leadPlaysAt,
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
@@ -431,26 +436,24 @@ function addKick(builder, section, channel, random) {
   }
 }
 
-function addStabsAndPads(builder, sections, timeline, { channel, random, gateAt, leadPlaysAt }) {
+function addStabsAndPads(builder, sections, timeline, { channel, random, createArpRandom, gateAt, leadPlaysAt }) {
   const rhythm = STAB_RHYTHMS[random.weighted(STAB_WEIGHTS)];
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
   for (const section of sectionsNamed(sections, 'groove', 'breakdown', 'peak', 'groove2')) {
     const startBar = section.name === 'groove' ? section.startBar + section.bars * STAB_ENTRY_SHARE : section.startBar;
-    let playsArp = false;
     for (let bar = startBar; bar < section.endBar; bar += STAB_PHRASE_BARS) {
-      // The first phrase states the chords; after it the arpeggiator takes a phrase now and then, but never over
-      // the lead, since two melodies at once would be hard to follow, and never twice in a row.
-      const drawsArp = bar > startBar && random.chance(ARP_CHANCE);
-      playsArp = drawsArp && !playsArp && !leadPlaysAt(bar);
-      if (playsArp) {
+      const isAnswer = (bar - section.startBar + STAB_PHRASE_BARS) % RIFF_BARS === 0;
+      // Never over the lead, since two melodies at once would be hard to follow.
+      if (isAnswer && !leadPlaysAt(bar)) {
         addRateArp(builder, {
           channel,
           startBeat: beatOf(bar),
           beats: beatOf(STAB_PHRASE_BARS),
           chordNotesAt,
           rates: ARP_RATES,
-          random
+          // The same draws every time, so that it is the same answer.
+          random: createArpRandom()
         });
       } else {
         addStabs(builder, { channel, startBar: bar, bars: STAB_PHRASE_BARS, rhythm, chordNotesAt, gateAt });

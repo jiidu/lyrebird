@@ -164,3 +164,16 @@ test('a seed has the same key, tempo and theme as in the original', () => {
     assert.deepEqual(themeOf(taught), themeOf(original));
   }
 });
+
+test('the ride, the hi-hat and the brushes hit together, not a moment apart like an echo', () => {
+  const CYMBALS = ['ride', 'hatFoot', 'brushes'];
+  const TOGETHER_SECONDS = 0.02;
+  const APART_BEATS = 0.25;
+  for (const song of songs) {
+    const beats = song.events.filter(({ channel }) => CYMBALS.includes(channel)).map(({ beat }) => beat);
+    beats.slice(1).forEach((beat, index) => {
+      const gap = beat - beats[index];
+      assert.ok((gap * 60) / song.bpm < TOGETHER_SECONDS || gap > APART_BEATS, `${gap} beats apart at ${beat}`);
+    });
+  }
+});

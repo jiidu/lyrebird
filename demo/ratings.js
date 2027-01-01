@@ -116,7 +116,9 @@ export function setUpRatings({
       button.setAttribute('aria-pressed', String(current?.verdict === verdict));
     }
     showComment(current);
-    listButton.textContent = `Your ratings (${ratings.length})`;
+    const unsent = unreported().length;
+    listButton.textContent = `Your ratings (${ratings.length})${unsent > 0 ? ` · ${unsent} not sent` : ''}`;
+    listButton.classList.toggle('has-unsent', unsent > 0);
     listButton.hidden = ratings.length === 0;
     if (dialog.open) {
       updateReport();

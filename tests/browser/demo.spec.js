@@ -428,6 +428,8 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await expect(page.locator('#rating-comment-form')).toBeHidden();
   await expect(good).toHaveAttribute('aria-pressed', 'false');
   await bad.click();
+  // Ratings that only wait in the browser help nobody, so the button reminds of them until they are on their way.
+  await expect(openList).toHaveText('Your ratings (2) · 2 not sent');
   await openList.click();
   await expect(send).toHaveText('Send my ratings (2)');
   await expect(dialog.getByText('The bass & <b>drums</b>')).toBeVisible();
@@ -440,6 +442,7 @@ test('rated songs are remembered, can be played again and are ready to send to G
   await issue.close();
   // The page cannot know whether the visitor really sent the issue, so the same ratings can be sent again.
   await expect(send).toHaveText('Send them again (2)');
+  await expect(openList).toHaveText('Your ratings (2)');
   await dialog.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'New song' }).click();

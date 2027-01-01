@@ -52,3 +52,21 @@ test('the hats of techno, rally house and drum and bass are the learned ones and
     assert.equal(new Set([1, 2, 3, 4, 5].map(hatsOf)).size, 5, genre);
   }
 });
+
+test('the arpeggio of techno answers the stabs at the end of every eight bars, always in the same rhythm', () => {
+  const ANSWER_BARS = [6, 7];
+  const song = generateSong('technoV2', AMBIENT_IN_THE_MIDDLE);
+  const peak = song.markers.find(({ name }) => name === 'peak').beat;
+  const answers = {};
+  for (const { beat, channel, arpRate } of song.events) {
+    if (['stab', 'keysStab'].includes(channel) && arpRate && beat >= peak) {
+      const phrase = Math.floor((beat - peak) / 32);
+      const place = (beat - peak) % 32;
+      assert.ok(ANSWER_BARS.includes(Math.floor(place / 4)), `bar ${place / 4}`);
+      (answers[phrase] ??= []).push(place.toFixed(2));
+    }
+  }
+  const rhythms = Object.values(answers).map(places => places.join());
+  assert.ok(rhythms.length > 0);
+  assert.equal(new Set(rhythms).size, 1);
+});

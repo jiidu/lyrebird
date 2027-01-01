@@ -6,8 +6,9 @@
 import { addAnthemBreakdown, addMelody } from '../compose/anthem.js';
 import { formByTurns, sectionsNamed, rootInRange } from '../compose/arrangement.js';
 import { addBuildUp } from '../compose/build-ups.js';
-import { createFigurePlayer } from '../compose/figures.js';
+import { RINGING_FIGURES, createFigurePlayer } from '../compose/figures.js';
 import { chordAt } from '../compose/harmony.js';
+import { PAD_MOTIONS } from '../compose/pad-motions.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { SAW_LEAD } from './club-sounds.js';
 import { parsePattern } from '../music/notation.js';
@@ -58,6 +59,10 @@ export const GROOVES = ['groove', 'groove 2'];
 /** The melody gathers around C4 and stays below F#4: high saws would make it an anthem. */
 const LEAD_PLACEMENT = { center: 60, highest: 66 };
 const APPROACH_CUTOFFS = [250, 4000];
+/** How much of a breakdown goes by before the sequence is back: in some songs only the pads and the melody open it. */
+const ARP_ENTRY_SHARES = [0, 0.5];
+/** The melody of a breakdown goes from one figure to another and back. */
+const PLUCK_FIGURES = 2;
 
 /** The places among a seventh chord's intervals. The third, which would make the sequence sweet, is not used. */
 export const ARP_PLACES = { ROOT: 0, FIFTH: 2, SEVENTH: 3, OCTAVE: 4 };
@@ -167,6 +172,22 @@ export function tranceForm({ form, round = 0 }) {
 }
 
 /**
+ * How the breakdowns of a song are played. Listeners found them all alike and dull, so songs differ in how the pads move,
+ * in the figures of the melody and in when the low sequence comes back, and a song does not repeat its own pads at once.
+ * @returns {{padMotions:Function[], pluckFigures:object[], arpSections:(sections:object[]) => object[]}} arpSections gives
+ *   the sections as the sequence plays them.
+ */
+export function drawBreakdownStyle(random) {
+  const arpEntry = random.pick(ARP_ENTRY_SHARES);
+  const enterLate = section => ({ ...section, startBar: section.startBar + section.bars * arpEntry });
+  return {
+    padMotions: random.shuffle(PAD_MOTIONS),
+    pluckFigures: random.shuffle(RINGING_FIGURES).slice(0, PLUCK_FIGURES),
+    arpSections: sections => sections.map(section => (section.name === 'breakdown' ? enterLate(section) : section))
+  };
+}
+
+/**
  * A low sequence in 16ths whose filter opens or closes over each section.
  * @param {object} builder
  * @param {Array<object>} sections
@@ -210,19 +231,21 @@ export function addArpeggio(builder, sections, timeline, { channel, walks, cutof
  * @param {string} options.leadChannel
  * @param {object} options.leadFigure One of ARPEGGIO_FIGURES: how the lead breaks the hook into 16ths. Its filter opens
  *   over the first half of a climax.
- * @param {object} options.pluckFigure How the pluck plays the hook, see compose/figures.js.
+ * @param {object} options.breakdownStyle From drawBreakdownStyle.
  */
-export function addTranceMelody(builder, sections, timeline, { hook, leadChannel, leadFigure, pluckFigure }) {
-  const figures = { pluck: pluckFigure, [leadChannel]: leadFigure };
+export function addTranceMelody(builder, sections, timeline, { hook, leadChannel, leadFigure, breakdownStyle }) {
+  const { padMotions, pluckFigures } = breakdownStyle;
+  const figures = { pluck: pluckFigures, [leadChannel]: leadFigure };
   const player = createFigurePlayer(builder, timeline, figures);
-  for (const section of sectionsNamed(sections, 'breakdown')) {
+  for (const [index, section] of sectionsNamed(sections, 'breakdown').entries()) {
     addAnthemBreakdown(player, section, timeline, {
       hook,
       padChannel: 'pad',
       softChannel: 'pluck',
       leadChannel,
       approachCutoffs: APPROACH_CUTOFFS,
-      placement: LEAD_PLACEMENT
+      placement: LEAD_PLACEMENT,
+      padMotion: padMotions[index % padMotions.length]
     });
   }
   for (const section of sectionsNamed(sections, 'climax')) {

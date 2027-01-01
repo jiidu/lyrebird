@@ -32,10 +32,24 @@ const DRUM_KIT = {
   tom: 'tom'
 };
 const GROOVE_BEATS = 8;
+/**
+ * The averages of many drummers are not yet a groove: listeners lost the beat in songs without a snare on 2 and 4, and the
+ * hats sounded random. So every bar has the kick on 1, the backbeat and hats in eighths, and what comes between them stays
+ * mostly the same from bar to bar. Fills are short and end a phrase of four bars.
+ */
+const STEADY_DRUMS = {
+  ...HIP_HOP_DRUMS,
+  backbone: { kick: [0], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14] },
+  hold: { ...HIP_HOP_DRUMS.hold, kick: 0.92, hat: 0.95, openHat: 0.95 },
+  alike: { ...HIP_HOP_DRUMS.alike, hat: 0.95, openHat: 0.95 },
+  fills: { ...HIP_HOP_DRUMS.fills, chances: [0, 0, 0, 0.25, 0, 0, 0, 0.5], starts: [0, 0, 0.6, 0.4] }
+};
+/** Each hit strays by itself here, unlike those of a drummer, whose hands move together: the full looseness sounded sloppy. */
+const LOOSE_SHARE = 0.4;
 /** Where a voice of the kit falls beside the beat, as drummers place it: the kick leads and the hats lag. */
 const timingOf = voice => ({
   late: HIP_HOP_DRUMS.timing[voice].late,
-  humanize: HIP_HOP_DRUMS.timing[voice].loose
+  humanize: HIP_HOP_DRUMS.timing[voice].loose * LOOSE_SHARE
 });
 
 const TAUGHT_CHANNELS = {
@@ -59,11 +73,11 @@ export function generateHipHopV2(options = {}) {
 }
 
 function addRhythm(builder, { drumSections, bassSections, chords, bassChannel, roundRandom }) {
-  const drummer = createDrummer(roundRandom('drums'), HIP_HOP_DRUMS);
+  const drummer = createDrummer(roundRandom('drums'), STEADY_DRUMS);
   addDrums(builder, drumSections, drummer);
   addBass(builder, bassSections, chords, {
     channel: bassChannel,
-    kicks: hitsOfGroove(drummer, 'kick', HIP_HOP_DRUMS),
+    kicks: hitsOfGroove(drummer, 'kick', STEADY_DRUMS),
     random: roundRandom('bass')
   });
 }

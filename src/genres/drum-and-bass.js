@@ -228,6 +228,12 @@ export const PHASER = { type: 'phaser', rate: 0.35, frequency: 1100, depth: 900,
 /** Wobbles at quarters. */
 export const WOBBLE = { type: 'wobble', beats: 1, frequency: 700, depth: 1.6, mix: 0 };
 
+/** The stab preset with its filter nearly closed: a dull thud of a chord that the echo repeats. */
+export const DARK_STAB = {
+  ...INSTRUMENT_PRESETS.stab,
+  filter: { ...INSTRUMENT_PRESETS.stab.filter, frequency: 380, q: 1.5, envelope: 1.5 }
+};
+
 export const PUNCHY_KICK = {
   ...INSTRUMENT_PRESETS.breakKick,
   startFrequency: 220,
@@ -365,7 +371,7 @@ const CHANNELS = {
     highpass: 140,
     inserts: [{ type: 'chorus', mix: 0.4 }, PHASER]
   },
-  darkStab: { instrument: 'stab', volume: -6, delay: 0.6, reverb: 0.4, sidechain: 0.5, highpass: 250 },
+  darkStab: { instrument: DARK_STAB, volume: -3, delay: 0.6, reverb: 0.4, sidechain: 0.5, highpass: 180 },
   sawLead: { instrument: SHORT_SAW_LEAD, volume: -8, ...LEAD_CHANNEL, inserts: [PHASER] },
   keysLead: { instrument: BARKING_KEYS, volume: -6, ...LEAD_CHANNEL, inserts: [KEYS_SATURATION] },
   crash: { instrument: 'crash', volume: -8, reverb: 0.3 },
@@ -389,6 +395,9 @@ export const DARK_STAB_RHYTHMS = [
   '..x.............  ......x.........'
 ];
 const DARK_STAB_BEATS = 0.4;
+/** Low, and without the third: a stab that spelled out the major chords of the key was too cheerful for the genre. */
+const DARK_STAB_RANGE = { low: 45, high: 62, voices: 3 };
+const THIRD_PLACE = 1;
 const DARK_PAD_VELOCITY = 0.8;
 const PAD_RANGE = { low: 50, high: 69 };
 /** Lower than the others: the higher the chords lay, the more plain drum and bass was mistaken for liquid. */
@@ -616,7 +625,7 @@ export function addDropChords(builder, section, timeline, random, padChannel) {
 /** The harmony of a plain drop: low held chords that tie the beat and the bass together, and a stab now and then. */
 export function addDarkChords(builder, section, timeline, rhythm) {
   addPads(builder, section, timeline, DARK_PAD_VELOCITY, 'darkPad', DARK_PAD_RANGE);
-  const voiced = voiceTimeline(timeline, { low: 50, high: 66, voices: 4 });
+  const voiced = voiceTimeline(withoutThird(timeline), DARK_STAB_RANGE);
   const hits = parsePattern(rhythm);
   for (let bar = section.startBar; bar < section.endBar; bar += KEYS_BARS) {
     for (const { step, velocity } of hits) {
@@ -625,6 +634,12 @@ export function addDarkChords(builder, section, timeline, rhythm) {
     }
   }
 }
+
+const withoutThird = timeline =>
+  timeline.map(entry => {
+    const intervals = entry.chord.intervals.filter((_, place) => place !== THIRD_PLACE);
+    return { ...entry, chord: { ...entry.chord, intervals } };
+  });
 
 function addPads(builder, section, timeline, velocity, channel = 'pad', range = PAD_RANGE) {
   const voiced = voiceTimeline(timeline, { ...range, voices: 4 });
