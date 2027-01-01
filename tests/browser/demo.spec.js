@@ -1,6 +1,7 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
 import { GENRES } from '../../src/genres/index.js';
+import { ALGORITHMS, byLikes } from '../../demo/algorithms.js';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -294,28 +295,11 @@ test('the genre menu switches the music that plays, and a song code switches the
   const genre = page.getByRole('combobox', { name: 'Genre' });
   const field = page.getByRole('textbox', { name: 'Song code' });
   const status = page.locator('#now-playing');
-  await expect(genre.locator('> option')).toHaveText([
-    'Drum and bass',
-    'Trance',
-    'Rally house',
-    'Psychedelic trance',
-    'Hip hop',
-    'Jazz'
-  ]);
-  await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText([
-    'Techno',
-    'Liquid drum and bass',
-    'Hardstyle',
-    'Jazz (v2)',
-    'Hip hop (v2)',
-    'Hardstyle (v2)',
-    'Trance (v2)',
-    'Psychedelic trance (v2)',
-    'Techno (v2)',
-    'Drum and bass (v2)',
-    'Liquid drum and bass (v2)',
-    'Rally house (v2)'
-  ]);
+  const labelsOf = algorithms => byLikes(algorithms).map(({ label }) => label);
+  await expect(genre.locator('> option')).toHaveText(labelsOf(ALGORITHMS.filter(({ isUnfinished }) => !isUnfinished)));
+  await expect(genre.locator('optgroup[label="Work in progress"] > option')).toHaveText(
+    labelsOf(ALGORITHMS.filter(({ isUnfinished }) => isUnfinished))
+  );
   await expect(status).toContainText('Now playing');
 
   await genre.selectOption('Liquid drum and bass');
@@ -338,8 +322,8 @@ test('the genre menu switches the music that plays, and a song code switches the
 test('the page opens with a finished genre', async ({ page }) => {
   // The largest value that Math.random gives picks the last genre on offer, and zero the first.
   for (const [random, name] of [
-    [0, 'lyre-2'],
-    [0.999, 'lyre-9']
+    [0, 'lyre-1'],
+    [0.999, 'lyre-18']
   ]) {
     await page.addInitScript(value => (Math.random = () => value), random);
     await page.goto('/demo/index.html');
@@ -485,10 +469,12 @@ test('opening and reloading the page brings a new song, also after a link to a s
   await page.goto('/demo/index.html?song=lyre-1.6.1&genre=Techno&tempo=140&version=0.0.1');
   await expect(field).toHaveValue('lyre-1.6.1');
   await expect(page).toHaveURL(/\/demo\/index\.html$/);
+  const finished = ALGORITHMS.filter(({ isUnfinished }) => !isUnfinished).map(({ name }) => name);
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
-    await expect(field).toHaveValue(/^lyre-[25-9]\.\d{1,6}\.\d$/);
+    await expect(field).toHaveValue(/^lyre-\d+\.\d{1,6}\.\d$/);
+    expect(finished).toContain((await field.inputValue()).split('.')[0]);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }

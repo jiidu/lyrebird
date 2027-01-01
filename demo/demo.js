@@ -1,7 +1,7 @@
 /* The Lyrebird website: an algorithm that composes music, with play, stop and seeking, over visualizers that follow the beat. */
 
 import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
-import { ALGORITHMS } from './algorithms.js';
+import { ALGORITHMS, byLikes } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { setUpExport } from './export.js';
@@ -243,7 +243,7 @@ function buildEffectLegend() {
 function buildGenreMenu() {
   const unfinished = document.createElement('optgroup');
   unfinished.label = 'Work in progress';
-  for (const { name, label, isUnfinished } of ALGORITHMS) {
+  for (const { name, label, isUnfinished } of byLikes(ALGORITHMS)) {
     const group = isUnfinished ? unfinished : elements.genre;
     group.append(new Option(label, name));
   }

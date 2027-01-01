@@ -13,7 +13,9 @@ const LONGEST_ADDRESS = 7000;
 const STORING_DELAY_MS = 500;
 /** What the comment field asks about a song with each verdict. */
 const QUESTIONS = { good: 'What did you like in', bad: 'What did you not like in' };
-const VERDICTS = { good: 'These songs sound good:', bad: 'These songs do not sound good:' };
+/** The title and the headings of a report. tools/rating-reports.js reads them again. */
+export const REPORT_TITLE = 'My song ratings';
+export const VERDICTS = { good: 'These songs sound good:', bad: 'These songs do not sound good:' };
 
 /** @returns {Array<{code:string, version:string, name:string, traits:object, verdict:string, comment:string, isReported:boolean}>} */
 function readRatings() {
@@ -56,7 +58,7 @@ export function reportAddress(ratings) {
     return songs.length === 0 ? [] : [heading, '', ...songs.map(reportLine), ''];
   });
   const url = new URL(NEW_ISSUE_URL);
-  url.searchParams.set('title', 'My song ratings');
+  url.searchParams.set('title', REPORT_TITLE);
   url.searchParams.set('body', [...lines, 'What makes them good or bad: '].join('\n'));
   return url.href;
 }
