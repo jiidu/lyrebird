@@ -405,7 +405,8 @@ a.chip {
   border-color: var(--text);
 }
 
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip.has-unsent {
   color: var(--accent);
   border-color: var(--accent);
 }
