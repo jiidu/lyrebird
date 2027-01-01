@@ -88,3 +88,20 @@ test('most songs have a trumpet or a saxophone, and both are heard', () => {
     )
   );
 });
+
+test('the theme moves in small steps and seldom leaps', () => {
+  const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', 'trumpetSolo', 'saxSolo'];
+  const FOURTH = 5;
+  let [moves, leaps] = [0, 0];
+  for (let seed = 0; seed < 40; seed++) {
+    const song = generateSong('jazz', { seed, form: 'short' });
+    const index = song.markers.findIndex(({ name }) => name === 'head');
+    const [start, end] = [song.markers[index].beat, song.markers[index + 1]?.beat ?? song.lengthBeats];
+    const theme = song.events.filter(
+      ({ channel, beat }) => SOLOISTS.includes(channel) && beat >= start - 0.1 && beat < end - 0.1
+    );
+    moves += theme.length - 1;
+    leaps += theme.slice(1).filter(({ midi }, place) => Math.abs(midi - theme[place].midi) > FOURTH).length;
+  }
+  assert.ok(leaps / moves < 0.05, `${leaps} leaps in ${moves} moves`);
+});

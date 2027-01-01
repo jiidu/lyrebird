@@ -22,7 +22,7 @@ const SEMITONES_PER_OCTAVE = 12;
 const SECONDS_PER_MINUTE = 60;
 const BARS_PER_CHORD = 1;
 /** Where the second eighth of a beat falls: a triplet late, which is what swings. */
-const OFFBEAT = 2 / 3;
+export const OFFBEAT = 2 / 3;
 
 const FORM = [
   { name: 'head', bars: 16 },
@@ -59,7 +59,7 @@ const SHORT_FORMS = [
 
 /** Patterns of this genre have one character per swung eighth, eight in a bar. */
 const RIDES = ['X.xoX.xo', 'X.xoX.x.', 'X.x.X.xo'];
-const HAT_FOOT = '..x...x.';
+export const HAT_FOOT = '..x...x.';
 /** Brushes that sweep the snare on every beat and lean on the backbeat. */
 export const BRUSHES = 'o.x.o.x.';
 /** Now and then the drummer answers the soloist. */
@@ -128,7 +128,11 @@ export const LONGEST_HORN_ENDING_BEATS = 2.5;
 const SOLO_RANGE = { low: 55, high: 74 };
 /** How high the thirds of a solo may climb: it begins low, tells its story and comes down again. */
 const SOLO_PEAKS = [67, SOLO_RANGE.high, 70];
-const HEAD_PLACEMENT = { range: { low: 55, high: 70 } };
+/**
+ * The chords change in every bar, and a theme that kept to the same place in each of them leapt up and down by sixths and
+ * sevenths, which sounded odd on the trumpet. Saving a leap of more than a fourth is worth another note of the chord.
+ */
+const HEAD_PLACEMENT = { range: { low: 55, high: 70 }, otherNoteCost: 25 };
 
 const EFFECT_MOVES = {
   vibesSolo: { vibrato: 1, longReverb: 0.4, delay: 0.3 },
