@@ -20,7 +20,6 @@ import {
   AMBIENT_BARS_PER_CHORD,
   AMBIENT_PAD_CUTOFFS,
   ARP_CHANCE,
-  ARP_RATES,
   BASS_TURN_BARS,
   BREAK_SECTIONS,
   BUILD_UP_BARS,
@@ -43,6 +42,7 @@ import {
   RUMBLE_LOW,
   STAB_ENTRY_SHARE,
   STAB_PHRASE_BARS,
+  STRAIGHT_ARP_RATES,
   STEADY_KICK,
   THIRTY_SECOND_BEATS,
   TOM_FILLS
@@ -192,7 +192,16 @@ export function addReese(builder, { sections, timeline, gateAt }) {
   }
 }
 
-export function addStabsAndPads(builder, sections, timeline, { channel, random, gateAt, leadPlaysAt }) {
+/**
+ * @param {() => object} options.createArpRandom Gives the same draws every time, so that the arpeggio is the same riff
+ *   whenever it comes back: a new one each time was a melody that nobody could follow.
+ */
+export function addStabsAndPads(
+  builder,
+  sections,
+  timeline,
+  { channel, random, createArpRandom, gateAt, leadPlaysAt }
+) {
   const rhythm = random.pick(STAB_RHYTHMS);
   const voiced = voiceTimeline(timeline, { low: 55, high: 72, voices: 4 });
   const chordNotesAt = beat => notesAt(voiced, beat);
@@ -210,8 +219,8 @@ export function addStabsAndPads(builder, sections, timeline, { channel, random, 
           startBeat: beatOf(bar),
           beats: beatOf(STAB_PHRASE_BARS),
           chordNotesAt,
-          rates: ARP_RATES,
-          random
+          rates: STRAIGHT_ARP_RATES,
+          random: createArpRandom()
         });
       } else {
         addStabs(builder, { channel, startBar: bar, bars: STAB_PHRASE_BARS, rhythm, chordNotesAt, gateAt });
