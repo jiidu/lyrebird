@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.94
+
+- Change after more song ratings and comments, so older song codes of Techno play other music now: its arpeggio is one
+  steady riff that comes back, with no triplets in it. It was another melody each time, which sounded muddled.
+
 ## 0.2.93
 
 - Changes after more song ratings and comments, so older song codes of these genres play other music now:

@@ -402,6 +402,25 @@ test('the techno arpeggiator breaks the stab chords into single notes and change
   }
 });
 
+test('the techno arpeggio is the same straight rhythm whenever it comes back', () => {
+  const PHRASE_BEATS = 8;
+  let returns = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const song = generateSong('techno', { seed });
+    const phrases = {};
+    for (const { beat, channel, arpRate } of song.events) {
+      if (TECHNO_STABS.includes(channel) && arpRate) {
+        assert.ok(arpRate % 2 === 0, 'no triplets');
+        (phrases[Math.floor(beat / PHRASE_BEATS)] ??= []).push(beat % PHRASE_BEATS);
+      }
+    }
+    const rhythms = Object.values(phrases).map(places => places.join());
+    returns += rhythms.length - 1;
+    assert.ok(new Set(rhythms).size <= 1, `seed ${seed}`);
+  }
+  assert.ok(returns > 0);
+});
+
 test('the ambient part of the techno rounds moves, varies and never follows another one', () => {
   const rounds = Array.from({ length: 20 }, (_, round) => generateSong('techno', { seed: 6, form: 'short', round }));
   const ambientOf = song => {

@@ -430,3 +430,5 @@ export const STAB_PHRASE_BARS = 2;
 export const ARP_CHANCE = 0.3;
 /** Notes per beat: no faster than 16ths, so that the arpeggio is a pattern and not a flurry. */
 export const ARP_RATES = [2, 3, 4];
+/** Eighths and 16ths in turn: with triplets among them the melody lost the beat, and listeners heard it as muddled. */
+export const STRAIGHT_ARP_RATES = [2, 4];

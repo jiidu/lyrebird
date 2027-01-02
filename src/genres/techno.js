@@ -159,6 +159,7 @@ export function generateTechno(options = {}) {
   addStabsAndPads(builder, sections, seventhTimeline, {
     channel: stabChannel,
     random: roundRandom('stabs'),
+    createArpRandom: () => roundRandom('stab arpeggio'),
     leadPlaysAt,
     gateAt: createKnobMotion(random.fork('stab gate'), totalBars)
   });
