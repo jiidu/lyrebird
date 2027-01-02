@@ -19,14 +19,10 @@ import {
   LONGEST_HORN_ENDING_BEATS,
   LONGEST_SOLO_BEATS,
   OFFBEAT,
-  WALK_SHARE,
-  addSwungPattern,
-  bassInTwo,
-  beatOf,
-  composeJazz,
-  notesOf,
-  passingScale
-} from './jazz.js';
+  WALK_SHARE
+} from './jazz-sounds.js';
+import { addSwungPattern, bassInTwo, beatOf, notesOf, passingScale } from './jazz-parts.js';
+import { composeJazz } from './jazz.js';
 
 const BEATS_PER_BAR = 4;
 const SEMITONES_PER_OCTAVE = 12;
