@@ -5,6 +5,11 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.92
+
+- The page always opens with Rally house, the genre that works best.
+- Techno is under "Work in progress" again.
+
 ## 0.2.91
 
 - The genre menu is in the order of your ratings: the genres with the most liked songs come first.

@@ -1,7 +1,7 @@
 /*
  * The algorithms that the demo page can play. Each has a name of its own (lyre-1, lyre-2, ...) and stands for a
  * genre, a seed and the options that compose its music. The page offers them by the name of the genre. The
- * unfinished ones wait for a better sound: the menu keeps them in a group of their own, and the page does not open with them.
+ * unfinished ones wait for a better sound, and the menu keeps them in a group of their own.
  */
 
 import { RATING_COUNTS } from './rating-counts.js';
@@ -11,6 +11,7 @@ export const ALGORITHMS = [
     name: 'lyre-1',
     label: 'Techno',
     genre: 'techno',
+    isUnfinished: true,
     options: { seed: 6, form: 'short' }
   },
   {
@@ -125,6 +126,9 @@ export const ALGORITHMS = [
     options: { seed: 6, form: 'short' }
   }
 ];
+
+/** The page always opens with a new song of this genre: Rally house, the one that works best. */
+export const OPENING_ALGORITHM = ALGORITHMS.find(({ name }) => name === 'lyre-6');
 
 const UNRATED = { good: 0, bad: 0 };
 

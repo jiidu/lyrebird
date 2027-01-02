@@ -1,7 +1,7 @@
 /* The website in real time: tracks start, the clock moves, callbacks fire and nothing logs errors. */
 
 import { GENRES } from '../../src/genres/index.js';
-import { ALGORITHMS, byLikes } from '../../demo/algorithms.js';
+import { ALGORITHMS, byLikes, OPENING_ALGORITHM } from '../../demo/algorithms.js';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -319,15 +319,11 @@ test('the genre menu switches the music that plays, and a song code switches the
   expect(errors).toEqual([]);
 });
 
-test('the page opens with a finished genre', async ({ page }) => {
-  // The largest value that Math.random gives picks the last genre on offer, and zero the first.
-  for (const [random, name] of [
-    [0, 'lyre-1'],
-    [0.999, 'lyre-18']
-  ]) {
+test('the page opens with Rally house, whatever Math.random gives', async ({ page }) => {
+  for (const random of [0, 0.999]) {
     await page.addInitScript(value => (Math.random = () => value), random);
     await page.goto('/demo/index.html');
-    await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue(name);
+    await expect(page.getByRole('combobox', { name: 'Genre' })).toHaveValue('lyre-6');
   }
 });
 
@@ -464,17 +460,18 @@ test('a comment that is still being written survives a reload', async ({ page })
   await expect(comment).toHaveValue('The bass');
 });
 
-test('opening and reloading the page brings a new song, also after a link to a song', async ({ page }) => {
+test('opening and reloading the page brings a new song in the opening genre, also after a link to a song', async ({
+  page
+}) => {
   const field = page.getByRole('textbox', { name: 'Song code' });
   await page.goto('/demo/index.html?song=lyre-1.6.1&genre=Techno&tempo=140&version=0.0.1');
   await expect(field).toHaveValue('lyre-1.6.1');
   await expect(page).toHaveURL(/\/demo\/index\.html$/);
-  const finished = ALGORITHMS.filter(({ isUnfinished }) => !isUnfinished).map(({ name }) => name);
   let previous = 'lyre-1.6.1';
   for (const open of [() => page.reload(), () => page.goto('/demo/index.html')]) {
     await open();
     await expect(field).toHaveValue(/^lyre-\d+\.\d{1,6}\.\d$/);
-    expect(finished).toContain((await field.inputValue()).split('.')[0]);
+    expect((await field.inputValue()).split('.')[0]).toBe(OPENING_ALGORITHM.name);
     await expect(field).not.toHaveValue(previous);
     previous = await field.inputValue();
   }
