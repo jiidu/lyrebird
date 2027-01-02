@@ -469,7 +469,7 @@ export const ARP_RATES = [2, 3, 4];
 export function generateTechno(options = {}) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
-  const { random, key, sections, totalBars, romans, timeline, builder, finish } = startGenreSong(options, {
+  const { random, key, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
     genre: 'techno',
     title: 'Techno',
     keys: ['A', 'F', 'G', 'D', 'E', 'C'],
