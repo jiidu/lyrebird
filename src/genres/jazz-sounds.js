@@ -78,7 +78,7 @@ export const FRONT_LINES = [
 export const HORNS = ['trumpetSolo', 'saxSolo'];
 export const LONGEST_TIED_BEATS = 3;
 /**
- * A note of the theme that a horn holds for this long ends in a pickup that leads on: held alone it was dull. Only the
+ * A note of the theme that a horn holds for this long ends in a pickup to the next one: held alone it was dull. Only the
  * last note of a phrase is this long. In the middle of one the pickup played what the theme went on with, to and fro.
  */
 export const PICKUP_FROM_BEATS = LONGEST_TIED_BEATS;
@@ -128,7 +128,6 @@ export const EFFECT_MOVES = {
   guitarSolo: { vibrato: 0.8, longReverb: 0.4, delay: 0.3 },
   trumpetSolo: { vibrato: 0.8, longReverb: 0.4, delay: 0.3 },
   saxSolo: { vibrato: 0.8, longReverb: 0.4 },
-  guitarComp: { vibrato: 0.7 },
   keysComp: { vibrato: 0.8 }
 };
 export const EFFECT_MOVE_CHANCE = 0.35;
@@ -172,6 +171,23 @@ const JAZZ_GUITAR = {
       { type: 'peaking', frequency: 210, q: 1.2, gain: 4 },
       { type: 'peaking', frequency: 480, q: 1, gain: 3 },
       { type: 'lowpass', frequency: 2200, q: 0.5 }
+    ]
+  }
+};
+/**
+ * The guitar that accompanies: an acoustic one played with the fingertips. Every chord has the same dark tone, however
+ * hard it is hit, since a brighter one for the accents was heard as sharp and synthetic.
+ */
+const COMP_GUITAR = {
+  ...INSTRUMENT_PRESETS.nylonGuitar,
+  brightness: 0.12,
+  pickPosition: 0.4,
+  layers: 1,
+  body: {
+    filters: [
+      { type: 'peaking', frequency: 110, q: 1.2, gain: 4 },
+      { type: 'peaking', frequency: 220, q: 1.2, gain: 4 },
+      { type: 'lowpass', frequency: 1300, q: 0.5 }
     ]
   }
 };
@@ -274,7 +290,8 @@ export const CHANNELS = {
   kick: { instrument: 'softKick', volume: -5 },
   crash: { instrument: 'crash', volume: -2, reverb: 0.3 },
   pianoComp: { instrument: 'piano', volume: -3, ...COMP_CHANNEL },
-  guitarComp: { instrument: 'nylonGuitar', volume: -1, ...COMP_CHANNEL },
+  // An acoustic guitar has no vibrato on its chords, and its wood is heard lower than the other accompaniments reach.
+  guitarComp: { instrument: COMP_GUITAR, volume: -1, ...COMP_CHANNEL, highpass: 90, inserts: [] },
   keysComp: { instrument: 'electricPiano', volume: -7, ...COMP_CHANNEL },
   vibesSolo: { instrument: 'vibraphone', volume: -1, ...SOLO_CHANNEL, inserts: [{ ...VIBRATO, mix: 0.35 }] },
   pianoSolo: { instrument: 'piano', volume: 4, ...SOLO_CHANNEL },

@@ -88,7 +88,7 @@ export function composeJazz(options, { title, addDrums, addBass, addSolo, touchO
   addBass(builder, sections, timeline, roundRandom('bass'));
   addComping(builder, partsWithBeat, timeline, { channel: compChannel, random: roundRandom('comping') });
   addHeldChords(builder, sectionsNamed(sections, 'breakdown'), timeline, compChannel);
-  const hornPlayer = createHornPlayer(builder, timeline, touchOfHorn);
+  const hornPlayer = createHornPlayer(builder, { timeline, key, touchOfHorn });
   const playerFor = soloist => (HORNS.includes(soloist) ? hornPlayer : builder);
   for (const section of sectionsNamed(sections, 'head', 'breakdown')) {
     addMelody(playerFor(soloistOf(section)), section, timeline, {
@@ -96,6 +96,7 @@ export function composeJazz(options, { title, addDrums, addBass, addSolo, touchO
       channel: soloistOf(section),
       placement: HEAD_PLACEMENT
     });
+    hornPlayer.finishTune();
   }
   for (const section of sectionsNamed(sections, 'solo')) {
     addSolo(playerFor(soloistOf(section)), section, timeline, {

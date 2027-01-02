@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateSong } from '../../src/genres/index.js';
+import { createHornPlayer } from '../../src/genres/jazz-parts.js';
 
 const HORNS = ['trumpetSolo', 'saxSolo'];
 const SOLOISTS = ['vibesSolo', 'pianoSolo', 'guitarSolo', ...HORNS];
@@ -104,4 +105,50 @@ test('the theme moves in small steps and seldom leaps', () => {
     leaps += theme.slice(1).filter(({ midi }, place) => Math.abs(midi - theme[place].midi) > FOURTH).length;
   }
   assert.ok(leaps / moves < 0.05, `${leaps} leaps in ${moves} moves`);
+});
+
+/** What a horn plays in C minor over one chord, when a held note is followed by the given ones. */
+function playedByHorn(...notes) {
+  const played = [];
+  const builder = {
+    song: { bpm: 140 },
+    note: (channel, beat, midi, duration) => played.push({ channel, beat, midi, duration })
+  };
+  const timeline = [
+    { beat: 0, duration: 32, chord: { rootPc: 0, intervals: [0, 3, 7, 10], pitchClasses: [0, 3, 7, 10] } }
+  ];
+  const key = { tonicPc: 0, intervals: [0, 2, 3, 5, 7, 8, 10] };
+  const player = createHornPlayer(builder, { timeline, key });
+  notes.forEach(({ channel = 'trumpetSolo', beat, midi, duration }) => player.note(channel, beat, midi, duration, 0.9));
+  player.finishTune();
+  return played;
+}
+
+const HELD = { beat: 0, midi: 67, duration: 4 };
+
+test('a horn ends a held note of the theme in a pickup that steps to the next one', () => {
+  for (const target of [55, 58, 60, 63, 65, 70]) {
+    const line = playedByHorn(HELD, { beat: 4, midi: target, duration: 1 });
+    const pitches = line.map(({ midi }) => midi);
+    assert.equal(pitches.at(-1), target);
+    assert.ok(line.length >= 3, `a pickup to ${target}`);
+    // The way there is shared between the steps, so none of them is wider than the leap would have been.
+    const widest = Math.max(...pitches.slice(1).map((midi, index) => Math.abs(midi - pitches[index])));
+    assert.ok(widest <= Math.max(3, Math.ceil(Math.abs(target - HELD.midi) / 2)), `${pitches}`);
+    line.slice(1).forEach(({ beat }, index) => {
+      assert.ok(Math.abs(line[index].beat + line[index].duration - beat) < 1e-9, 'tied together');
+    });
+  }
+});
+
+test('a horn just holds its note when the tune does not go on', () => {
+  const held = { channel: 'trumpetSolo', ...HELD };
+  assert.deepEqual(playedByHorn(HELD), [held]);
+  assert.deepEqual(playedByHorn(HELD, { beat: 12, midi: 60, duration: 1 })[0], held);
+  assert.deepEqual(playedByHorn(HELD, { channel: 'saxSolo', beat: 4, midi: 60, duration: 1 })[0], held);
+});
+
+test('a pickup has room even when the held note ends between two beats', () => {
+  const line = playedByHorn({ ...HELD, beat: 2 / 3 }, { beat: 2 / 3 + 4, midi: 60, duration: 1 });
+  assert.ok(line.every(({ duration }) => duration > 0.5));
 });
