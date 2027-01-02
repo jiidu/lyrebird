@@ -43,6 +43,12 @@ import {
 const BEATS_PER_BAR = 4;
 const SEMITONES_PER_OCTAVE = 12;
 const SECONDS_PER_MINUTE = 60;
+/** The widest interval that is heard as a step, in semitones. */
+const WIDEST_STEP = 2;
+/** What it costs a pickup to repeat a note, as the square of a step: more than to move by a third. */
+const REPEAT_COST = 16;
+/** After a longer rest than this the next note begins something new, and no pickup leads to it. */
+const LONGEST_REST_IN_TUNE_BEATS = 2;
 
 export const beatOf = bar => bar * BEATS_PER_BAR;
 
@@ -82,37 +88,77 @@ export function tiedHook(hook) {
 
 /**
  * Takes the place of the builder for the horns: slurs the notes of one breath together, and ends the long notes of a
- * tune in two short ones that lead on to the next.
+ * tune in a pickup that leads on to the next. That note has to be known first, so a long note waits for it: call
+ * finishTune when the tune is over.
  */
-export function createHornPlayer(builder, timeline, touchOfHorn = slide => slide) {
+export function createHornPlayer(builder, { timeline, key, touchOfHorn = slide => slide }) {
   const player = Object.create(builder);
   let previous = null;
-  const slur = (channel, beat, midi, duration, velocity) => {
+  let waiting = null;
+  const slur = ({ channel, beat, midi, duration, velocity }) => {
     const isSameBreath = previous?.channel === channel && beat >= previous.beat && beat - previous.end < SLUR_GAP_BEATS;
     const slide = isSameBreath && previous.midi !== midi ? { glideFrom: previous.midi, glide: SLUR_SECONDS } : {};
     const seconds = (duration * SECONDS_PER_MINUTE) / builder.song.bpm;
     builder.note(channel, beat, midi, duration, velocity, touchOfHorn(slide, seconds));
     previous = { channel, beat, midi, end: beat + duration };
   };
-  player.note = (channel, beat, midi, duration, velocity, { hasPickup = true } = {}) => {
-    if (!hasPickup || duration < PICKUP_FROM_BEATS) {
-      slur(channel, beat, midi, duration, velocity);
-      return player;
+  /** Plays the long note that waits, with a pickup if the tune goes on soon after it. */
+  const playWaiting = next => {
+    if (!waiting) {
+      return;
     }
-    const end = beat + duration;
-    const pickupBeat = Math.ceil(end) - 1;
-    slur(channel, beat, midi, pickupBeat - beat, velocity);
-    let line = { midi, direction: midi > SOLO_PEAKS[0] ? -1 : 1 };
-    for (const pickup of [pickupBeat, pickupBeat + OFFBEAT].filter(start => start < end)) {
-      const notes = notesOf(chordAt(timeline, pickup).pitchClasses, HEAD_PLACEMENT.range);
-      line = moveAlong(notes, line.midi, line.direction, 1);
-      const until = pickup === pickupBeat ? Math.min(pickupBeat + OFFBEAT, end) : end;
-      slur(channel, pickup, line.midi, until - pickup, velocity * PICKUP_VELOCITY);
+    const long = waiting;
+    waiting = null;
+    const rest = next ? next.beat - (long.beat + long.duration) : Infinity;
+    const isNext = next?.channel === long.channel && rest > -SLUR_GAP_BEATS && rest < LONGEST_REST_IN_TUNE_BEATS;
+    (isNext ? withPickup(long, next.midi, { timeline, key }) : [long]).forEach(slur);
+  };
+  player.note = (channel, beat, midi, duration, velocity, { hasPickup = true } = {}) => {
+    const note = { channel, beat, midi, duration, velocity };
+    playWaiting(note);
+    if (hasPickup && duration >= PICKUP_FROM_BEATS) {
+      waiting = note;
+    } else {
+      slur(note);
     }
     return player;
   };
+  player.finishTune = () => playWaiting(null);
   return player;
 }
+
+/**
+ * Gives the end of a long note to one or two notes that lead to the target. A target nearby needs only one, so the
+ * pickups are not all alike.
+ */
+function withPickup(long, target, { timeline, key }) {
+  const end = long.beat + long.duration;
+  const lastBeat = Math.ceil(end) - 1;
+  const places = [lastBeat, lastBeat + OFFBEAT].filter(start => end - start > SLUR_GAP_BEATS);
+  const isNearby = Math.abs(target - long.midi) <= WIDEST_STEP;
+  const starts = isNearby ? places.slice(-1) : places;
+  const choices = starts.map(start => notesOf(passingScale(chordAt(timeline, start), key), HEAD_PLACEMENT.range));
+  const line = smoothestLine(long.midi, choices, target);
+  const pickup = starts.map((beat, index) => ({
+    ...long,
+    beat,
+    midi: line[index],
+    duration: (starts[index + 1] ?? end) - beat,
+    velocity: long.velocity * PICKUP_VELOCITY
+  }));
+  return [{ ...long, duration: starts[0] - long.beat }, ...pickup];
+}
+
+/** One note from each of the choices, so that the way from a pitch to the target has the smallest steps. */
+function smoothestLine(from, choices, target) {
+  const lines = choices.reduce((found, notes) => found.flatMap(line => notes.map(midi => [...line, midi])), [[]]);
+  const costOf = line =>
+    [...line, target].reduce((cost, midi, index, all) => cost + stepCost(midi - (all[index - 1] ?? from)), 0);
+  return lines.reduce((best, line) => (costOf(line) < costOf(best) ? line : best));
+}
+
+/** The square of a step; a repeated note does not lead anywhere. */
+const stepCost = interval => (interval === 0 ? REPEAT_COST : interval ** 2);
 
 export function addSwungPattern(builder, channel, startBar, pattern) {
   for (const { step, velocity } of parsePattern(pattern)) {

@@ -5,6 +5,13 @@
 - Perhaps more algorithms to choose from.
 - Perhaps, one day, a full free online DAW.
 
+## 0.2.93
+
+- Changes after more song ratings and comments, so older song codes of these genres play other music now:
+  - Jazz, also its (v2): the trumpet and the saxophone step from a long note to the next one. They ended every phrase with
+    the same little figure, which often leapt away from where the tune went on.
+  - Jazz, also its (v2): the accompanying guitar is softer and darker, more like an acoustic one.
+
 ## 0.2.92
 
 - The page always opens with Rally house, the genre that works best.
