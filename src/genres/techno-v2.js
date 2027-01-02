@@ -88,7 +88,9 @@ import {
   STAB_WOBBLE,
   STEADY_KICK,
   TECHNO_BASS_STYLES,
-  TOM_FILLS,
+  TOM_FILLS
+} from './techno-sounds.js';
+import {
   acidPlaysAt,
   addAmbientPads,
   addOtherBass,
@@ -97,7 +99,7 @@ import {
   beatOf,
   createAcidVoices,
   rumbleParts
-} from './techno.js';
+} from './techno-parts.js';
 
 const BARS_PER_CHORD = 4;
 const STEP_BEATS = 0.25;
