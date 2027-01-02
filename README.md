@@ -224,6 +224,7 @@ npm run serve          # http://localhost:8317: the demo page, using src/ direct
 npm test               # unit tests (node --test) and browser tests (Playwright, Chromium)
 npm run build          # dist/lyrebird.js, dist/lyrebird.global.js and dist/lyrebird-demo.html
 npm run format         # Prettier
+npm run lint           # ESLint: unused code, misspelt names and other mistakes
 npm run bump           # raises the last number of the version
 ```
 
