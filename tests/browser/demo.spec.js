@@ -260,7 +260,7 @@ test('the page links to its source code', async ({ page }) => {
 test('the page links to the games of the same author', async ({ page }) => {
   await page.goto('/demo/index.html');
   const link = page.getByRole('link', { name: 'Games by me' });
-  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/games/');
+  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/workshop/#games');
 });
 
 test('a song code in the address or in the field plays its round, and a wrong one is refused', async ({ page }) => {
