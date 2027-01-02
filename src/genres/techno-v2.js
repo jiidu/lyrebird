@@ -99,9 +99,7 @@ import {
   rumbleParts
 } from './techno.js';
 
-const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 4;
-const SEMITONES_PER_OCTAVE = 12;
 const STEP_BEATS = 0.25;
 const DOUBLE_KICK_CHANCE = 0.25;
 /**
@@ -252,7 +250,7 @@ const STAB_WEIGHTS = STAB_RHYTHMS.map(rhythm => likelihoodOf(rhythm, RHYTHMS, 'm
 export function generateTechnoV2(options = {}) {
   const round = options.round ?? 0;
   const isShort = options.form === 'short';
-  const { random, key, sections, totalBars, romans, timeline, builder, finish } = startGenreSong(options, {
+  const { random, key, sections, totalBars, timeline, builder, finish } = startGenreSong(options, {
     genre: 'techno',
     title: 'Techno (v2)',
     keys: ['A', 'F', 'G', 'D', 'E', 'C'],

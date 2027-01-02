@@ -82,8 +82,6 @@ import {
   swellingCutoff
 } from './drum-and-bass.js';
 
-const BEATS_PER_BAR = 4;
-const STEP_BEATS = 0.25;
 const BARS_PER_CHORD = 4;
 
 const RHYTHMS = ELECTRONIC_RHYTHMS.drumAndBass;

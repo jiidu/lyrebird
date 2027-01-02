@@ -52,9 +52,7 @@ import {
   beatOf
 } from './rally-house.js';
 
-const BEATS_PER_BAR = 4;
 const BARS_PER_CHORD = 2;
-const SEMITONES_PER_OCTAVE = 12;
 
 const RHYTHMS = ELECTRONIC_RHYTHMS.house;
 /** The 16ths of the kick, where the learned percussion and bass leave the beat to it. */

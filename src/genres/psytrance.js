@@ -13,7 +13,7 @@ import { ROLLS, createBuildUps } from '../compose/build-ups.js';
 import { addEffectMoves } from '../compose/effect-moves.js';
 import { addEnvelopeMoves } from '../compose/envelope-moves.js';
 import { HOOK_MOODS, createHook } from '../compose/lead.js';
-import { chordsIn, rootInRange, sectionsNamed, startGenreSong } from '../compose/arrangement.js';
+import { chordsIn, rootInRange, startGenreSong } from '../compose/arrangement.js';
 import { scaleIndexToMidi } from '../core/theory.js';
 import { INSTRUMENT_PRESETS } from '../instruments/presets.js';
 import { BASS_LOW, SIZZLING_HAT, bassOpenness } from './club-sounds.js';
@@ -21,7 +21,6 @@ import {
   ARPEGGIO_FIGURES,
   ARP_PLACES,
   CLUB_KICK,
-  GROOVES,
   PLUCK_CHANNEL,
   PLUCK_MOVES,
   SAW_ARP_CHANNEL,

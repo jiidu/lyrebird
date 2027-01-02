@@ -29,7 +29,7 @@ npm test
 
 1. Fork the repository and make a branch from `dev`.
 2. Make one logical change per commit. Say in the message what changed and why.
-3. Run `npm run format`, `npm run build` and `npm test`.
+3. Run `npm run format`, `npm run lint`, `npm run build` and `npm test`.
 4. Run `npm run bump` and describe the change under the new version in `CHANGELOG.md`. The demo page shows that file as its
    patch notes, so write it for listeners and users too.
 5. Open a pull request to `dev`.

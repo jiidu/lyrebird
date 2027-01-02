@@ -180,7 +180,7 @@ const recordingsWith = (recordings, part) => recordings.filter(({ hits }) => hit
 
 /** The rows of a table as percentages, without what only one drummer has played. */
 function percentagesOf({ table, isShared }) {
-  return table.map((rows, beat) =>
+  return table.map(rows =>
     Object.fromEntries(
       [...CELLS, ANY]
         .filter(before => rows[before])

@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       - run: npm run test:unit
       # The browser tests also open the built demo page.
       - run: npm run build
