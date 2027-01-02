@@ -68,7 +68,9 @@ import {
   TIGHT_KICK,
   TIGHT_RIDE,
   WARM_BASS,
-  WOBBLE,
+  WOBBLE
+} from './drum-and-bass-sounds.js';
+import {
   addBreakLayer,
   addDarkChords,
   addDropChords,
@@ -80,7 +82,7 @@ import {
   laterPart,
   sectionChords,
   swellingCutoff
-} from './drum-and-bass.js';
+} from './drum-and-bass-parts.js';
 
 const BARS_PER_CHORD = 4;
 
