@@ -1,5 +1,10 @@
 # Lyrebird: a procedural music generator and Web Audio engine
 
+[![Tests](https://github.com/jiidu/lyrebird/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/jiidu/lyrebird/actions/workflows/test.yml)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-d9a514.svg)](LICENSE)
+![Runtime dependencies: none](https://img.shields.io/badge/runtime%20dependencies-none-d9a514.svg)
+![Samples: none](https://img.shields.io/badge/samples-none-d9a514.svg)
+
 **A free, open source music algorithm.** Lyrebird is a JavaScript library that composes electronic
 music, trance, psytrance and rally house with more genres to come, and plays it live in the browser: it picks the chords, writes the
 melodies and the drums, arranges them into a song and synthesizes every sound with the Web Audio API. There are no
