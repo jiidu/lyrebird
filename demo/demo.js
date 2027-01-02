@@ -1,7 +1,7 @@
 /* The Lyrebird website: an algorithm that composes music, with play, stop and seeking, over visualizers that follow the beat. */
 
 import { Lyrebird, VERSION, createRoundComposer } from '../src/index.js';
-import { ALGORITHMS, byLikes } from './algorithms.js';
+import { ALGORITHMS, byLikes, OPENING_ALGORITHM } from './algorithms.js';
 import { createArrangementView } from './arrangement-view.js';
 import { EFFECTS } from './effects.js';
 import { setUpExport } from './export.js';
@@ -306,11 +306,6 @@ function togglePlaying() {
   }
 }
 
-function anyFinishedAlgorithm() {
-  const finished = ALGORITHMS.filter(({ isUnfinished }) => !isUnfinished);
-  return finished[Math.floor(Math.random() * finished.length)];
-}
-
 function chosenAlgorithm() {
   return ALGORITHMS.find(({ name }) => name === elements.genre.value);
 }
@@ -343,11 +338,11 @@ function showRound(algorithm, round = 0) {
   return song;
 }
 
-/** Opens the round in the page's address (?song=lyre-1.6.3), or else a new song in any finished genre. */
+/** Opens the round in the page's address (?song=lyre-1.6.3), or else a new song in the opening genre. */
 function openFirstSong() {
   const link = songInAddress(location.href);
   const linked = parseSongCode(link.code);
-  const { algorithm, round } = linked ?? { algorithm: newSongOf(anyFinishedAlgorithm()), round: 0 };
+  const { algorithm, round } = linked ?? { algorithm: newSongOf(OPENING_ALGORITHM), round: 0 };
   elements.genre.value = algorithm.name;
   const song = showRound(algorithm, round);
   if (linked && link.tempo) {

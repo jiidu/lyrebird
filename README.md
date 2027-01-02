@@ -81,8 +81,9 @@ The algorithms that the demo page plays have names. **lyre-1** is the endless on
 `rallyHouse`, **lyre-7** for `psytrance`, **lyre-8** for `hipHop` and **lyre-9** for `jazz`. The taught versions go on from
 there: **lyre-10** is `jazzV2`, **lyre-11** `hipHopV2`, **lyre-12** `hardstyleV2`,
 **lyre-13** `tranceV2`, **lyre-14** `psytranceV2`, **lyre-15** `technoV2`, **lyre-16** `drumAndBassV2`,
-**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-3, lyre-4 and most of the taught versions
-under "Work in progress" until they sound better. In both groups the genres with the most good ratings come first;
+**lyre-17** `liquidDrumAndBassV2` and **lyre-18** `rallyHouseV2`. The menu keeps lyre-1, lyre-3, lyre-4 and most of the taught versions
+under "Work in progress" until they sound better. The page opens with
+lyre-6. In both groups the genres with the most good ratings come first;
 `npm run ratings` counts the ratings again from the GitHub issues.
 
 Every round has a **song code** on the demo page, such as `lyre-1.6.3`: the algorithm, the seed and the round. Anyone who
